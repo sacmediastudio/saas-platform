@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { db } from "@/lib/db";
 import { getStripe, mapStripeStatus, moduleForPriceId } from "@/lib/stripe";
+import { enableModule } from "@/lib/billing-modules";
 
 const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
 
@@ -32,7 +33,11 @@ function getCurrentPeriodEndSeconds(subscription: Stripe.Subscription): number |
 // customer.subscription.updated (cualquier cambio después: se cae un
 // pago, cambia de tarjeta, se agrega/quita un módulo, etc).
 async function syncSubscriptionFromStripe(stripeSubscription: Stripe.Subscription) {
-  const tenantId = stripeSubscription.metadata?.tenantId;
+  // Las suscripciones creadas a mano en Stripe no traen metadata: se
+  // reconocen por el id que ya tengamos guardado.
+  const tenantId =
+    stripeSubscription.metadata?.tenantId ??
+    (await db.subscription.findFirst({ where: { stripeSubscriptionId: stripeSubscription.id } }))?.tenantId;
   if (!tenantId) {
     console.error("Webhook de Stripe sin tenantId en metadata, se ignora:", stripeSubscription.id);
     return;
@@ -87,6 +92,19 @@ async function syncSubscriptionFromStripe(stripeSubscription: Stripe.Subscriptio
       skipDuplicates: true,
     });
   });
+
+  // Si Orders ya se está cobrando, se activa en el negocio. Cubre el pago
+  // hecho en la página de Stripe (checkout, o la factura cuando la
+  // tarjeta pidió verificación). Se vuelve a consultar la suscripción
+  // porque un evento puede llegar tarde, después de que se quitó el
+  // módulo, y no debe volver a activarlo.
+  if (uniqueModules.some((x) => x.module === "ORDERS")) {
+    const fresh = await getStripe().subscriptions.retrieve(stripeSubscription.id);
+    const paying = fresh.status === "active" || fresh.status === "trialing";
+    if (paying && fresh.items.data.some((i) => moduleForPriceId(i.price.id) === "ORDERS")) {
+      await enableModule(tenantId, "ORDERS");
+    }
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -138,6 +156,9 @@ export async function POST(req: NextRequest) {
       }
       case "invoice.payment_failed": {
         const invoice = event.data.object as Stripe.Invoice;
+        // Si falla el cobro de sumar un módulo, la suscripción sigue como
+        // estaba y al día: no se marca al negocio como pago atrasado.
+        if (invoice.billing_reason === "subscription_update") break;
         const customerId = invoice.customer as string;
         await db.subscription.updateMany({
           where: { stripeCustomerId: customerId },

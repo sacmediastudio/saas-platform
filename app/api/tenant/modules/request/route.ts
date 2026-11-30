@@ -31,24 +31,19 @@ export async function POST(req: NextRequest) {
   }
   const target = parsed.data.module as ModuleType;
 
+  // Orders ya no pasa por una solicitud: se activa y se paga en Facturación.
+  if (target === "ORDERS") {
+    return NextResponse.json(
+      { error: "Zertoo Orders ahora se activa desde Facturación, en tu dashboard." },
+      { status: 400 }
+    );
+  }
+
   const tenant = await db.tenant.findUnique({ where: { id: session.tenantId } });
   if (!tenant) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
 
   if (getEnabledModules(tenant as any).includes(target)) {
     return NextResponse.json({ error: "Ese módulo ya está activo." }, { status: 400 });
-  }
-
-  // Orders es un complemento operativo de Menu + Eats, no un producto
-  // suelto — sin un menú online activo y sin Eats prendido no hay nada
-  // que Orders pueda centralizar.
-  if (target === "ORDERS") {
-    const enabled = getEnabledModules(tenant as any);
-    if (!enabled.includes("RESTAURANT") || !tenant.nowEnabled) {
-      return NextResponse.json(
-        { error: "Para activar Orders primero necesitás tener Menú y Zertoo Eats activos." },
-        { status: 400 }
-      );
-    }
   }
 
   const existing = await db.moduleActivationRequest.findFirst({

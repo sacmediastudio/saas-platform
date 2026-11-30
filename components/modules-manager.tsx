@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { UtensilsCrossed, Check, Clock, Send, ShoppingBag, Lock } from "lucide-react";
+import { UtensilsCrossed, Check, Clock, Send, ShoppingBag, Lock, CreditCard } from "lucide-react";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import DashboardCard from "@/components/dashboard-card";
 import { formatCurrency } from "@/lib/currency";
@@ -134,7 +134,7 @@ export default function ModulesManager({
                   <p className="text-sm font-semibold">{m.label}</p>
                   <p className="text-xs text-[#343233]/60">{m.description}</p>
                   {isLocked ? (
-                    <p className="text-xs text-[#343233]/50 mt-1">Necesitás tener Menú y Zertoo Eats activos primero.</p>
+                    <p className="text-xs text-[#343233]/50 mt-1">Necesitas tener Menú y Zertoo Eats activos primero.</p>
                   ) : (
                     !isEnabled && (
                       <p className="text-xs text-[#343233]/50 mt-1">
@@ -155,6 +155,15 @@ export default function ModulesManager({
                     <Check size={13} aria-hidden />
                     Activo
                   </button>
+                ) : m.type === "ORDERS" && !isLocked ? (
+                  // Orders se activa y se paga en Facturación, sin solicitud.
+                  <a
+                    href="/dashboard/billing#orders"
+                    className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-[#E7FF00] text-[#002D09]"
+                  >
+                    <CreditCard size={13} aria-hidden />
+                    Activar en Facturación
+                  </a>
                 ) : isPending ? (
                   <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-amber-50 text-amber-700">
                     <Clock size={13} aria-hidden />
@@ -183,8 +192,8 @@ export default function ModulesManager({
         {error && <p className="text-red-600 text-sm mt-3">{error}</p>}
 
         <p className="text-xs text-[#343233]/50 mt-4">
-          Revisamos las solicitudes a mano y te contactamos para activarlo — así nunca te
-          quedas pagando por algo que no ibas a usar de verdad.
+          Zertoo Orders se activa al momento desde Facturación. Puedes desactivarlo cuando
+          quieras desde esta pantalla.
         </p>
       </DashboardCard>
     </div>

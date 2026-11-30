@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import { MODULE_PRICES, MODULE_ORDER, type ModuleType } from "@/lib/modules";
 import { formatCurrency } from "@/lib/currency";
 import DashboardCard from "@/components/dashboard-card";
+import OrdersActivation from "@/components/orders-activation";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 
 interface SubscriptionData {
@@ -30,9 +31,11 @@ function moduleLabel(m: ModuleType, t: ReturnType<typeof useDashboardLang>["t"])
 export default function BillingView({
   enabledModules,
   subscription,
+  ordersUnlocked,
 }: {
   enabledModules: ModuleType[];
   subscription: SubscriptionData | null;
+  ordersUnlocked: boolean;
 }) {
   const { t, lang } = useDashboardLang();
   const [loading, setLoading] = useState<"checkout" | "portal" | null>(null);
@@ -158,6 +161,8 @@ export default function BillingView({
           </button>
         )}
       </div>
+
+      {!enabledModules.includes("ORDERS") && <OrdersActivation unlocked={ordersUnlocked} />}
 
       <p className="text-xs text-[#343233]/50">
         {t.billing.footerBefore}
