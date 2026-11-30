@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
-import { getEnabledModules, MODULE_PRICES } from "@/lib/modules";
-import { getStripe, getOrCreateStripeCustomer, isStripeConfigured, PRICE_ID_BY_MODULE } from "@/lib/stripe";
-import { addItemChargingNow, enableModule, getLiveSubscription, hasPrice } from "@/lib/billing-modules";
+import { getEnabledModules, modulePrice } from "@/lib/modules";
+import { getStripe, getOrCreateStripeCustomer, isStripeConfigured, priceIdFor, isMissingGroupPrice } from "@/lib/stripe";
+import { addItemChargingNow, enableModule, getLiveSubscription, hasModule } from "@/lib/billing-modules";
 
 // Activación self-service de Zertoo Orders desde Facturación.
 //   GET  -> qué va a pasar y cuánto se cobra (para confirmarlo antes)
@@ -20,15 +20,15 @@ import { addItemChargingNow, enableModule, getLiveSubscription, hasPrice } from 
 async function loadContext() {
   const session = await requirePermission("BILLING");
 
-  const priceId = PRICE_ID_BY_MODULE.ORDERS;
+  const tenant = await db.tenant.findUnique({ where: { id: session.tenantId } });
+  if (!tenant) return { error: "Negocio no encontrado", status: 404 } as const;
+
+  const priceId = priceIdFor("ORDERS", tenant.groupDiscount);
   // Sin el Price de Orders NO se activa nada: antes que regalar el
   // módulo por una variable sin configurar, se avisa del error.
   if (!isStripeConfigured() || !priceId) {
     return { error: "La facturación de Orders todavía no está configurada.", status: 503 } as const;
   }
-
-  const tenant = await db.tenant.findUnique({ where: { id: session.tenantId } });
-  if (!tenant) return { error: "Negocio no encontrado", status: 404 } as const;
 
   const enabled = getEnabledModules(tenant as any);
   if (enabled.includes("ORDERS")) return { error: "Zertoo Orders ya está activo.", status: 400 } as const;
@@ -46,7 +46,7 @@ async function loadContext() {
 
   const mode: "checkout" | "charge" | "included" = !sub
     ? "checkout"
-    : hasPrice(sub, priceId) || sub.status === "trialing"
+    : hasModule(sub, "ORDERS") || sub.status === "trialing"
       ? "included"
       : "charge";
 
@@ -69,15 +69,15 @@ export async function GET() {
     amountDueNow = preview.amount_due / 100;
   } else if (ctx.mode === "checkout") {
     amountDueNow = [...ctx.enabled, "ORDERS" as const]
-      .filter((m) => PRICE_ID_BY_MODULE[m])
-      .reduce((sum, m) => sum + MODULE_PRICES[m], 0);
+      .filter((m) => priceIdFor(m, ctx.tenant.groupDiscount))
+      .reduce((sum, m) => sum + modulePrice(m, ctx.tenant.groupDiscount), 0);
   }
 
   const periodEnd = (ctx.sub as any)?.current_period_end;
   return NextResponse.json({
     mode: ctx.mode,
     amountDueNow,
-    monthlyPrice: MODULE_PRICES.ORDERS,
+    monthlyPrice: modulePrice("ORDERS", ctx.tenant.groupDiscount),
     renewsAt: typeof periodEnd === "number" ? new Date(periodEnd * 1000).toISOString() : null,
   });
 }
@@ -90,8 +90,14 @@ export async function POST(req: NextRequest) {
 
   try {
     if (ctx.mode === "checkout") {
+      if (isMissingGroupPrice(ctx.enabled, ctx.tenant.groupDiscount)) {
+        return NextResponse.json(
+          { error: "Tu precio especial todavía no está configurado. Escríbenos para activarlo." },
+          { status: 503 }
+        );
+      }
       const lineItems = [...ctx.enabled, "ORDERS" as const]
-        .map((m) => PRICE_ID_BY_MODULE[m])
+        .map((m) => priceIdFor(m, ctx.tenant.groupDiscount))
         .filter((id): id is string => Boolean(id))
         .map((price) => ({ price, quantity: 1 }));
       const customerId = await getOrCreateStripeCustomer(ctx.tenant.id);
@@ -110,7 +116,7 @@ export async function POST(req: NextRequest) {
     const sub = ctx.sub!;
     if (ctx.mode === "included") {
       // En prueba de Stripe se suma el ítem sin cobrar; si ya estaba, no se toca.
-      if (!hasPrice(sub, ctx.priceId)) {
+      if (!hasModule(sub, "ORDERS")) {
         await stripe.subscriptionItems.create({
           subscription: sub.id,
           price: ctx.priceId,

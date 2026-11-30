@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
-import { MODULE_PRICES, MODULE_ORDER, type ModuleType } from "@/lib/modules";
+import { modulePrice, MODULE_ORDER, type ModuleType } from "@/lib/modules";
 import { formatCurrency } from "@/lib/currency";
 import DashboardCard from "@/components/dashboard-card";
 import OrdersActivation from "@/components/orders-activation";
@@ -32,8 +32,10 @@ export default function BillingView({
   enabledModules,
   subscription,
   ordersUnlocked,
+  groupDiscount,
 }: {
   enabledModules: ModuleType[];
+  groupDiscount: boolean;
   subscription: SubscriptionData | null;
   ordersUnlocked: boolean;
 }) {
@@ -51,7 +53,7 @@ export default function BillingView({
   const status = subscription?.status ?? "trialing";
   const statusMeta = STATUS_LABELS[status] ?? STATUS_LABELS.trialing;
 
-  const total = enabledModules.reduce((sum, m) => sum + MODULE_PRICES[m], 0);
+  const total = enabledModules.reduce((sum, m) => sum + modulePrice(m, groupDiscount), 0);
 
   async function handleCheckout() {
     setLoading("checkout");
@@ -115,7 +117,7 @@ export default function BillingView({
                 {moduleLabel(m, t)}
               </span>
               <span className="font-medium">
-                {formatCurrency(MODULE_PRICES[m], "USD")}
+                {formatCurrency(modulePrice(m, groupDiscount), "USD")}
                 {t.billing.perMonth}
               </span>
             </div>
@@ -162,7 +164,7 @@ export default function BillingView({
         )}
       </div>
 
-      {!enabledModules.includes("ORDERS") && <OrdersActivation unlocked={ordersUnlocked} />}
+      {!enabledModules.includes("ORDERS") && <OrdersActivation unlocked={ordersUnlocked} groupDiscount={groupDiscount} />}
 
       <p className="text-xs text-[#343233]/50">
         {t.billing.footerBefore}

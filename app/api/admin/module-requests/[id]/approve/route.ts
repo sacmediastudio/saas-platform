@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getEnabledModules, MODULE_LABELS, type ModuleType } from "@/lib/modules";
-import { getStripe, isStripeConfigured, PRICE_ID_BY_MODULE } from "@/lib/stripe";
-import { addItemChargingNow, getLiveSubscription, hasPrice } from "@/lib/billing-modules";
+import { getStripe, isStripeConfigured, priceIdFor } from "@/lib/stripe";
+import { addItemChargingNow, getLiveSubscription, hasModule } from "@/lib/billing-modules";
 
 // POST /api/admin/module-requests/[id]/approve — activa el módulo de
 // verdad para ese negocio. (Orders ya se activa solo desde Facturación;
@@ -35,7 +35,7 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
 
   // Si ya paga de verdad, el cobro inmediato pasa ANTES de activar nada.
   if (isStripeConfigured() && subscription?.stripeSubscriptionId) {
-    const priceId = PRICE_ID_BY_MODULE[target];
+    const priceId = priceIdFor(target, tenant.groupDiscount);
     if (!priceId) {
       return NextResponse.json(
         { error: `Falta configurar el precio de ${MODULE_LABELS[target]} en Stripe — no se activó nada.` },
@@ -45,7 +45,7 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
 
     try {
       const live = await getLiveSubscription(tenant.id);
-      if (live && !hasPrice(live, priceId)) {
+      if (live && !hasModule(live, target)) {
         const result = await addItemChargingNow(live, priceId);
         if (!result.applied) {
           // Anular la factura descarta el cambio pendiente: no queda nada colgado en Stripe.

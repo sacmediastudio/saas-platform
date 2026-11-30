@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import { db } from "./db";
-import { getStripe } from "./stripe";
+import { getStripe, moduleForPriceId, priceIdFor, GROUP_PRICE_ID_BY_MODULE } from "./stripe";
 import { getEnabledModules, type ModuleType } from "./modules";
 
 // Sumar un módulo de pago a un negocio. Lo usan la activación
@@ -22,8 +22,34 @@ export async function getLiveSubscription(tenantId: string): Promise<Stripe.Subs
   }
 }
 
-export function hasPrice(sub: Stripe.Subscription, priceId: string): boolean {
-  return sub.items.data.some((i) => i.price.id === priceId);
+/**
+ * ¿La suscripción ya cobra este módulo? Cuenta el precio normal y el
+ * multi-restaurante, para no sumar el mismo módulo dos veces.
+ */
+export function hasModule(sub: Stripe.Subscription, module: ModuleType): boolean {
+  return sub.items.data.some((i) => moduleForPriceId(i.price.id) === module);
+}
+
+export type PriceSwap = {
+  /** Ítems de la suscripción que hay que pasar al otro precio. */
+  changes: { id: string; price: string; quantity: number; module: ModuleType }[];
+  /** Módulos que no se pueden cambiar porque falta configurar su Price. */
+  missingPrice: ModuleType[];
+};
+
+/** Qué hay que cambiar en la suscripción al prender o apagar el precio multi-restaurante. */
+export function planPriceSwap(sub: Stripe.Subscription, groupDiscount: boolean): PriceSwap {
+  const swap: PriceSwap = { changes: [], missingPrice: [] };
+  for (const item of sub.items.data) {
+    const module = moduleForPriceId(item.price.id);
+    if (!module || !(module in GROUP_PRICE_ID_BY_MODULE)) continue;
+    const target = priceIdFor(module, groupDiscount);
+    if (!target) swap.missingPrice.push(module);
+    else if (target !== item.price.id) {
+      swap.changes.push({ id: item.id, price: target, quantity: item.quantity ?? 1, module });
+    }
+  }
+  return swap;
 }
 
 export type AddItemResult =

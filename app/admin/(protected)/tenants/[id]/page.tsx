@@ -4,6 +4,7 @@ import { getEnabledModules, modulePublicPrefix, MODULE_LABELS } from "@/lib/modu
 import TenantActions from "@/components/tenant-actions";
 import SubscriptionEditor from "@/components/subscription-editor";
 import TenantModulesAdmin from "@/components/tenant-modules-admin";
+import TenantGroupDiscount from "@/components/tenant-group-discount";
 import DashboardCard from "@/components/dashboard-card";
 
 export default async function AdminTenantDetailPage({ params }: { params: { id: string } }) {
@@ -82,6 +83,10 @@ export default async function AdminTenantDetailPage({ params }: { params: { id: 
           tenantName={tenant.name}
           modules={enabledModules.map((m) => ({ module: m, label: MODULE_LABELS[m] }))}
         />
+      </Section>
+
+      <Section title="Precio multi-restaurante">
+        <TenantGroupDiscount tenantId={tenant.id} tenantName={tenant.name} active={tenant.groupDiscount} />
       </Section>
 
       <Section title="Suscripción">

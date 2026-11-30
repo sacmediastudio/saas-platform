@@ -69,6 +69,9 @@ model Tenant {
   // a la vez, por ejemplo. Ver lib/modules.ts.
   enabledModules   BusinessType[] @default([])
   plan             Plan           @default(STARTER)
+  // Precio multi-restaurante (Menú y Orders más baratos). Solo lo
+  // cambia el admin: ver /api/admin/tenants/[id]/group-discount.
+  groupDiscount    Boolean        @default(false)
   stripeCustomerId String?        @unique
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt

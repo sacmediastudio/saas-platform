@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
-import { getStripe, getOrCreateStripeCustomer, isStripeConfigured, PRICE_ID_BY_MODULE } from "@/lib/stripe";
+import { getStripe, getOrCreateStripeCustomer, isStripeConfigured, priceIdFor, isMissingGroupPrice } from "@/lib/stripe";
 import { getEnabledModules } from "@/lib/modules";
 
 // POST /api/billing/checkout — arma el checkout con un line item por
@@ -22,8 +22,14 @@ export async function POST(req: NextRequest) {
   if (!tenant) return NextResponse.json({ error: "Negocio no encontrado" }, { status: 404 });
 
   const enabledModules = getEnabledModules(tenant);
+  if (isMissingGroupPrice(enabledModules, tenant.groupDiscount)) {
+    return NextResponse.json(
+      { error: "Tu precio especial todavía no está configurado. Escríbenos para activarlo." },
+      { status: 503 }
+    );
+  }
   const lineItems = enabledModules
-    .map((m) => PRICE_ID_BY_MODULE[m])
+    .map((m) => priceIdFor(m, tenant.groupDiscount))
     .filter((priceId): priceId is string => Boolean(priceId))
     .map((priceId) => ({ price: priceId, quantity: 1 }));
 

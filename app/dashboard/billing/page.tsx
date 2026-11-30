@@ -16,6 +16,7 @@ export default async function BillingPage() {
   return (
     <BillingView
       enabledModules={getEnabledModules(tenant)}
+      groupDiscount={tenant.groupDiscount}
       ordersUnlocked={getEnabledModules(tenant).includes("RESTAURANT") && tenant.nowEnabled}
       subscription={
         subscription

@@ -29,6 +29,19 @@ export const MODULE_PRICES: Record<ModuleType, number> = {
   ORDERS: 49.9,
 };
 
+// Precio multi-restaurante: lo paga cada restaurante adicional de un
+// mismo dueño. El admin lo activa negocio por negocio. En Stripe son
+// los Price STRIPE_PRICE_RESTAURANT_GROUP y STRIPE_PRICE_ORDERS_GROUP.
+export const GROUP_MODULE_PRICES: Partial<Record<ModuleType, number>> = {
+  RESTAURANT: 29.9,
+  ORDERS: 34.9,
+};
+
+/** Lo que paga al mes ESTE negocio por un módulo. */
+export function modulePrice(m: ModuleType, groupDiscount: boolean): number {
+  return (groupDiscount ? GROUP_MODULE_PRICES[m] : undefined) ?? MODULE_PRICES[m];
+}
+
 /**
  * Qué módulos tiene activos un negocio. Si `enabledModules` está vacío
  * (cuentas creadas antes de este cambio), cae de vuelta a su

@@ -18,6 +18,7 @@ export default async function ModulesPage() {
   return (
     <ModulesManager
       initialEnabled={enabledModules}
+      groupDiscount={tenant.groupDiscount}
       initialPending={pendingRequests.map((r) => r.module) as any}
       ordersUnlocked={enabledModules.includes("RESTAURANT") && tenant.nowEnabled}
     />

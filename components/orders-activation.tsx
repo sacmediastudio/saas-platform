@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingBag, Lock } from "lucide-react";
-import { MODULE_PRICES } from "@/lib/modules";
+import { modulePrice } from "@/lib/modules";
 import { formatCurrency } from "@/lib/currency";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 
@@ -55,7 +55,7 @@ const COPY = {
 
 // Activación de Zertoo Orders desde Facturación. Primero se muestra
 // cuánto se va a cobrar y solo se cobra al confirmar.
-export default function OrdersActivation({ unlocked }: { unlocked: boolean }) {
+export default function OrdersActivation({ unlocked, groupDiscount }: { unlocked: boolean; groupDiscount: boolean }) {
   const { lang } = useDashboardLang();
   const c = lang === "en" ? COPY.en : COPY.es;
   const router = useRouter();
@@ -64,7 +64,7 @@ export default function OrdersActivation({ unlocked }: { unlocked: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  const monthly = formatCurrency(MODULE_PRICES.ORDERS, "USD");
+  const monthly = formatCurrency(modulePrice("ORDERS", groupDiscount), "USD");
 
   async function call(method: "GET" | "POST") {
     setBusy(true);

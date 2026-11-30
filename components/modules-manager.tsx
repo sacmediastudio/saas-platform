@@ -6,23 +6,11 @@ import { UtensilsCrossed, Check, Clock, Send, ShoppingBag, Lock, CreditCard } fr
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import DashboardCard from "@/components/dashboard-card";
 import { formatCurrency } from "@/lib/currency";
+import { modulePrice, type ModuleType } from "@/lib/modules";
 
-type ModuleType = "RESTAURANT" | "SMALL_BUSINESS" | "SMARTLINK" | "ORDERS";
-
-// Mismo precio que en /dashboard/billing y la landing — si alguna vez
-// cambia, hay que actualizarlo en los 3 lugares (no hay un solo
-// archivo compartido de precios visible al cliente todavía).
-//
 // Citas y Smartlink ya no aparecen acá: Citas se dejó de vender como
 // producto, y Smartlink pasó a ser gratis e incluido para cualquier
 // tenant (ya no es algo que se active/desactive por módulo).
-const MODULE_PRICES: Record<ModuleType, number> = {
-  SMARTLINK: 12.9,
-  SMALL_BUSINESS: 29.9,
-  RESTAURANT: 39.9,
-  ORDERS: 49.9,
-};
-
 const MODULES: { type: ModuleType; label: string; description: string; icon: any }[] = [
   {
     type: "RESTAURANT",
@@ -42,7 +30,9 @@ export default function ModulesManager({
   initialEnabled,
   initialPending,
   ordersUnlocked,
+  groupDiscount,
 }: {
+  groupDiscount: boolean;
   initialEnabled: ModuleType[];
   initialPending: ModuleType[];
   // Orders es un complemento de Menú + Zertoo Eats — sin ambos activos
@@ -139,7 +129,7 @@ export default function ModulesManager({
                     !isEnabled && (
                       <p className="text-xs text-[#343233]/50 mt-1">
                         Recuerda que puedes activar módulos adicionales —{" "}
-                        <span className="font-medium">{formatCurrency(MODULE_PRICES[m.type], "USD")}/mes</span>
+                        <span className="font-medium">{formatCurrency(modulePrice(m.type, groupDiscount), "USD")}/mes</span>
                       </p>
                     )
                   )}

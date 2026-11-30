@@ -15,6 +15,30 @@ export const PRICE_ID_BY_MODULE: Record<ModuleType, string | undefined> = {
   ORDERS: process.env.STRIPE_PRICE_ORDERS,
 };
 
+// Precios multi-restaurante. Solo existen para Menú y Orders; el resto
+// de los módulos cuesta lo mismo para todos.
+export const GROUP_PRICE_ID_BY_MODULE: Partial<Record<ModuleType, string | undefined>> = {
+  RESTAURANT: process.env.STRIPE_PRICE_RESTAURANT_GROUP,
+  ORDERS: process.env.STRIPE_PRICE_ORDERS_GROUP,
+};
+
+/**
+ * El Price que le toca a este negocio. Si tiene el descuento y falta
+ * configurar ese Price, devuelve undefined: nunca cae al precio
+ * completo en silencio.
+ */
+export function priceIdFor(module: ModuleType, groupDiscount: boolean): string | undefined {
+  if (groupDiscount && module in GROUP_PRICE_ID_BY_MODULE) return GROUP_PRICE_ID_BY_MODULE[module];
+  return PRICE_ID_BY_MODULE[module];
+}
+
+/** ¿Falta configurar algún Price con descuento para estos módulos? */
+export function isMissingGroupPrice(modules: ModuleType[], groupDiscount: boolean): boolean {
+  return (
+    groupDiscount && modules.some((m) => m in GROUP_PRICE_ID_BY_MODULE && !GROUP_PRICE_ID_BY_MODULE[m])
+  );
+}
+
 // Solo exige el Price de Restaurantes — es el único módulo que se
 // vende hoy (ver el pivot de producto). Los otros dos price ids siguen
 // definidos arriba por compatibilidad con datos/suscripciones viejas,
@@ -97,8 +121,10 @@ export function mapStripeStatus(stripeStatus: Stripe.Subscription.Status): strin
 }
 
 export function moduleForPriceId(priceId: string): ModuleType | null {
-  const entry = (Object.entries(PRICE_ID_BY_MODULE) as [ModuleType, string | undefined][]).find(
-    ([, id]) => id === priceId
-  );
+  const entries = [
+    ...Object.entries(PRICE_ID_BY_MODULE),
+    ...Object.entries(GROUP_PRICE_ID_BY_MODULE),
+  ] as [ModuleType, string | undefined][];
+  const entry = entries.find(([, id]) => id === priceId);
   return entry ? entry[0] : null;
 }
