@@ -11,7 +11,7 @@ import { translations, type Lang } from "@/lib/i18n-landing";
 import { getStoredLang, setStoredLang } from "@/lib/i18n-auth";
 
 const CTA_GUY = "/cta-guy.webp";
-const REQUEST_ACCESS_HREF = "mailto:hello@zertoo.app?subject=Acceso%20a%20Zertoo%20Orders";
+const SIGNUP_HREF = "/signup?type=RESTAURANT";
 
 // Ilustraciones simplificadas de cada función (no capturas reales): así
 // nunca quedan desactualizadas ni muestran datos de un negocio real.
@@ -333,12 +333,9 @@ export default function OrdersPageClient() {
             <Reveal delay={0.16} y={20}>
               <p className="mx-auto mt-7 max-w-[56ch] text-lg leading-relaxed text-graphite">{p.heroSubtitle}</p>
             </Reveal>
-            <Reveal delay={0.2} y={20}>
-              <p className="mx-auto mt-5 inline-flex rounded-full bg-coral/10 px-4 py-1.5 text-[13px] font-bold text-coral">{p.statusNote}</p>
-            </Reveal>
             <Reveal delay={0.24} y={20}>
               <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <Btn href={REQUEST_ACCESS_HREF}>
+                <Btn href={SIGNUP_HREF}>
                   {p.heroCtaPrimary} <ArrowRight className="h-4 w-4" strokeWidth={2} />
                 </Btn>
                 <Btn href="/restaurantes" variant="ghost">
@@ -399,7 +396,7 @@ export default function OrdersPageClient() {
                   </h2>
                   <p className="mx-auto mt-5 max-w-[48ch] text-lg text-white/70 lg:mx-0">{p.ctaSubtitle}</p>
                   <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
-                    <Btn href={REQUEST_ACCESS_HREF}>
+                    <Btn href={SIGNUP_HREF}>
                       {p.ctaPrimary} <ArrowRight className="h-4 w-4" strokeWidth={2} />
                     </Btn>
                     <Btn

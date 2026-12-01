@@ -112,7 +112,6 @@ export const translations = {
     },
     ordersPage: {
       badge: "Zertoo Orders",
-      statusNote: "Gradual rollout — access on request",
       playAlt: "Get it on Google Play",
       storeNote: "Android app available now · iPad version coming soon",
       newBadge: "New",
@@ -120,7 +119,7 @@ export const translations = {
       heroTitleHighlight: "in one place.",
       heroSubtitle:
         "Online and dine-in orders — including those from Zertoo Eats, with no commission — plus kitchen, tables, payments and receipts, all from an iPad and connected to your Zertoo Menu.",
-      heroCtaPrimary: "Request access",
+      heroCtaPrimary: "Start free",
       heroCtaSecondary: "See Zertoo Menu",
       sections: [
         {
@@ -253,8 +252,8 @@ export const translations = {
         },
       ],
       ctaTitle: "Want Zertoo Orders in your restaurant?",
-      ctaSubtitle: "We're rolling it out gradually with pilot restaurants. Write to us and we'll tell you how to join.",
-      ctaPrimary: "Request access",
+      ctaSubtitle: "Turn it on from your Zertoo dashboard, connected to your Zertoo Menu. No per-order commission.",
+      ctaPrimary: "Start free",
       ctaSecondary: "See Zertoo Menu",
     },
     restaurantPage: {
@@ -477,7 +476,6 @@ export const translations = {
     },
     ordersPage: {
       badge: "Zertoo Orders",
-      statusNote: "En lanzamiento gradual — acceso por solicitud",
       playAlt: "Disponible en Google Play",
       storeNote: "App Android disponible ya · versión para iPad próximamente",
       newBadge: "Nuevo",
@@ -485,7 +483,7 @@ export const translations = {
       heroTitleHighlight: "en un solo lugar.",
       heroSubtitle:
         "Pedidos online y del salón — incluidos los de Zertoo Eats, sin comisión — más cocina, mesas, cobro y recibos, todo desde un iPad y conectado a tu Zertoo Menu.",
-      heroCtaPrimary: "Solicitar acceso",
+      heroCtaPrimary: "Empieza gratis",
       heroCtaSecondary: "Ver Zertoo Menu",
       sections: [
         {
@@ -618,8 +616,8 @@ export const translations = {
         },
       ],
       ctaTitle: "¿Quieres Zertoo Orders en tu restaurante?",
-      ctaSubtitle: "Lo estamos lanzando de forma gradual con restaurantes piloto. Escríbenos y te contamos cómo sumarte.",
-      ctaPrimary: "Solicitar acceso",
+      ctaSubtitle: "Actívalo desde tu panel de Zertoo, conectado a tu Zertoo Menu. Sin comisión por pedido.",
+      ctaPrimary: "Empieza gratis",
       ctaSecondary: "Ver Zertoo Menu",
     },
     restaurantPage: {
