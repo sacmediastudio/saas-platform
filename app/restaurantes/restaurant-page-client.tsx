@@ -164,21 +164,24 @@ function StatsMock() {
 }
 
 function EatsMock() {
+  // Teléfono con una grabación real de los Reels de Zertoo Eats. Es
+  // decorativo (aria-hidden): el texto de al lado ya explica la función.
   return (
-    <MockWindow label="zertooeats.com">
-      <div className="overflow-hidden rounded-2xl border border-forest/10">
-        <div className="h-24 bg-gradient-to-br from-lime/50 to-forest/10" />
-        <div className="p-4">
-          <p className="text-sm font-bold text-forest">Tu Restaurante</p>
-          <p className="text-xs text-graphite/60">Comida colombiana · $$</p>
-          <div className="mt-2 flex items-center gap-1">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Star key={i} className="h-3.5 w-3.5 fill-lime text-lime" strokeWidth={0} />
-            ))}
-          </div>
-        </div>
+    <div aria-hidden className="mx-auto w-[min(70vw,17rem)] rotate-2 sm:w-[18rem]">
+      <div className="rounded-[2.6rem] border-[7px] border-forest bg-forest shadow-[0_32px_60px_-24px_rgba(0,45,9,0.55)]">
+        <video
+          className="block aspect-[1290/2796] w-full rounded-[2.05rem] bg-forest object-cover"
+          src="/eats-reels.mp4"
+          poster="/eats-reels-poster.jpg"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          tabIndex={-1}
+        />
       </div>
-    </MockWindow>
+    </div>
   );
 }
 

@@ -36,7 +36,7 @@ export const translations = {
           name: "Zertoo Eats",
           included: true,
           desc: "Get discovered, and take Pickup & Delivery orders.",
-          benefits: ["Listed in the Zertoo Eats directory", "Filter by category, price and location", "Pickup and Delivery ordering", "Promotions visible directory-wide", "Verified customer reviews", "Included with your restaurant account"],
+          benefits: ["Listed in the Zertoo Eats directory", "Reels: show your food in video, with a \"View menu\" button", "Filter by category, price and location", "Pickup and Delivery ordering", "Promotions visible directory-wide", "Verified customer reviews", "Included with your restaurant account"],
         },
         {
           id: "orders",
@@ -352,9 +352,10 @@ export const translations = {
           id: "eats",
           isNew: true,
           title: "You're already on Zertoo Eats, at no extra cost",
-          subtitle: "Your restaurant automatically shows up in Zertoo's restaurant directory — more eyes, no extra advertising.",
+          subtitle: "Your restaurant automatically shows up in Zertoo's restaurant directory — and your videos can too. More eyes, no extra advertising.",
           bullets: [
             "Automatic listing on Zertoo Eats, the app for discovering where to eat",
+            "Reels: customers watch videos of your food and tap \"View menu\" to open your menu right from the video",
             "Same menu, same order — it updates itself",
             "More new customers finding you on their own",
           ],
@@ -400,7 +401,7 @@ export const translations = {
           name: "Zertoo Eats",
           included: true,
           desc: "Que te descubran, y recibe pedidos Pickup y Delivery.",
-          benefits: ["Perfil en el directorio Zertoo Eats", "Filtro por categoría, precio y ubicación", "Pedidos Pickup y Delivery", "Promociones visibles en todo el directorio", "Reseñas verificadas", "Incluido con tu cuenta de restaurante"],
+          benefits: ["Perfil en el directorio Zertoo Eats", "Reels: muestra tu comida en video, con botón “Ver menú”", "Filtro por categoría, precio y ubicación", "Pedidos Pickup y Delivery", "Promociones visibles en todo el directorio", "Reseñas verificadas", "Incluido con tu cuenta de restaurante"],
         },
         {
           id: "orders",
@@ -716,9 +717,10 @@ export const translations = {
           id: "eats",
           isNew: true,
           title: "Ya estás en Zertoo Eats, sin pagar de más",
-          subtitle: "Tu restaurante aparece automáticamente en el directorio de restaurantes de Zertoo — más ojos, sin publicidad extra.",
+          subtitle: "Tu restaurante aparece automáticamente en el directorio de restaurantes de Zertoo, y tus videos también pueden hacerlo. Más ojos, sin publicidad extra.",
           bullets: [
             "Listado automático en Zertoo Eats, la app para descubrir dónde comer",
+            "Reels: los clientes ven videos de tu comida y abren tu menú con “Ver menú” directo desde el video",
             "Mismo menú, mismo pedido — se actualiza solo",
             "Más clientes nuevos encontrándote por su cuenta",
           ],
