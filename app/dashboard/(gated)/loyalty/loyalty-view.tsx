@@ -5,6 +5,7 @@ import { Stamp, Gift, Check, Upload } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { uploadImage } from "@/lib/upload-image";
+import LinkQrButton from "@/components/link-qr-button";
 
 interface Card {
   id: string;
@@ -54,6 +55,7 @@ export default function LoyaltyView({
   }
 
   const publicUrl = typeof window !== "undefined" ? `${window.location.origin}/loyalty/${slug}` : `/loyalty/${slug}`;
+  const registerUrl = `${publicUrl}/tap`;
 
   async function handleSave() {
     setSaving(true);
@@ -153,7 +155,15 @@ export default function LoyaltyView({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 bg-[#F7F8F4] rounded-lg px-3 py-2 mb-4">
+            <p className="text-sm font-medium mb-1.5">{t.loyalty.registerLinkLabel}</p>
+            <div className="flex items-center gap-2 bg-[#F7F8F4] rounded-lg px-3 py-2 mb-2">
+              <span className="text-sm text-[#002D09] truncate flex-1">{registerUrl}</span>
+              <LinkQrButton url={registerUrl} hint={t.loyalty.registerQrHint} />
+            </div>
+            <p className="text-xs text-[#343233]/60 mb-5">{t.loyalty.registerLinkHint}</p>
+
+            <p className="text-sm font-medium mb-1.5">{t.loyalty.lookupLinkLabel}</p>
+            <div className="flex items-center gap-2 bg-[#F7F8F4] rounded-lg px-3 py-2 mb-2">
               <span className="text-sm text-[#002D09] truncate flex-1">{publicUrl}</span>
             </div>
             <p className="text-xs text-[#343233]/60 mb-4">{t.loyalty.shareLinkHint}</p>

@@ -119,6 +119,10 @@ export default function LoyaltyLookup({ slug }: { slug: string }) {
                 {t.won} {result.reward}
               </span>
             </div>
+          ) : result.cardId === null ? (
+            // Sin tarjeta con este correo: no se ofrece registrarse desde acá
+            // a propósito. El registro vive en el link de la caja.
+            <p className="text-xs opacity-70">{t.noCard}</p>
           ) : (
             <p className="text-xs opacity-60">{t.missingVisits(result.visitsNeeded - result.stamps, result.reward)}</p>
           )}

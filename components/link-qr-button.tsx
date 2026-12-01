@@ -8,7 +8,7 @@ import LinkQrModal from "./link-qr-modal";
 // Botón chico para meter al lado del botón de "copiar" en cualquier fila
 // de link público (smartlink, bookings, etc.) — cada uno maneja su propio
 // estado de apertura, así el padre no necesita cablear nada extra.
-export default function LinkQrButton({ url }: { url: string }) {
+export default function LinkQrButton({ url, hint }: { url: string; hint?: string }) {
   const { t } = useDashboardLang();
   const [open, setOpen] = useState(false);
 
@@ -22,7 +22,7 @@ export default function LinkQrButton({ url }: { url: string }) {
       >
         <QrCode size={15} aria-hidden />
       </button>
-      {open && <LinkQrModal url={url} onClose={() => setOpen(false)} />}
+      {open && <LinkQrModal url={url} hint={hint} onClose={() => setOpen(false)} />}
     </>
   );
 }

@@ -9,7 +9,7 @@ import { useDashboardLang } from "@/lib/dashboard-lang-context";
 // conocido del lado del cliente, así que no hace falta ida y vuelta al
 // server como sí la necesita el QR de 2FA (ese sí depende de un secreto
 // que se genera en el server).
-export default function LinkQrModal({ url, onClose }: { url: string; onClose: () => void }) {
+export default function LinkQrModal({ url, hint, onClose }: { url: string; hint?: string; onClose: () => void }) {
   const { t } = useDashboardLang();
   const [dataUrl, setDataUrl] = useState<string | null>(null);
 
@@ -44,7 +44,7 @@ export default function LinkQrModal({ url, onClose }: { url: string; onClose: ()
           </div>
 
           <p className="text-xs text-[#343233]/70 text-center break-all">{url}</p>
-          <p className="text-xs text-[#343233]/60 text-center">{t.qrCode.hint}</p>
+          <p className="text-xs text-[#343233]/60 text-center">{hint ?? t.qrCode.hint}</p>
 
           {dataUrl && (
             <a

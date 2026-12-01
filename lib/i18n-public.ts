@@ -50,12 +50,13 @@ export const publicTranslations = {
     },
     loyalty: {
       title: "Tus sellos",
-      subtitle: "Ingresa el correo con el que reservas para ver cuántas visitas llevas.",
+      subtitle: "Ingresa el correo con el que te registraste o reservaste para ver cuántas visitas llevas.",
       emailPlaceholder: "name@correo.com",
       searching: "Buscando...",
       submit: "Consultar",
       notFound: "No pudimos encontrar este programa, o el negocio todavía no lo tiene activo.",
       stamps: "sellos",
+      noCard: "Todavía no tienes una tarjeta con este correo. Para empezar la tuya, escanea el código de la caja en tu próxima visita. Si ya te registraste, revisa que sea el mismo correo.",
       won: "¡Completaste tus sellos! Reclama tu premio:",
       missingVisits: (n: number, reward: string) =>
         `Te faltan ${n} visita${n === 1 ? "" : "s"} para: ${reward}`,
@@ -132,12 +133,13 @@ export const publicTranslations = {
     },
     loyalty: {
       title: "Your stamps",
-      subtitle: "Enter the email you booked with to see how many visits you have.",
+      subtitle: "Enter the email you signed up or booked with to see how many visits you have.",
       emailPlaceholder: "name@email.com",
       searching: "Searching...",
       submit: "Check",
       notFound: "We couldn't find this program, or the business hasn't activated it yet.",
       stamps: "stamps",
+      noCard: "You don't have a card with this email yet. To start yours, scan the code at the register on your next visit. If you already signed up, check that it's the same email.",
       won: "You completed your stamps! Claim your reward:",
       missingVisits: (n: number, reward: string) =>
         `${n} more visit${n === 1 ? "" : "s"} to go for: ${reward}`,
