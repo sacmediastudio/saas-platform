@@ -134,7 +134,7 @@ export default function SmartLinkEditor({
   const sortedItems = [...items].sort((a, b) => a.sortOrder - b.sortOrder);
 
   return (
-    <div className="max-w-lg flex flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <DashboardCard>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
         <h1 className="text-xl font-semibold">{t.smartlink.title}</h1>

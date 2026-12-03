@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
   if (locations.length > 0) {
     location = locations.find((l) => l.id === data.locationId) ?? null;
     if (!location) {
-      return NextResponse.json({ error: "Elegí una ubicación válida." }, { status: 400 });
+      return NextResponse.json({ error: "Elige una ubicación válida." }, { status: 400 });
     }
   }
 

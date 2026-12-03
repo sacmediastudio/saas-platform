@@ -246,8 +246,8 @@ export default function WaiterReviewsView({
   const canEnable = hasPin && settings.hasHours;
 
   return (
-    <div className="max-w-3xl">
-      <h1 className="text-2xl font-bold text-[#343233]">{w.title}</h1>
+    <div>
+      <h1 className="text-xl font-semibold">{w.title}</h1>
       <p className="text-sm text-[#343233]/70 mt-1 mb-6">{w.subtitle}</p>
 
       {error && <p className="text-red-600 text-sm mb-4" role="alert">{error}</p>}

@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
     // nuevo vacío para el portal — hay que suscribirse de nuevo.
     if (err?.code === "resource_missing") {
       return NextResponse.json(
-        { error: "Todavía no tenés una suscripción activa — hacé clic en \"Suscribirse\" primero." },
+        { error: "Todavía no tienes una suscripción activa — haz clic en \"Suscribirse\" primero." },
         { status: 400 }
       );
     }

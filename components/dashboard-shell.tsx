@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, UtensilsCrossed, Calendar, Link2, Star, Settings, Blocks, CreditCard, MessageCircleQuestion, Stamp, Gift, Users, ShoppingBag, Megaphone, Clapperboard, ConciergeBell, LogOut, Heart, ChevronDown, House } from "lucide-react";
+import { Menu, X, UtensilsCrossed, Calendar, Link2, Star, Settings, Blocks, CreditCard, MessageCircleQuestion, Stamp, Gift, Users, ShoppingBag, Megaphone, Clapperboard, ConciergeBell, LogOut, Heart, ChevronDown, House, UserCog } from "lucide-react";
 import { dashboardTranslations, type DashLang } from "@/lib/i18n-dashboard";
 import { DashboardLangContext } from "@/lib/dashboard-lang-context";
 import type { PermissionKey } from "@/lib/permissions";
@@ -82,22 +82,20 @@ export default function DashboardShell({
   // Reward/Promotions/Stamps van agrupados bajo "Loyalty" — un grupo
   // colapsable, no un módulo ni un permiso en sí mismo (cada hijo
   // sigue chequeando su propio permissionKey igual que antes).
-  const navItems: (LeafItem | GroupItem)[] = [
-    // Inicio no pide permiso: cada bloque de adentro revisa el suyo.
-    ...(enabledModules.includes("RESTAURANT")
-      ? [leaf({ href: "/dashboard/home", label: t.nav.home, icon: House, permissionKey: null })]
-      : []),
+  const operationItems: LeafItem[] = [
     ...MODULE_ORDER.filter((m) => enabledModules.includes(m)).map((m) => leaf(MODULE_NAV[m])),
     ...(enabledModules.includes("RESTAURANT")
       ? [leaf({ href: "/dashboard/orders", label: t.nav.orders, icon: ShoppingBag, permissionKey: "ORDERS" })]
       : []),
     leaf({ href: "/dashboard/smartlink", label: t.nav.smartlink, icon: Link2, permissionKey: "SMARTLINK" }),
+  ];
+
+  const customerItems: (LeafItem | GroupItem)[] = [
+    leaf({ href: "/dashboard/customers", label: t.nav.customers, icon: Users, permissionKey: "CUSTOMERS" }),
     leaf({ href: "/dashboard/reviews", label: t.nav.reviews, icon: Star, permissionKey: "REVIEWS" }),
     ...(enabledModules.includes("RESTAURANT")
       ? [leaf({ href: "/dashboard/waiter-reviews", label: t.nav.waiterReviews, icon: ConciergeBell, permissionKey: "REVIEWS" })]
       : []),
-    leaf({ href: "/dashboard/customers", label: t.nav.customers, icon: Users, permissionKey: "CUSTOMERS" }),
-    leaf({ href: "/dashboard/faqs", label: t.nav.faqs, icon: MessageCircleQuestion, permissionKey: "FAQS" }),
     {
       kind: "group",
       label: t.nav.loyaltyGroup,
@@ -111,6 +109,10 @@ export default function DashboardShell({
         leaf({ href: "/dashboard/loyalty", label: t.nav.loyalty, icon: Stamp, permissionKey: "LOYALTY" }),
       ],
     },
+    leaf({ href: "/dashboard/faqs", label: t.nav.faqs, icon: MessageCircleQuestion, permissionKey: "FAQS" }),
+  ];
+
+  const settingsItems: LeafItem[] = [
     leaf({ href: "/dashboard/modules", label: t.nav.modules, icon: Blocks, permissionKey: "MODULES" }),
     leaf({ href: "/dashboard/billing", label: t.nav.billing, icon: CreditCard, permissionKey: "BILLING" }),
     leaf({ href: "/dashboard/settings", label: t.nav.settings, icon: Settings, permissionKey: "SETTINGS" }),
@@ -118,10 +120,24 @@ export default function DashboardShell({
     // se pueda tildar, ni siquiera aparece deshabilitado para STAFF (ver
     // requireOwner() en lib/auth.ts: administrar staff queda afuera del
     // sistema de permisos a propósito, para que nadie se autoescale).
-    ...(role === "OWNER" ? [leaf({ href: "/dashboard/team", label: t.nav.team, icon: Users, permissionKey: null })] : []),
+    ...(role === "OWNER" ? [leaf({ href: "/dashboard/team", label: t.nav.team, icon: UserCog, permissionKey: null })] : []),
   ];
 
-  const loyaltyGroupHrefs = navItems.find((i): i is GroupItem => i.kind === "group")?.children.map((c) => c.href) ?? [];
+  // Inicio va suelto arriba; el resto, en tres bloques con título.
+  const navSections: { label: string | null; items: (LeafItem | GroupItem)[] }[] = [
+    {
+      label: null,
+      // Inicio no pide permiso: cada bloque de adentro revisa el suyo.
+      items: enabledModules.includes("RESTAURANT")
+        ? [leaf({ href: "/dashboard/home", label: t.nav.home, icon: House, permissionKey: null })]
+        : [],
+    },
+    { label: t.nav.groupOperation, items: operationItems },
+    { label: t.nav.groupCustomers, items: customerItems },
+    { label: t.nav.groupSettings, items: settingsItems },
+  ];
+
+  const loyaltyGroupHrefs = customerItems.find((i): i is GroupItem => i.kind === "group")?.children.map((c) => c.href) ?? [];
   const [loyaltyOpen, setLoyaltyOpen] = useState(() => loyaltyGroupHrefs.includes(pathname));
   useEffect(() => {
     if (loyaltyGroupHrefs.includes(pathname)) setLoyaltyOpen(true);
@@ -174,14 +190,16 @@ export default function DashboardShell({
     // la sección existe), pero en gris y sin poder entrar; el bloqueo
     // real pasa en el servidor (requirePagePermission), no acá.
     const enabled = role === "OWNER" || !permissionKey || permissions.includes(permissionKey);
-    const padding = indented ? "pl-9 pr-3" : "px-3";
+    // En celular cada fila mide 44px para tocarla cómodo; en escritorio
+    // van más juntas para que entren los tres bloques.
+    const padding = indented ? "pl-9 pr-3 py-3 md:py-2" : "px-3 py-3 md:py-2";
 
     if (!enabled) {
       return (
         <span
           aria-disabled="true"
           title={t.nav.disabledHint}
-          className={`flex items-center gap-2.5 ${padding} py-2.5 rounded-xl text-sm font-medium text-[#343233]/50 cursor-not-allowed select-none`}
+          className={`flex items-center gap-2.5 ${padding} rounded-xl text-sm font-medium text-[#343233]/50 cursor-not-allowed select-none`}
         >
           <Icon size={16} aria-hidden />
           {label}
@@ -193,7 +211,7 @@ export default function DashboardShell({
       <Link
         href={href}
         onClick={onNavigate}
-        className={`flex items-center gap-2.5 ${padding} py-2.5 rounded-xl text-sm font-medium transition-colors ${
+        className={`flex items-center gap-2.5 ${padding} rounded-xl text-sm font-medium transition-colors ${
           active ? "bg-[#002D09] text-white" : "text-[#343233] hover:bg-[#F7F8F4] hover:text-[#002D09]"
         }`}
       >
@@ -203,35 +221,54 @@ export default function DashboardShell({
     );
   };
 
-  const NavLinks = ({ onNavigate }: { onNavigate?: () => void }) => (
-    <nav className="flex flex-col gap-0.5">
-      {navItems.map((item) => {
-        if (item.kind === "leaf") return <NavLeafRow key={item.href} {...item} onNavigate={onNavigate} />;
+  const renderNavItem = (item: LeafItem | GroupItem, onNavigate?: () => void) => {
+    if (item.kind === "leaf") return <NavLeafRow key={item.href} {...item} onNavigate={onNavigate} />;
 
-        const groupActive = item.children.some((c) => c.href === pathname);
-        return (
-          <div key={item.label}>
-            <button
-              type="button"
-              onClick={() => setLoyaltyOpen((v) => !v)}
-              className={`flex w-full items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                groupActive ? "text-[#002D09]" : "text-[#343233] hover:bg-[#F7F8F4] hover:text-[#002D09]"
-              }`}
-            >
-              <item.icon size={16} aria-hidden />
-              <span className="flex-1 text-left">{item.label}</span>
-              <ChevronDown size={14} aria-hidden className={`transition-transform ${loyaltyOpen ? "rotate-180" : ""}`} />
-            </button>
-            {loyaltyOpen && (
-              <div className="flex flex-col gap-0.5 mt-0.5">
-                {item.children.map((child) => (
-                  <NavLeafRow key={child.href} {...child} onNavigate={onNavigate} indented />
-                ))}
-              </div>
-            )}
+    const groupActive = item.children.some((c) => c.href === pathname);
+    return (
+      <div key={item.label}>
+        <button
+          type="button"
+          onClick={() => setLoyaltyOpen((v) => !v)}
+          aria-expanded={loyaltyOpen}
+          className={`flex w-full items-center gap-2.5 px-3 py-3 md:py-2 rounded-xl text-sm font-medium transition-colors ${
+            groupActive ? "text-[#002D09]" : "text-[#343233] hover:bg-[#F7F8F4] hover:text-[#002D09]"
+          }`}
+        >
+          <item.icon size={16} aria-hidden />
+          <span className="flex-1 text-left">{item.label}</span>
+          <ChevronDown size={14} aria-hidden className={`transition-transform ${loyaltyOpen ? "rotate-180" : ""}`} />
+        </button>
+        {loyaltyOpen && (
+          <div className="flex flex-col gap-0.5 mt-0.5">
+            {item.children.map((child) => (
+              <NavLeafRow key={child.href} {...child} onNavigate={onNavigate} indented />
+            ))}
           </div>
-        );
-      })}
+        )}
+      </div>
+    );
+  };
+
+  const NavLinks = ({ onNavigate }: { onNavigate?: () => void }) => (
+    <nav className="flex flex-col gap-3">
+      {navSections
+        .filter((section) => section.items.length > 0)
+        .map((section) => (
+          <div
+            key={section.label ?? "home"}
+            role={section.label ? "group" : undefined}
+            aria-label={section.label ?? undefined}
+            className="flex flex-col gap-0.5"
+          >
+            {section.label && (
+              <p aria-hidden className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#343233]/70">
+                {section.label}
+              </p>
+            )}
+            {section.items.map((item) => renderNavItem(item, onNavigate))}
+          </div>
+        ))}
     </nav>
   );
 
@@ -268,7 +305,7 @@ export default function DashboardShell({
 
         {/* Menú desplegable en mobile */}
         {mobileOpen && (
-          <div className="md:hidden border-b border-[#002D09]/[0.08] px-4 py-3 sticky top-16 bg-white z-30">
+          <div className="md:hidden border-b border-[#002D09]/[0.08] px-4 py-3 sticky top-16 bg-white z-30 max-h-[calc(100dvh-4rem)] overflow-y-auto">
             <NavLinks onNavigate={() => setMobileOpen(false)} />
             <div className="mt-2 pt-2 border-t border-[#002D09]/[0.08]">
               <LogoutButton />
@@ -278,7 +315,7 @@ export default function DashboardShell({
 
         <div className="grid md:grid-cols-[248px_1fr] flex-1">
           {/* Sidebar fija, solo en desktop */}
-          <aside className="hidden md:flex bg-white border-r border-black/[0.06] p-5 flex-col gap-7 sticky top-0 h-screen">
+          <aside className="hidden md:flex bg-white border-r border-black/[0.06] p-5 flex-col gap-5 sticky top-0 h-screen">
             <div className="flex items-center justify-between">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={LOGO} alt="Zertoo" className="h-7 w-auto" />
@@ -290,15 +327,18 @@ export default function DashboardShell({
               <span className="text-sm font-semibold truncate">{tenant.name}</span>
             </div>
 
-            <NavLinks />
+            {/* En pantallas bajas se desplaza solo el menú; cerrar sesión queda a la vista. */}
+            <div className="flex-1 min-h-0 overflow-y-auto -ml-1 pl-1 -mr-3 pr-1 [scrollbar-width:thin]">
+              <NavLinks />
+            </div>
 
-            <div className="mt-auto pt-3 border-t border-[#002D09]/[0.08]">
+            <div className="pt-3 border-t border-[#002D09]/[0.08]">
               <LogoutButton />
             </div>
           </aside>
 
           <main className="p-4 sm:p-6 md:p-9 min-w-0">
-            <div className="max-w-5xl flex flex-col gap-5">
+            <div className="w-full max-w-5xl mx-auto flex flex-col gap-5">
               {(billingStatus === "trial_expired" || billingStatus === "past_due") && (
                 <a
                   href="/dashboard/billing"

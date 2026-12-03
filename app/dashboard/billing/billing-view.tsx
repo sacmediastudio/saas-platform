@@ -92,7 +92,7 @@ export default function BillingView({
   }
 
   return (
-    <div className="max-w-lg">
+    <div>
       <DashboardCard>
       <h1 className="text-xl font-semibold mb-1">{t.billing.title}</h1>
       <p className="text-sm text-[#343233]/70 mb-6">{t.billing.subtitle}</p>
@@ -101,7 +101,8 @@ export default function BillingView({
         <CheckoutBanner />
       </Suspense>
 
-      <div className="border border-[#002D09]/10 rounded-lg p-5 mb-6">
+      <div className="grid gap-5 items-start lg:grid-cols-2">
+      <div className="border border-[#002D09]/10 rounded-lg p-5">
         <div className="flex items-center justify-between mb-4">
           <span className="text-sm font-semibold">{t.billing.subscriptionStatus}</span>
           <span className={`text-xs px-2.5 py-1 rounded-md font-medium ${statusMeta.className}`}>
@@ -164,6 +165,7 @@ export default function BillingView({
         )}
       </div>
 
+      <div className="flex flex-col gap-4 min-w-0">
       {!enabledModules.includes("ORDERS") && <OrdersActivation unlocked={ordersUnlocked} groupDiscount={groupDiscount} />}
 
       <p className="text-xs text-[#343233]/70">
@@ -173,6 +175,8 @@ export default function BillingView({
         </a>
         {t.billing.footerAfter}
       </p>
+      </div>
+      </div>
       </DashboardCard>
     </div>
   );

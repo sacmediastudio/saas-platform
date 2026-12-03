@@ -113,11 +113,11 @@ export default function OrdersActivation({ unlocked, groupDiscount }: { unlocked
   }
 
   if (done) {
-    return <p className="text-sm text-green-700 bg-green-50 rounded-md px-3 py-2 mb-6">{c.done}</p>;
+    return <p className="text-sm text-green-700 bg-green-50 rounded-md px-3 py-2">{c.done}</p>;
   }
 
   return (
-    <div id="orders" className="border border-[#002D09]/10 rounded-lg p-5 mb-6">
+    <div id="orders" className="border border-[#002D09]/10 rounded-lg p-5">
       <div className="flex items-center justify-between gap-3 mb-2">
         <span className="flex items-center gap-2 text-sm font-semibold">
           <ShoppingBag size={15} className="text-[#002D09]" aria-hidden />

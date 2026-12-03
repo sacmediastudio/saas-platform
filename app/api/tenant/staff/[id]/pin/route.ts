@@ -25,7 +25,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     where: { tenantId: session.tenantId, pinHash, NOT: { id: target.id } },
   });
   if (clash) {
-    return NextResponse.json({ error: "Ese PIN ya lo usa otro miembro del equipo — elegí otro." }, { status: 409 });
+    return NextResponse.json({ error: "Ese PIN ya lo usa otro miembro del equipo — elige otro." }, { status: 409 });
   }
 
   await db.user.update({ where: { id: target.id }, data: { pinHash } });

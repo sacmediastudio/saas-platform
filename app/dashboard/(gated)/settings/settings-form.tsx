@@ -76,7 +76,7 @@ export default function SettingsForm({
   async function handleSave() {
     setError(null);
     if (form.nowEnabled && !form.nowCategory) {
-      setError("Elegí una categoría para aparecer en Zertoo Eats.");
+      setError("Elige una categoría para aparecer en Zertoo Eats.");
       return;
     }
     setSaving(true);

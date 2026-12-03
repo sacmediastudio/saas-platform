@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     // Alguien más tomó ese correo mientras el código estaba pendiente.
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       return NextResponse.json(
-        { error: "Ese correo se registró en otra cuenta mientras tanto. Pedí el cambio con otro correo." },
+        { error: "Ese correo se registró en otra cuenta mientras tanto. Pide el cambio con otro correo." },
         { status: 409 }
       );
     }

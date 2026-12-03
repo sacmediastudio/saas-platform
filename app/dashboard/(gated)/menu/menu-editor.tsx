@@ -621,7 +621,7 @@ function DishModal({
         </Field>
 
         <div>
-          <p className="text-xs text-[#343233]/70 mb-1.5">Add-ons (papas, extra queso, etc.)</p>
+          <p className="text-xs text-[#343233]/70 mb-1.5">{t.dishModal.addOnsLabel}</p>
           <div className="flex flex-col gap-2">
             {addOns.map((addOn, i) => (
               <div key={i} className="flex items-center gap-2">
@@ -649,7 +649,7 @@ function DishModal({
                 <button
                   type="button"
                   onClick={() => setAddOns((prev) => prev.filter((_, j) => j !== i))}
-                  aria-label="Quitar add-on"
+                  aria-label={t.dishModal.addOnRemove}
                   className="text-[#343233]/70 hover:text-red-600 shrink-0"
                 >
                   <X size={16} aria-hidden />
@@ -663,7 +663,7 @@ function DishModal({
             className="flex items-center gap-1 text-xs font-medium mt-2 text-[#343233]/70 hover:text-[#002D09]"
           >
             <Plus size={13} aria-hidden />
-            Agregar add-on
+            {t.dishModal.addOnAdd}
           </button>
         </div>
 

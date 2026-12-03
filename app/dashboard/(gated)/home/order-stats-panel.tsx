@@ -159,7 +159,7 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
                       <XAxis dataKey="label" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
                       <YAxis allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={24} />
                       <Tooltip />
-                      <Bar dataKey="orders" fill="#002D09" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="orders" name={t.menu.orderStats.ordersSeries} fill="#002D09" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -172,7 +172,7 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
                       <XAxis dataKey="label" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
                       <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={40} />
                       <Tooltip formatter={(v: number) => formatCurrency(v, currency)} />
-                      <Bar dataKey="sales" fill="#002D09" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="sales" name={t.menu.orderStats.salesSeries} fill="#002D09" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

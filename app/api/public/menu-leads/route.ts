@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
   });
   if (todayCount >= tenant.menuLeadDailyLimit) {
     return NextResponse.json(
-      { error: "No hay más códigos disponibles por hoy — probá de nuevo mañana." },
+      { error: "No hay más códigos disponibles por hoy — prueba de nuevo mañana." },
       { status: 429 }
     );
   }

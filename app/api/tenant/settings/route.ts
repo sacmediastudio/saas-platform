@@ -102,19 +102,19 @@ const updateSchema = z
     nowPriceRange: z.enum(NOW_PRICE_RANGES).nullable().optional(),
     googleMapsUrl: z
       .string()
-      .url("El link de Google Maps no es válido — pegá el link completo (tiene que empezar con https://), no la dirección en texto.")
+      .url("El enlace de Google Maps no es válido — pega el enlace completo (tiene que empezar con https://), no la dirección en texto.")
       .nullable()
       .optional()
       .or(z.literal("")),
     nowReservationUrl: z
       .string()
-      .url("El link de reservas no es válido — pegá el link completo (tiene que empezar con https://).")
+      .url("El enlace de reservas no es válido — pega el enlace completo (tiene que empezar con https://).")
       .nullable()
       .optional()
       .or(z.literal("")),
   })
   .refine((data) => !data.nowEnabled || data.nowCategory, {
-    message: "Elegí una categoría para aparecer en Zertoo Eats.",
+    message: "Elige una categoría para aparecer en Zertoo Eats.",
     path: ["nowCategory"],
   });
 

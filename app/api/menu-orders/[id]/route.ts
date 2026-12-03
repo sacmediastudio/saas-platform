@@ -30,7 +30,7 @@ const schema = z.object({
 });
 
 const READY_FULFILLMENT_NOTE: Record<string, Record<"PICKUP" | "DELIVERY", string>> = {
-  es: { PICKUP: "Podés pasar a retirarlo cuando quieras.", DELIVERY: "Ya va en camino." },
+  es: { PICKUP: "Puedes pasar a retirarlo cuando quieras.", DELIVERY: "Ya va en camino." },
   en: { PICKUP: "You can come pick it up anytime.", DELIVERY: "It's on its way." },
 };
 
@@ -65,7 +65,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     // sirviendo para el resto de las transiciones (aceptar/preparar/listo/
     // rechazar/cancelar).
     if (parsed.data.status === "COMPLETED" && !existing.paidAt) {
-      return NextResponse.json({ error: "Cobrá el pedido antes de completarlo." }, { status: 400, headers: CORS_HEADERS });
+      return NextResponse.json({ error: "Cobra el pedido antes de completarlo." }, { status: 400, headers: CORS_HEADERS });
     }
 
     const timestampField = STATUS_TIMESTAMP_FIELD[parsed.data.status];
