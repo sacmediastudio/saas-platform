@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Lock, Plus, Phone, Mail } from "lucide-react";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import { useHydrated } from "@/lib/use-hydrated";
 
 interface DayHours {
   isOpen: boolean;
@@ -61,6 +62,7 @@ export default function BookingDayCalendar({
   refreshKey: number;
 }) {
   const { t, lang } = useDashboardLang();
+  const hydrated = useHydrated();
   const [date, setDate] = useState(() => new Date());
   const [dayHours, setDayHours] = useState<DayHours | null>(null);
   const [bookings, setBookings] = useState<DayBooking[]>([]);
@@ -162,7 +164,7 @@ export default function BookingDayCalendar({
         </button>
         <div className="text-center">
           <p className="text-sm font-semibold capitalize">
-            {date.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}
+            {hydrated ? date.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" }) : "\u00a0"}
           </p>
           {!isToday && (
             <button onClick={() => setDate(new Date())} className="text-xs text-[#343233]/70 underline">

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Send, Check, X } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
+import { useHydrated } from "@/lib/use-hydrated";
 
 interface ModuleRequest {
   id: string;
@@ -24,6 +25,7 @@ export default function ModuleRequestsView({ requests: initialRequests }: { requ
   const [requests, setRequests] = useState(initialRequests);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [tab, setTab] = useState<"pending" | "resolved">("pending");
+  const hydrated = useHydrated();
 
   const pending = requests.filter((r) => r.status === "pending");
   const resolved = requests.filter((r) => r.status !== "pending");
@@ -99,7 +101,7 @@ export default function ModuleRequestsView({ requests: initialRequests }: { requ
                 <p className="text-sm font-medium">{r.tenantName}</p>
                 <p className="text-xs text-[#343233]/60">
                   Quiere activar <strong>{MODULE_LABELS[r.module] ?? r.module}</strong> —{" "}
-                  {new Date(r.requestedAt).toLocaleDateString("es", { day: "numeric", month: "short" })}
+                  {hydrated && new Date(r.requestedAt).toLocaleDateString("es", { day: "numeric", month: "short" })}
                 </p>
               </div>
 

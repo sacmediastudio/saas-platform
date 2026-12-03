@@ -8,6 +8,7 @@ import { formatCurrency } from "@/lib/currency";
 import DashboardCard from "@/components/dashboard-card";
 import OrdersActivation from "@/components/orders-activation";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import { useHydrated } from "@/lib/use-hydrated";
 import type { OrdersLock } from "@/lib/orders-lock";
 
 interface SubscriptionData {
@@ -41,6 +42,7 @@ export default function BillingView({
   ordersLock: OrdersLock | null;
 }) {
   const { t, lang } = useDashboardLang();
+  const hydrated = useHydrated();
   const [loading, setLoading] = useState<"checkout" | "portal" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -137,11 +139,12 @@ export default function BillingView({
         {subscription?.currentPeriodEnd && (
           <p className="text-xs text-[#343233]/70 mb-4">
             {status === "canceled" ? t.billing.ends : t.billing.renews}{" "}
-            {new Date(subscription.currentPeriodEnd).toLocaleDateString(lang, {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
+            {hydrated &&
+              new Date(subscription.currentPeriodEnd).toLocaleDateString(lang, {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
           </p>
         )}
 

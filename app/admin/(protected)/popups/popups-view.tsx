@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Megaphone, Plus, Pencil, Trash2, Upload } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { uploadImage } from "@/lib/upload-image";
+import { useHydrated } from "@/lib/use-hydrated";
 
 interface Popup {
   id: string;
@@ -56,6 +57,7 @@ export default function PopupsView({ initialPopups, tenants }: { initialPopups: 
   const [editing, setEditing] = useState<Popup | "new" | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const hydrated = useHydrated();
 
   // Si hay varios vigentes, la app muestra el más reciente.
   const winnerId = popups
@@ -131,7 +133,7 @@ export default function PopupsView({ initialPopups, tenants }: { initialPopups: 
                   <p className="text-xs text-[#343233]/60 truncate">{target}</p>
                   {(p.startsAt || p.endsAt) && (
                     <p className="text-xs text-[#343233]/50">
-                      {formatDate(p.startsAt) ?? "Ya"} → {formatDate(p.endsAt) ?? "sin fecha de fin"}
+                      {hydrated ? `${formatDate(p.startsAt) ?? "Ya"} → ${formatDate(p.endsAt) ?? "sin fecha de fin"}` : "\u00a0"}
                     </p>
                   )}
                 </div>

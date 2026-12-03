@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Megaphone, Mail, MessageCircle, AlertTriangle } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
+import { useHydrated } from "@/lib/use-hydrated";
 
 interface Tenant {
   id: string;
@@ -38,6 +39,7 @@ export default function CampaignsView({
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ sent: number; failed: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const hydrated = useHydrated();
 
   useEffect(() => {
     const params = new URLSearchParams({ channel, ...(tenantId ? { tenantId } : {}) });
@@ -230,7 +232,7 @@ export default function CampaignsView({
                 </p>
               </div>
               <span className="text-xs text-[#343233]/50 shrink-0">
-                {new Date(c.createdAt).toLocaleDateString("es", { day: "numeric", month: "short" })}
+                {hydrated && new Date(c.createdAt).toLocaleDateString("es", { day: "numeric", month: "short" })}
               </span>
             </div>
           ))}

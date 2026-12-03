@@ -3,6 +3,7 @@
 import { Users, Download } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import { useHydrated } from "@/lib/use-hydrated";
 
 interface Customer {
   id: string;
@@ -50,6 +51,7 @@ function exportCsv(customers: Customer[], t: ReturnType<typeof useDashboardLang>
 
 export default function CustomersView({ customers }: { customers: Customer[] }) {
   const { t, lang } = useDashboardLang();
+  const hydrated = useHydrated();
 
   return (
     <div className="flex flex-col gap-5">
@@ -89,7 +91,7 @@ export default function CustomersView({ customers }: { customers: Customer[] }) 
                 </span>
               )}
               <span className="text-xs text-[#343233]/70 shrink-0">
-                {new Date(c.lastSeenAt).toLocaleDateString(lang, { day: "numeric", month: "short" })}
+                {hydrated && new Date(c.lastSeenAt).toLocaleDateString(lang, { day: "numeric", month: "short" })}
               </span>
             </div>
           ))}
