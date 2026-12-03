@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Clapperboard, Plus, Trash2, Heart, X } from "lucide-react";
+import { Plus, Trash2, Heart, X } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import DialogA11y from "@/components/use-dialog-a11y";
+import { useConfirm } from "@/components/confirm-dialog";
+import PageHeader from "@/components/page-header";
 import {
   REEL_ALLOWED_EXTENSIONS,
   REEL_ALLOWED_TYPES,
@@ -95,6 +97,7 @@ async function presign(path: string, payload: object): Promise<{ uploadUrl: stri
 
 export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }) {
   const { t } = useDashboardLang();
+  const ask = useConfirm();
   const [reels, setReels] = useState(initialReels);
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -189,7 +192,7 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
   }
 
   async function remove(reel: ReelItem) {
-    if (!confirm(t.reels.confirmDelete)) return;
+    if (!(await ask({ title: t.reels.confirmDelete, detail: t.dialog.irreversible, action: t.dialog.delete, danger: true }))) return;
     setBusyId(reel.id);
     const res = await fetch(`/api/tenant/reels/${reel.id}`, { method: "DELETE" });
     if (res.ok) setReels((list) => list.filter((r) => r.id !== reel.id));
@@ -197,16 +200,11 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
   }
 
   return (
-    <div>
-      <DashboardCard>
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
-          <div>
-            <h1 className="text-xl font-semibold flex items-center gap-2">
-              <Clapperboard size={20} aria-hidden />
-              {t.reels.title}
-            </h1>
-            <p className="text-sm text-[#343233]/70 mt-1">{t.reels.subtitle}</p>
-          </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={t.reels.title}
+        subtitle={t.reels.subtitle}
+        actions={
           <button
             onClick={() => setOpen(true)}
             disabled={full}
@@ -215,8 +213,11 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
             <Plus size={16} aria-hidden />
             {t.reels.add}
           </button>
-        </div>
-        <p className="text-xs font-semibold text-[#343233]/70 mt-3">
+        }
+      />
+
+      <DashboardCard>
+        <p className="text-xs font-semibold text-[#343233]/70">
           {t.reels.slotsUsed(reels.length, REEL_MAX_PER_TENANT)}
           {full && <span className="font-normal"> — {t.reels.limitReached}</span>}
         </p>
@@ -231,7 +232,7 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
         </div>
       </DashboardCard>
 
-      <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {reels.length === 0 && <p className="text-sm text-[#343233]/70 sm:col-span-3">{t.reels.empty}</p>}
         {reels.map((reel) => (
           <DashboardCard key={reel.id}>
@@ -270,7 +271,7 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
 
       {open && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={phase === "uploading" ? undefined : reset}>
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <DialogA11y onClose={phase === "uploading" ? () => {} : reset} label={t.reels.add} />
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold">{t.reels.add}</h2>
@@ -311,7 +312,7 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
 
             {phase === "uploading" && (
               <div className="mt-4">
-                <div className="h-2 rounded bg-[#F7F8F4] overflow-hidden">
+                <div className="h-2 rounded-full bg-[#F7F8F4] overflow-hidden">
                   <div className="h-2 bg-[#E7FF00]" style={{ width: `${progress}%` }} />
                 </div>
                 <p className="mt-1 text-xs text-[#343233]/70">

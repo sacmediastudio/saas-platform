@@ -80,7 +80,7 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="text-[15px] font-bold">{t.menu.orderStats.title}</h2>
-        <div className="flex w-full flex-wrap justify-between gap-0.5 bg-[#F7F8F4] rounded-2xl p-0.5 sm:w-auto sm:gap-1 sm:rounded-full">
+        <div className="flex w-full flex-wrap justify-between gap-0.5 bg-[#F7F8F4] rounded-xl p-0.5 sm:w-auto sm:gap-1 sm:rounded-full">
           {periods.map((p) => (
             <button
               key={p.value}

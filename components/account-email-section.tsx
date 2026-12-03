@@ -111,7 +111,7 @@ export default function AccountEmailSection({
         {step === "idle" && (
           <button
             onClick={() => setStep("editing")}
-            className="text-xs px-2.5 py-1.5 rounded-md border border-[#002D09]/15 hover:bg-[#F7F8F4] w-fit"
+            className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] w-fit"
           >
             {t.settingsForm.changeEmailButton}
           </button>
@@ -141,7 +141,7 @@ export default function AccountEmailSection({
               <button
                 onClick={handleRequestChange}
                 disabled={loading || !newEmail || !currentPassword}
-                className="text-xs px-3 py-1.5 rounded-md bg-[#002D09] text-white hover:brightness-110 disabled:opacity-50 w-fit"
+                className="text-xs px-3 py-1.5 rounded-lg bg-[#002D09] text-white hover:brightness-110 disabled:opacity-50 w-fit"
               >
                 {loading ? "..." : t.settingsForm.sendCodeButton}
               </button>
@@ -177,7 +177,7 @@ export default function AccountEmailSection({
               <button
                 onClick={handleConfirmCode}
                 disabled={loading || code.length !== 6}
-                className="text-xs px-3 py-1.5 rounded-md bg-[#002D09] text-white hover:brightness-110 disabled:opacity-50 w-fit"
+                className="text-xs px-3 py-1.5 rounded-lg bg-[#002D09] text-white hover:brightness-110 disabled:opacity-50 w-fit"
               >
                 {loading ? "..." : t.settingsForm.confirmCodeButton}
               </button>

@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Pencil, Trash2, X, Megaphone, Image as ImageIcon } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Image as ImageIcon } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { uploadImage } from "@/lib/upload-image";
 import DialogA11y from "@/components/use-dialog-a11y";
+import { useConfirm } from "@/components/confirm-dialog";
+import PageHeader from "@/components/page-header";
 
 interface Promotion {
   id: string;
@@ -21,6 +23,7 @@ interface Promotion {
 
 export default function PromotionsView({ initialPromotions }: { initialPromotions: Promotion[] }) {
   const { t } = useDashboardLang();
+  const ask = useConfirm();
   const [promotions, setPromotions] = useState(initialPromotions);
   const [modal, setModal] = useState<{ mode: "create" | "edit"; promo?: Promotion } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -39,7 +42,7 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
   }
 
   async function deletePromo(promo: Promotion) {
-    if (!confirm(t.promotions.confirmDelete(promo.title))) return;
+    if (!(await ask({ title: t.promotions.confirmDelete(promo.title), action: t.dialog.delete, danger: true }))) return;
     setBusy(promo.id);
     const res = await fetch(`/api/promotions/${promo.id}`, { method: "DELETE" });
     if (res.ok) setPromotions((list) => list.filter((p) => p.id !== promo.id));
@@ -47,16 +50,11 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
   }
 
   return (
-    <div>
-      <DashboardCard>
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
-          <div>
-            <h1 className="text-xl font-semibold flex items-center gap-2">
-              <Megaphone size={20} aria-hidden />
-              {t.promotions.title}
-            </h1>
-            <p className="text-sm text-[#343233]/70 mt-1">{t.promotions.subtitle}</p>
-          </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={t.promotions.title}
+        subtitle={t.promotions.subtitle}
+        actions={
           <button
             onClick={() => setModal({ mode: "create" })}
             className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105"
@@ -64,11 +62,14 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
             <Plus size={16} aria-hidden />
             {t.promotions.addPromotion}
           </button>
-        </div>
+        }
+      />
 
-        {promotions.length === 0 && <p className="text-sm text-[#343233]/70 mt-6">{t.promotions.empty}</p>}
+      <DashboardCard>
 
-        <div className="flex flex-col gap-2 mt-6">
+        {promotions.length === 0 && <p className="text-sm text-[#343233]/70">{t.promotions.empty}</p>}
+
+        <div className="flex flex-col gap-2">
           {promotions.map((promo) => (
             <div key={promo.id} className="border border-[#002D09]/10 rounded-lg px-4 py-3">
               <div className="flex items-start gap-3">
@@ -282,7 +283,7 @@ function PromotionModal({
               )}
               <div className="flex flex-col gap-1.5">
                 <div className="flex gap-3">
-                  <label className="text-xs px-2.5 py-1.5 rounded-md border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer w-fit">
+                  <label className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer w-fit">
                     {uploading
                       ? t.promotions.imageProcessing
                       : imageUrl

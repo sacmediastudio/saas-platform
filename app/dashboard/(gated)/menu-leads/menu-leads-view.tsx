@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Gift, Check, Search } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import PageHeader from "@/components/page-header";
 
 interface Lead {
   id: string;
@@ -81,13 +82,9 @@ export default function MenuLeadsView({
 
   return (
     <div className="flex flex-col gap-5">
-      <DashboardCard>
-        <h1 className="text-xl font-semibold mb-1 flex items-center gap-2">
-          <Gift size={20} aria-hidden />
-          {t.menuLeads.title}
-        </h1>
-        <p className="text-sm text-[#343233]/70 mb-6">{t.menuLeads.subtitle}</p>
+      <PageHeader title={t.menuLeads.title} subtitle={t.menuLeads.subtitle} />
 
+      <DashboardCard>
         <label className="flex items-center gap-3 mb-4">
           <input
             type="checkbox"
@@ -187,11 +184,11 @@ export default function MenuLeadsView({
                       {l.email} · {l.phone}
                     </p>
                   </div>
-                  <span className="text-xs font-mono font-bold tracking-wider bg-[#F7F8F4] px-2 py-1 rounded shrink-0">
+                  <span className="text-xs font-mono font-bold tracking-wider bg-[#F7F8F4] px-2 py-1 rounded-lg shrink-0">
                     {l.claimCode}
                   </span>
                   <span
-                    className={`text-xs px-2 py-1 rounded-md font-medium shrink-0 ${
+                    className={`text-xs px-2 py-1 rounded-lg font-medium shrink-0 ${
                       l.redeemedAt ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"
                     }`}
                   >

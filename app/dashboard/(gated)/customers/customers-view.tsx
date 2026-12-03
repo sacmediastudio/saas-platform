@@ -1,9 +1,10 @@
 "use client";
 
-import { Users, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { useHydrated } from "@/lib/use-hydrated";
+import PageHeader from "@/components/page-header";
 
 interface Customer {
   id: string;
@@ -55,12 +56,10 @@ export default function CustomersView({ customers }: { customers: Customer[] }) 
 
   return (
     <div className="flex flex-col gap-5">
-      <DashboardCard>
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
-          <h1 className="text-xl font-semibold flex items-center gap-2">
-            <Users size={20} aria-hidden />
-            {t.customers.title}
-          </h1>
+      <PageHeader
+        title={t.customers.title}
+        subtitle={t.customers.subtitle(customers.length)}
+        actions={
           <button
             onClick={() => exportCsv(customers, t, lang)}
             disabled={customers.length === 0}
@@ -69,9 +68,10 @@ export default function CustomersView({ customers }: { customers: Customer[] }) 
             <Download size={15} aria-hidden />
             {t.customers.exportCsv}
           </button>
-        </div>
-        <p className="text-sm text-[#343233]/70 mb-6">{t.customers.subtitle(customers.length)}</p>
+        }
+      />
 
+      <DashboardCard>
         {customers.length === 0 && <p className="text-sm text-[#343233]/70">{t.customers.empty}</p>}
 
         <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10">
@@ -84,9 +84,9 @@ export default function CustomersView({ customers }: { customers: Customer[] }) 
                   {c.phone ? ` · ${c.phone}` : ""}
                 </p>
               </div>
-              <span className="text-xs px-2 py-1 rounded-md bg-[#F7F8F4] shrink-0">{sourceLabel(c, t)}</span>
+              <span className="text-xs px-2 py-1 rounded-lg bg-[#F7F8F4] shrink-0">{sourceLabel(c, t)}</span>
               {c.loyaltyStamps !== null && (
-                <span className="text-xs px-2 py-1 rounded-md bg-amber-50 text-amber-700 shrink-0">
+                <span className="text-xs px-2 py-1 rounded-lg bg-amber-50 text-amber-700 shrink-0">
                   ★ {t.customers.loyaltyStamps(c.loyaltyStamps)}
                 </span>
               )}

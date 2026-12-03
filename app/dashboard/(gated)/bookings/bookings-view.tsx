@@ -13,6 +13,8 @@ import DashboardCard from "@/components/dashboard-card";
 import LinkQrButton from "@/components/link-qr-button";
 import { usePublicUrl } from "@/lib/use-public-url";
 import DialogA11y from "@/components/use-dialog-a11y";
+import { useConfirm, useNotice } from "@/components/confirm-dialog";
+import PageHeader from "@/components/page-header";
 
 interface ServiceOption {
   id: string;
@@ -58,6 +60,8 @@ export default function BookingsView({
   initialStaff: StaffOption[];
 }) {
   const { t } = useDashboardLang();
+  const ask = useConfirm();
+  const tell = useNotice();
   const [services, setServices] = useState(initialServices);
   const [staff] = useState(initialStaff);
   const [modal, setModal] = useState<"none" | "booking" | "block">("none");
@@ -94,18 +98,20 @@ export default function BookingsView({
   }
 
   async function deleteService(service: ServiceOption) {
-    if (!confirm(t.bookings.confirmDeleteService(service.name))) return;
+    if (!(await ask({ title: t.bookings.confirmDeleteService(service.name), action: t.dialog.delete, danger: true }))) return;
     const res = await fetch(`/api/services/${service.id}`, { method: "DELETE" });
     if (res.ok) {
       setServices((prev) => prev.filter((s) => s.id !== service.id));
     } else {
       const body = await res.json().catch(() => null);
-      alert(body?.error ?? t.bookings.deleteServiceFailed);
+      await tell({ title: t.bookings.deleteServiceFailed, detail: body?.error });
     }
   }
 
   return (
     <div className="flex flex-col gap-5">
+      <PageHeader title={t.nav.bookings} subtitle={t.bookings.pageSubtitle} />
+
       <DashboardCard>
       <div className="flex items-center gap-2 bg-[#F7F8F4] rounded-lg px-3 py-2 mb-7">
         <span className="text-sm text-[#002D09] truncate flex-1">{publicUrl}</span>
@@ -127,7 +133,7 @@ export default function BookingsView({
       <DashboardCard>
       {/* --- Servicios --- */}
       <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
-        <h1 className="text-xl font-semibold">{t.bookings.servicesTitle}</h1>
+        <h2 className="text-xl font-semibold">{t.bookings.servicesTitle}</h2>
         <button
           onClick={() => setServiceModal({ mode: "create" })}
           className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105"
@@ -371,7 +377,7 @@ function ServiceModal({
               </div>
             )}
             <div className="flex flex-col gap-1">
-              <label className="text-xs px-2.5 py-1.5 rounded-md border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer w-fit">
+              <label className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer w-fit">
                 {processingImage ? t.common.uploading : t.common.uploadPhoto}
                 <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
               </label>

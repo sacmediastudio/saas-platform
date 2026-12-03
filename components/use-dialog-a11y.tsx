@@ -15,7 +15,16 @@ const openDialogs: HTMLElement[] = [];
  * aria-modal y nombre; al abrirse mueve el foco adentro, lo mantiene
  * dentro con Tab, cierra con Escape y devuelve el foco a lo que lo abrió.
  */
-export default function DialogA11y({ onClose, label }: { onClose: () => void; label: string }) {
+export default function DialogA11y({
+  onClose,
+  label,
+  role = "dialog",
+}: {
+  onClose: () => void;
+  label: string;
+  // "alertdialog" para preguntas y avisos que piden respuesta.
+  role?: "dialog" | "alertdialog";
+}) {
   const marker = useRef<HTMLSpanElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -33,7 +42,7 @@ export default function DialogA11y({ onClose, label }: { onClose: () => void; la
   useEffect(() => {
     const el = marker.current?.parentElement;
     if (!el) return;
-    el.setAttribute("role", "dialog");
+    el.setAttribute("role", role);
     el.setAttribute("aria-modal", "true");
     el.setAttribute("tabindex", "-1");
 

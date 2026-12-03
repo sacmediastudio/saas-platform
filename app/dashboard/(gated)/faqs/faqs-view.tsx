@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Pencil, Trash2, X, ArrowUp, ArrowDown, MessageCircleQuestion } from "lucide-react";
+import { Plus, Pencil, Trash2, X, ArrowUp, ArrowDown } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import DialogA11y from "@/components/use-dialog-a11y";
+import { useConfirm } from "@/components/confirm-dialog";
+import PageHeader from "@/components/page-header";
 
 interface Faq {
   id: string;
@@ -15,6 +17,7 @@ interface Faq {
 
 export default function FaqsView({ initialFaqs }: { initialFaqs: Faq[] }) {
   const { t } = useDashboardLang();
+  const ask = useConfirm();
   const [faqs, setFaqs] = useState(initialFaqs);
   const [modal, setModal] = useState<{ mode: "create" | "edit"; faq?: Faq } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -53,7 +56,7 @@ export default function FaqsView({ initialFaqs }: { initialFaqs: Faq[] }) {
   }
 
   async function deleteFaq(faq: Faq) {
-    if (!confirm(t.faqs.confirmDelete(faq.question))) return;
+    if (!(await ask({ title: t.faqs.confirmDelete(faq.question), action: t.dialog.delete, danger: true }))) return;
     setBusy(faq.id);
     const res = await fetch(`/api/faqs/${faq.id}`, { method: "DELETE" });
     if (res.ok) setFaqs((list) => list.filter((f) => f.id !== faq.id));
@@ -61,28 +64,26 @@ export default function FaqsView({ initialFaqs }: { initialFaqs: Faq[] }) {
   }
 
   return (
-    <div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={t.faqs.title}
+        subtitle={t.faqs.subtitle}
+        actions={
+          <button
+            onClick={() => setModal({ mode: "create" })}
+            className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105"
+          >
+            <Plus size={16} aria-hidden />
+            {t.faqs.addQuestion}
+          </button>
+        }
+      />
+
       <DashboardCard>
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
-        <div>
-          <h1 className="text-xl font-semibold flex items-center gap-2">
-            <MessageCircleQuestion size={20} aria-hidden />
-            {t.faqs.title}
-          </h1>
-          <p className="text-sm text-[#343233]/70 mt-1">{t.faqs.subtitle}</p>
-        </div>
-        <button
-          onClick={() => setModal({ mode: "create" })}
-          className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105"
-        >
-          <Plus size={16} aria-hidden />
-          {t.faqs.addQuestion}
-        </button>
-      </div>
 
-      {sorted.length === 0 && <p className="text-sm text-[#343233]/70 mt-6">{t.faqs.empty}</p>}
+      {sorted.length === 0 && <p className="text-sm text-[#343233]/70">{t.faqs.empty}</p>}
 
-      <div className="flex flex-col gap-2 mt-6">
+      <div className="flex flex-col gap-2">
         {sorted.map((faq, idx) => (
           <div key={faq.id} className="border border-[#002D09]/10 rounded-lg px-4 py-3">
             <div className="flex items-start gap-3">

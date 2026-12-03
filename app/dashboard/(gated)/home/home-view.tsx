@@ -11,6 +11,7 @@ import TrendStatCard from "@/components/trend-stat-card";
 import MenuLinkRow, { markMenuShared } from "@/components/menu-link-row";
 import LinkQrModal from "@/components/link-qr-modal";
 import OrderStatsPanel from "./order-stats-panel";
+import PageHeader from "@/components/page-header";
 
 interface Checklist {
   category: boolean;
@@ -172,10 +173,7 @@ export default function HomeView({
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-[26px] font-extrabold tracking-tight">{t.home.title}</h1>
-        <p className="text-sm text-[#343233]/70 mt-1">{settingUp ? t.home.subtitleSetup : t.home.subtitleActive}</p>
-      </div>
+      <PageHeader title={t.home.title} subtitle={settingUp ? t.home.subtitleSetup : t.home.subtitleActive} />
 
       {settingUp && (
         <div className="grid gap-5 items-start lg:grid-cols-[minmax(0,1fr)_280px]">

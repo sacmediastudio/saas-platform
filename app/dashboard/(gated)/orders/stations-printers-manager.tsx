@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChefHat, Printer as PrinterIcon, Plus, Pencil, Trash2, Lock, KeyRound, Copy, Check } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import { useConfirm } from "@/components/confirm-dialog";
 
 interface Station {
   id: string;
@@ -38,6 +39,7 @@ export default function StationsPrintersManager({
   initialPrintBridgeConfigured: boolean;
 }) {
   const { t } = useDashboardLang();
+  const ask = useConfirm();
   const s = t.orders.stationsPrinters;
 
   const [stations, setStations] = useState(initialStations);
@@ -110,7 +112,7 @@ export default function StationsPrintersManager({
   }
 
   async function deleteStation(station: Station) {
-    if (!confirm(s.confirmDeleteStation(station.name))) return;
+    if (!(await ask({ title: s.confirmDeleteStation(station.name), detail: s.confirmDeleteStationDetail, action: t.dialog.delete, danger: true }))) return;
     const res = await fetch(`/api/tenant/order-stations/${station.id}`, { method: "DELETE" });
     if (res.ok) {
       setStations((prev) => prev.filter((st) => st.id !== station.id));
@@ -166,7 +168,7 @@ export default function StationsPrintersManager({
   }
 
   async function deletePrinter(printer: PrinterItem) {
-    if (!confirm(s.confirmDeletePrinter(printer.name))) return;
+    if (!(await ask({ title: s.confirmDeletePrinter(printer.name), action: t.dialog.delete, danger: true }))) return;
     const res = await fetch(`/api/tenant/order-printers/${printer.id}`, { method: "DELETE" });
     if (res.ok) setPrinters((prev) => prev.filter((p) => p.id !== printer.id));
   }
@@ -186,7 +188,7 @@ export default function StationsPrintersManager({
   }
 
   async function generateBridgeKey() {
-    if (bridgeConfigured && !confirm(s.confirmRegenerateBridgeKey)) return;
+    if (bridgeConfigured && !(await ask({ title: s.confirmRegenerateBridgeKey, detail: s.confirmRegenerateBridgeKeyDetail, action: t.dialog.regenerate, danger: true }))) return;
     setBridgeBusy(true);
     const res = await fetch("/api/tenant/print-bridge-key", { method: "POST" });
     if (res.ok) {
@@ -199,7 +201,7 @@ export default function StationsPrintersManager({
   }
 
   async function revokeBridgeKey() {
-    if (!confirm(s.confirmRevokeBridgeKey)) return;
+    if (!(await ask({ title: s.confirmRevokeBridgeKey, detail: s.confirmRevokeBridgeKeyDetail, action: t.dialog.revoke, danger: true }))) return;
     setBridgeBusy(true);
     const res = await fetch("/api/tenant/print-bridge-key", { method: "DELETE" });
     if (res.ok) {
@@ -247,12 +249,12 @@ export default function StationsPrintersManager({
                 defaultValue={st.name}
                 onBlur={(e) => renameStation(st.id, e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && renameStation(st.id, (e.target as HTMLInputElement).value)}
-                className="text-xs px-2.5 py-1.5 rounded-md border border-[#002D09]/30 outline-none"
+                className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/30 outline-none"
               />
             ) : (
               <span
                 key={st.id}
-                className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md bg-[#F7F8F4]"
+                className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[#F7F8F4]"
               >
                 {st.name}
                 <button onClick={() => setEditingStationId(st.id)} aria-label={s.stationsTitle} className="hover:opacity-70">
@@ -335,7 +337,7 @@ export default function StationsPrintersManager({
                   <select
                     value={p.stationId ?? ""}
                     onChange={(e) => updatePrinterStation(p.id, e.target.value)}
-                    className="text-xs bg-[#F7F8F4] border border-[#002D09]/15 rounded-md px-2 py-1.5 outline-none"
+                    className="text-xs bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2 py-1.5 outline-none"
                   >
                     <option value="">{s.noStation}</option>
                     {stations.map((st) => (
@@ -344,7 +346,7 @@ export default function StationsPrintersManager({
                       </option>
                     ))}
                   </select>
-                  <button onClick={() => deletePrinter(p)} aria-label="delete" className="p-1.5 rounded-md hover:bg-[#F7F8F4] text-red-600">
+                  <button onClick={() => deletePrinter(p)} aria-label="delete" className="p-1.5 rounded-lg hover:bg-[#F7F8F4] text-red-600">
                     <Trash2 size={14} aria-hidden />
                   </button>
                 </div>
@@ -421,7 +423,7 @@ export default function StationsPrintersManager({
                   value={c.stationId ?? ""}
                   onChange={(e) => updateCategoryStation(c.id, e.target.value)}
                   disabled={savingRouting === c.id}
-                  className="text-xs bg-[#F7F8F4] border border-[#002D09]/15 rounded-md px-2 py-1.5 outline-none disabled:opacity-50"
+                  className="text-xs bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2 py-1.5 outline-none disabled:opacity-50"
                 >
                   <option value="">{s.noStation}</option>
                   {stations.map((st) => (
@@ -446,12 +448,12 @@ export default function StationsPrintersManager({
           <div className="border border-amber-300 bg-amber-50 rounded-lg p-3 mb-3">
             <p className="text-xs font-semibold text-amber-800 mb-2">{s.bridgeKeyShownOnce}</p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 text-xs bg-white border border-amber-200 rounded px-2 py-1.5 overflow-x-auto whitespace-nowrap">
+              <code className="flex-1 text-xs bg-white border border-amber-200 rounded-lg px-2 py-1.5 overflow-x-auto whitespace-nowrap">
                 {newApiKey}
               </code>
               <button
                 onClick={copyBridgeKey}
-                className="shrink-0 flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-white border border-amber-200 hover:bg-amber-100"
+                className="shrink-0 flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-amber-200 hover:bg-amber-100"
               >
                 {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
                 {copied ? s.copied : s.copy}

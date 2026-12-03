@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MapPin, Plus, Pencil, Trash2 } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import { useConfirm } from "@/components/confirm-dialog";
 
 interface LocationItem {
   id: string;
@@ -39,6 +40,7 @@ const EMPTY_FORM: FormState = {
 
 export default function LocationsManager({ initialLocations }: { initialLocations: LocationItem[] }) {
   const { t } = useDashboardLang();
+  const ask = useConfirm();
   const [locations, setLocations] = useState(initialLocations);
   // null = ninguna edición abierta, "new" = creando, o el id de la que se está editando.
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -102,7 +104,7 @@ export default function LocationsManager({ initialLocations }: { initialLocation
   }
 
   async function handleDelete(loc: LocationItem) {
-    if (!confirm(t.orders.locations.confirmDelete(loc.name))) return;
+    if (!(await ask({ title: t.orders.locations.confirmDelete(loc.name), detail: t.orders.locations.confirmDeleteDetail, action: t.dialog.delete, danger: true }))) return;
     const res = await fetch(`/api/tenant/locations/${loc.id}`, { method: "DELETE" });
     if (res.ok) setLocations((prev) => prev.filter((l) => l.id !== loc.id));
   }
@@ -137,7 +139,7 @@ export default function LocationsManager({ initialLocations }: { initialLocation
                 <p className="text-sm font-semibold flex items-center gap-2 flex-wrap">
                   {loc.name}
                   {!loc.isActive && (
-                    <span className="text-xs px-2 py-0.5 rounded-md bg-[#F7F8F4] text-[#343233]/70">
+                    <span className="text-xs px-2 py-0.5 rounded-lg bg-[#F7F8F4] text-[#343233]/70">
                       {t.orders.locations.inactive}
                     </span>
                   )}
@@ -150,21 +152,21 @@ export default function LocationsManager({ initialLocations }: { initialLocation
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   onClick={() => toggleActive(loc)}
-                  className="text-xs px-2.5 py-1.5 rounded-md border border-[#002D09]/15 hover:bg-[#F7F8F4]"
+                  className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4]"
                 >
                   {loc.isActive ? t.orders.locations.deactivate : t.orders.locations.activate}
                 </button>
                 <button
                   onClick={() => startEdit(loc)}
                   aria-label={t.orders.locations.edit}
-                  className="p-1.5 rounded-md hover:bg-[#F7F8F4]"
+                  className="p-1.5 rounded-lg hover:bg-[#F7F8F4]"
                 >
                   <Pencil size={15} aria-hidden />
                 </button>
                 <button
                   onClick={() => handleDelete(loc)}
                   aria-label={t.orders.locations.delete}
-                  className="p-1.5 rounded-md hover:bg-[#F7F8F4] text-red-600"
+                  className="p-1.5 rounded-lg hover:bg-[#F7F8F4] text-red-600"
                 >
                   <Trash2 size={15} aria-hidden />
                 </button>

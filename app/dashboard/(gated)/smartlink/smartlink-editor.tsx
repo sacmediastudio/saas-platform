@@ -8,6 +8,8 @@ import LinkQrButton from "@/components/link-qr-button";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { usePublicUrl } from "@/lib/use-public-url";
 import DialogA11y from "@/components/use-dialog-a11y";
+import { useConfirm } from "@/components/confirm-dialog";
+import PageHeader from "@/components/page-header";
 import {
   Plus,
   Pencil,
@@ -90,6 +92,7 @@ export default function SmartLinkEditor({
   clicksByType: Partial<Record<LinkType, number>>;
 }) {
   const { t } = useDashboardLang();
+  const ask = useConfirm();
   const [items, setItems] = useState(initialItems);
   const [modal, setModal] = useState<{ mode: "create" | "edit"; item?: SmartLinkItem } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -108,7 +111,7 @@ export default function SmartLinkEditor({
   }
 
   async function deleteItem(item: SmartLinkItem) {
-    if (!confirm(t.smartlink.confirmDelete(item.label))) return;
+    if (!(await ask({ title: t.smartlink.confirmDelete(item.label), action: t.dialog.delete, danger: true }))) return;
     setBusy(item.id);
     const res = await fetch(`/api/smartlink-items/${item.id}`, { method: "DELETE" });
     if (res.ok) setItems((prev) => prev.filter((i) => i.id !== item.id));
@@ -136,25 +139,27 @@ export default function SmartLinkEditor({
 
   return (
     <div className="flex flex-col gap-5">
-      <DashboardCard>
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
-        <h1 className="text-xl font-semibold">{t.smartlink.title}</h1>
-        <button
-          onClick={() => setModal({ mode: "create" })}
-          className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105"
-        >
-          <Plus size={16} aria-hidden />
-          {t.smartlink.addLink}
-        </button>
-      </div>
-      <p className="text-sm text-[#343233]/70 mb-4">
-        {t.smartlink.editInSettingsBefore}
-        <Link href="/dashboard/settings" className="underline hover:text-[#002D09]">
-          {t.nav.settings}
-        </Link>
-        .
-      </p>
+      <PageHeader
+        title={t.smartlink.title}
+        subtitle={<>
+            {t.smartlink.editInSettingsBefore}
+            <Link href="/dashboard/settings" className="underline hover:text-[#002D09]">
+              {t.nav.settings}
+            </Link>
+            .
+          </>}
+        actions={
+          <button
+            onClick={() => setModal({ mode: "create" })}
+            className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105"
+          >
+            <Plus size={16} aria-hidden />
+            {t.smartlink.addLink}
+          </button>
+        }
+      />
 
+      <DashboardCard>
       <div className="flex items-center gap-2 bg-[#F7F8F4] rounded-lg px-3 py-2 mb-7">
         <span className="text-sm text-[#002D09] truncate flex-1">{publicUrl}</span>
         <button onClick={copyLink} className="text-[#343233]/70 hover:text-[#002D09] shrink-0">

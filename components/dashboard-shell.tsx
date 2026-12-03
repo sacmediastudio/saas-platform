@@ -8,6 +8,7 @@ import { dashboardTranslations, type DashLang } from "@/lib/i18n-dashboard";
 import { DashboardLangContext } from "@/lib/dashboard-lang-context";
 import type { PermissionKey } from "@/lib/permissions";
 import type { ModuleType } from "@/lib/modules";
+import { ConfirmProvider } from "@/components/confirm-dialog";
 
 const LOGO = "/logo.svg";
 
@@ -284,6 +285,7 @@ export default function DashboardShell({
 
   return (
     <DashboardLangContext.Provider value={{ lang, setLang, t }}>
+      <ConfirmProvider>
       <div className="min-h-screen bg-[#F5F5F5] text-[#002D09] flex flex-col">
         {/* Top bar solo en mobile */}
         <div className="md:hidden flex items-center justify-between border-b border-[#002D09]/[0.08] px-4 h-16 sticky top-0 bg-white z-40">
@@ -361,6 +363,7 @@ export default function DashboardShell({
           </p>
         </footer>
       </div>
+      </ConfirmProvider>
     </DashboardLangContext.Provider>
   );
 }

@@ -5,6 +5,8 @@ import { Star, Plus, Pencil, Trash2, X, ExternalLink } from "lucide-react";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import DashboardCard from "@/components/dashboard-card";
 import DialogA11y from "@/components/use-dialog-a11y";
+import { useConfirm } from "@/components/confirm-dialog";
+import PageHeader from "@/components/page-header";
 
 interface ReviewRow {
   id: string;
@@ -42,6 +44,7 @@ export default function ReviewsView({
   avgRating: number;
 }) {
   const { t } = useDashboardLang();
+  const ask = useConfirm();
   const [reviews, setReviews] = useState(initialReviews);
   const [links, setLinks] = useState<ExternalLinkRow[]>([]);
   const [linksLoaded, setLinksLoaded] = useState(false);
@@ -82,19 +85,16 @@ export default function ReviewsView({
   }
 
   async function deleteLink(link: ExternalLinkRow) {
-    if (!confirm(`¿Borrar el link de ${platformLabels(t)[link.platform]}?`)) return;
+    if (!(await ask({ title: t.reviews.confirmDeleteLink(platformLabels(t)[link.platform]), action: t.dialog.delete, danger: true }))) return;
     const res = await fetch(`/api/external-review-links/${link.id}`, { method: "DELETE" });
     if (res.ok) setLinks((l) => l.filter((x) => x.id !== link.id));
   }
 
   return (
     <div className="flex flex-col gap-5">
-      <DashboardCard>
-      <h1 className="text-xl font-semibold mb-1">{t.reviews.title}</h1>
-      <p className="text-sm text-[#343233]/70 mb-8">
-        {reviews.length} reseñas · {avgRating.toFixed(1)} promedio
-      </p>
+      <PageHeader title={t.reviews.title} subtitle={`${reviews.length} reseñas · ${avgRating.toFixed(1)} promedio`} />
 
+      <DashboardCard>
       {/* --- Links externos --- */}
       <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
         <h2 className="text-base font-semibold">{t.reviews.externalTitle}</h2>
@@ -124,7 +124,7 @@ export default function ReviewsView({
                 <p className="text-sm font-medium flex items-center gap-1.5">
                   {link.label}
                   {!link.enabled && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#F7F8F4] text-[#343233]/70 font-normal">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-lg bg-[#F7F8F4] text-[#343233]/70 font-normal">
                       Desactivado
                     </span>
                   )}
@@ -139,12 +139,12 @@ export default function ReviewsView({
                   {link.url}
                 </a>
               </div>
-              <span className="text-xs px-2 py-1 rounded-md bg-[#F7F8F4] shrink-0">
+              <span className="text-xs px-2 py-1 rounded-lg bg-[#F7F8F4] shrink-0">
                 {platformLabels(t)[link.platform]}
               </span>
               <button
                 onClick={() => toggleLinkEnabled(link)}
-                className={`text-xs px-2.5 py-1.5 rounded-md font-medium shrink-0 ${
+                className={`text-xs px-2.5 py-1.5 rounded-lg font-medium shrink-0 ${
                   link.enabled ? "bg-[#F7F8F4] text-[#002D09]" : "bg-[#E7FF00] text-[#002D09]"
                 }`}
               >
@@ -159,7 +159,7 @@ export default function ReviewsView({
               </button>
               <button
                 onClick={() => deleteLink(link)}
-                aria-label={`Borrar link de ${link.label}`}
+                aria-label={`Eliminar enlace de ${link.label}`}
                 className="text-[#343233]/70 hover:text-red-600 shrink-0"
               >
                 <Trash2 size={15} aria-hidden />
@@ -195,7 +195,7 @@ export default function ReviewsView({
               </div>
               <button
                 onClick={() => toggleVisibility(r)}
-                className="text-xs px-2.5 py-1 rounded-md border border-[#002D09]/15 hover:bg-[#F7F8F4] shrink-0"
+                className="text-xs px-2.5 py-1 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] shrink-0"
               >
                 {r.status === "PUBLISHED" ? "Ocultar" : "Publicar"}
               </button>

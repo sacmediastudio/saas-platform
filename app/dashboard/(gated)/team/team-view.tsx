@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2, X, Users, Copy, Check, Settings2, KeyRound } from "lucide-react";
+import { Plus, Trash2, X, Copy, Check, Settings2, KeyRound } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { PERMISSION_KEYS, PERMISSION_MODULE_DEPENDENCY, type PermissionKey } from "@/lib/permissions";
 import type { ModuleType } from "@/lib/modules";
 import DialogA11y from "@/components/use-dialog-a11y";
+import { useConfirm } from "@/components/confirm-dialog";
+import PageHeader from "@/components/page-header";
 
 interface StaffMember {
   id: string;
@@ -28,6 +30,7 @@ export default function TeamView({
   enabledModules: ModuleType[];
 }) {
   const { t } = useDashboardLang();
+  const ask = useConfirm();
   const [staff, setStaff] = useState(initialStaff);
   const [modalOpen, setModalOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -41,7 +44,7 @@ export default function TeamView({
   });
 
   async function removeStaff(member: StaffMember) {
-    if (!confirm(t.team.confirmRemove(member.name))) return;
+    if (!(await ask({ title: t.team.confirmRemove(member.name), detail: t.team.confirmRemoveDetail, action: t.dialog.remove, danger: true }))) return;
     setBusy(member.id);
     const res = await fetch(`/api/tenant/staff/${member.id}`, { method: "DELETE" });
     if (res.ok) setStaff((list) => list.filter((s) => s.id !== member.id));
@@ -49,16 +52,11 @@ export default function TeamView({
   }
 
   return (
-    <div>
-      <DashboardCard>
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
-          <div>
-            <h1 className="text-xl font-semibold flex items-center gap-2">
-              <Users size={20} aria-hidden />
-              {t.team.title}
-            </h1>
-            <p className="text-sm text-[#343233]/70 mt-1">{t.team.subtitle}</p>
-          </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={t.team.title}
+        subtitle={t.team.subtitle}
+        actions={
           <button
             onClick={() => setModalOpen(true)}
             className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105"
@@ -66,9 +64,12 @@ export default function TeamView({
             <Plus size={16} aria-hidden />
             {t.team.addMember}
           </button>
-        </div>
+        }
+      />
 
-        <div className="flex flex-col gap-2 mt-6">
+      <DashboardCard>
+
+        <div className="flex flex-col gap-2">
           {staff.map((member) => (
             <div key={member.id} className="border border-[#002D09]/10 rounded-lg px-4 py-3">
               <div className="flex items-start gap-3">

@@ -11,6 +11,7 @@ import type { ModuleType } from "@/lib/modules";
 import DashboardCard from "@/components/dashboard-card";
 import BusinessHoursEditor from "@/components/business-hours-editor";
 import AccountEmailSection from "@/components/account-email-section";
+import PageHeader from "@/components/page-header";
 
 interface TenantData {
   name: string;
@@ -118,11 +119,10 @@ export default function SettingsForm({
     form.businessType === "SMARTLINK" ? t.settingsForm.heroLabelSmartlink : t.settingsForm.heroLabelRestaurant;
 
   return (
-    <div>
-      <DashboardCard>
-      <h1 className="text-xl font-semibold mb-1">{t.settings.title}</h1>
-      <p className="text-sm text-[#343233]/70 mb-6">{t.settings.subtitle}</p>
+    <div className="flex flex-col gap-5">
+      <PageHeader title={t.settings.title} subtitle={t.settings.subtitle} />
 
+      <DashboardCard>
       <AccountEmailSection initialEmail={accountEmail} initialPendingEmail={pendingAccountEmail} />
 
       <Section title={t.settingsForm.profileSection}>
@@ -381,7 +381,7 @@ export default function SettingsForm({
           </div>
 
           <div
-            className="rounded-2xl px-4 py-4 mt-3 shadow-[0_4px_20px_-8px_rgba(0,0,0,0.12)]"
+            className="rounded-xl px-4 py-4 mt-3 shadow-[0_4px_20px_-8px_rgba(0,0,0,0.12)]"
             style={{ backgroundColor: form.menuCardColor, color: form.themeTextColor }}
           >
             <span className="text-sm">{t.settingsForm.previewCardLabel}</span>
@@ -531,7 +531,7 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
           type="color"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-9 h-9 rounded-md border border-[#002D09]/15 bg-transparent cursor-pointer"
+          className="w-9 h-9 rounded-lg border border-[#002D09]/15 bg-transparent cursor-pointer"
         />
         <span className="text-xs text-[#343233]/70">{value}</span>
       </div>
@@ -574,7 +574,7 @@ function ImageField({
         </div>
       )}
       <div className="flex gap-3">
-        <label className="text-xs px-2.5 py-1.5 rounded-md border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer w-fit">
+        <label className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer w-fit">
           {uploading ? t.settingsForm.imageProcessing : value ? t.settingsForm.imageChange : t.settingsForm.imageUpload}
           <input
             type="file"

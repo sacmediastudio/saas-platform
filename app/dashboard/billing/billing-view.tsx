@@ -10,6 +10,7 @@ import OrdersActivation from "@/components/orders-activation";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { useHydrated } from "@/lib/use-hydrated";
 import type { OrdersLock } from "@/lib/orders-lock";
+import PageHeader from "@/components/page-header";
 
 interface SubscriptionData {
   status: string;
@@ -95,11 +96,10 @@ export default function BillingView({
   }
 
   return (
-    <div>
-      <DashboardCard>
-      <h1 className="text-xl font-semibold mb-1">{t.billing.title}</h1>
-      <p className="text-sm text-[#343233]/70 mb-6">{t.billing.subtitle}</p>
+    <div className="flex flex-col gap-5">
+      <PageHeader title={t.billing.title} subtitle={t.billing.subtitle} />
 
+      <DashboardCard>
       <Suspense fallback={null}>
         <CheckoutBanner />
       </Suspense>
@@ -108,7 +108,7 @@ export default function BillingView({
       <div className="border border-[#002D09]/10 rounded-lg p-5">
         <div className="flex items-center justify-between mb-4">
           <span className="text-sm font-semibold">{t.billing.subscriptionStatus}</span>
-          <span className={`text-xs px-2.5 py-1 rounded-md font-medium ${statusMeta.className}`}>
+          <span className={`text-xs px-2.5 py-1 rounded-lg font-medium ${statusMeta.className}`}>
             {statusMeta.label}
           </span>
         </div>
@@ -192,12 +192,12 @@ function CheckoutBanner() {
   const checkout = searchParams.get("checkout");
   if (checkout === "success") {
     return (
-      <p className="text-sm text-green-700 bg-green-50 rounded-md px-3 py-2 mb-4">{t.billing.checkoutSuccess}</p>
+      <p className="text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2 mb-4">{t.billing.checkoutSuccess}</p>
     );
   }
   if (checkout === "cancelled") {
     return (
-      <p className="text-sm text-[#343233]/70 bg-[#F7F8F4] rounded-md px-3 py-2 mb-4">
+      <p className="text-sm text-[#343233]/70 bg-[#F7F8F4] rounded-lg px-3 py-2 mb-4">
         {t.billing.checkoutCancelled}
       </p>
     );

@@ -9,6 +9,7 @@ import OrdersLockLink from "@/components/orders-lock-link";
 import type { OrdersLock } from "@/lib/orders-lock";
 import { formatCurrency } from "@/lib/currency";
 import { modulePrice, type ModuleType } from "@/lib/modules";
+import PageHeader from "@/components/page-header";
 
 // Citas y Smartlink ya no aparecen acá: Citas se dejó de vender como
 // producto, y Smartlink pasó a ser gratis e incluido para cualquier
@@ -104,11 +105,10 @@ export default function ModulesManager({
   }
 
   return (
-    <div>
-      <DashboardCard>
-        <h1 className="text-xl font-semibold mb-1">{t.modules.title}</h1>
-        <p className="text-sm text-[#343233]/70 mb-6">{t.modules.subtitle}</p>
+    <div className="flex flex-col gap-5">
+      <PageHeader title={t.modules.title} subtitle={t.modules.subtitle} />
 
+      <DashboardCard>
         <div className="flex flex-col gap-3">
           {MODULES.map((m) => {
             const isEnabled = enabled.includes(m.type);

@@ -7,6 +7,8 @@ import DashboardCard from "@/components/dashboard-card";
 import Link from "next/link";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { uploadImage } from "@/lib/upload-image";
+import { useConfirm } from "@/components/confirm-dialog";
+import PageHeader from "@/components/page-header";
 import {
   WAITER_REVIEW_RADIUS_MAX,
   WAITER_REVIEW_RADIUS_MIN,
@@ -90,6 +92,7 @@ export default function WaiterReviewsView({
   timezone: string;
 }) {
   const { t, lang } = useDashboardLang();
+  const ask = useConfirm();
   const w = t.waiterReviews;
   const router = useRouter();
 
@@ -203,7 +206,7 @@ export default function WaiterReviewsView({
   }
 
   async function removeWaiter(row: WaiterRow) {
-    if (!window.confirm(w.removeConfirm(row.name))) return;
+    if (!(await ask({ title: w.removeConfirm(row.name), detail: w.removeConfirmDetail, action: t.dialog.delete, danger: true }))) return;
     const res = await fetch(`/api/tenant/waiters/${row.id}`, { method: "DELETE" });
     if (!res.ok) {
       setError(w.saveError);
@@ -231,7 +234,7 @@ export default function WaiterReviewsView({
   }
 
   async function deleteReview(id: string) {
-    if (!window.confirm(w.deleteReviewConfirm)) return;
+    if (!(await ask({ title: w.deleteReviewConfirm, action: t.dialog.delete, danger: true }))) return;
     const res = await fetch(`/api/tenant/waiter-reviews/${id}`, { method: "DELETE" });
     if (res.ok) router.refresh();
     else setError(w.saveError);
@@ -246,9 +249,8 @@ export default function WaiterReviewsView({
   const canEnable = hasPin && settings.hasHours;
 
   return (
-    <div>
-      <h1 className="text-xl font-semibold">{w.title}</h1>
-      <p className="text-sm text-[#343233]/70 mt-1 mb-6">{w.subtitle}</p>
+    <div className="flex flex-col gap-5">
+      <PageHeader title={w.title} subtitle={w.subtitle} />
 
       {error && <p className="text-red-600 text-sm mb-4" role="alert">{error}</p>}
 
@@ -427,13 +429,13 @@ export default function WaiterReviewsView({
                     }`}
                   />
                 </button>
-                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={w.moveUp} className="p-1.5 rounded-md hover:bg-black/5 disabled:opacity-30">
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={w.moveUp} className="p-1.5 rounded-lg hover:bg-black/5 disabled:opacity-30">
                   <ArrowUp size={16} aria-hidden />
                 </button>
-                <button type="button" onClick={() => move(i, 1)} disabled={i === waiters.length - 1} aria-label={w.moveDown} className="p-1.5 rounded-md hover:bg-black/5 disabled:opacity-30">
+                <button type="button" onClick={() => move(i, 1)} disabled={i === waiters.length - 1} aria-label={w.moveDown} className="p-1.5 rounded-lg hover:bg-black/5 disabled:opacity-30">
                   <ArrowDown size={16} aria-hidden />
                 </button>
-                <button type="button" onClick={() => removeWaiter(row)} aria-label={`${w.remove} ${row.name}`} className="p-1.5 rounded-md text-red-600 hover:bg-red-50">
+                <button type="button" onClick={() => removeWaiter(row)} aria-label={`${w.remove} ${row.name}`} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50">
                   <Trash2 size={16} aria-hidden />
                 </button>
               </li>
@@ -559,7 +561,7 @@ export default function WaiterReviewsView({
                       {r.note ?? w.noNote}
                     </p>
                   </div>
-                  <button type="button" onClick={() => deleteReview(r.id)} aria-label={w.deleteReview} className="p-1.5 rounded-md text-red-600 hover:bg-red-50 shrink-0">
+                  <button type="button" onClick={() => deleteReview(r.id)} aria-label={w.deleteReview} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 shrink-0">
                     <Trash2 size={15} aria-hidden />
                   </button>
                 </li>

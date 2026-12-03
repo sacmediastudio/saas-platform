@@ -89,14 +89,14 @@ export default function PendingBookings({ refreshKey, onUpdated }: { refreshKey:
               <button
                 onClick={() => updateStatus(b.id, "CONFIRMED")}
                 disabled={updating === b.id}
-                className="text-xs px-2.5 py-1.5 rounded-md bg-[#E7FF00] text-[#002D09] font-medium hover:brightness-105"
+                className="text-xs px-2.5 py-1.5 rounded-lg bg-[#E7FF00] text-[#002D09] font-medium hover:brightness-105"
               >
                 {t.calendar.confirm}
               </button>
               <button
                 onClick={() => updateStatus(b.id, "CANCELLED")}
                 disabled={updating === b.id}
-                className="text-xs px-2.5 py-1.5 rounded-md border border-[#002D09]/15 hover:bg-white"
+                className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-white"
               >
                 {t.calendar.cancel}
               </button>

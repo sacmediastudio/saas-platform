@@ -11,6 +11,8 @@ import MenuLinkRow from "@/components/menu-link-row";
 import RowMenu from "@/components/row-menu";
 import { usePublicUrl } from "@/lib/use-public-url";
 import DialogA11y from "@/components/use-dialog-a11y";
+import { useConfirm, useNotice } from "@/components/confirm-dialog";
+import PageHeader from "@/components/page-header";
 
 interface AddOn {
   id?: string;
@@ -60,6 +62,8 @@ export default function MenuEditor({
   initialAction?: "categoria" | "plato" | "importar" | null;
 }) {
   const { t } = useDashboardLang();
+  const ask = useConfirm();
+  const tell = useNotice();
   const [categories, setCategories] = useState(initialCategories);
   const [reorderError, setReorderError] = useState<string | null>(null);
   // Siempre ordenadas por sortOrder (sort estable: si hay valores repetidos
@@ -107,7 +111,7 @@ export default function MenuEditor({
   }
 
   async function deleteDish(item: MenuItem) {
-    if (!confirm(t.menu.confirmDeleteDish(item.name))) return;
+    if (!(await ask({ title: t.menu.confirmDeleteDish(item.name), detail: t.dialog.irreversible, action: t.dialog.delete, danger: true }))) return;
     setSaving(item.id);
     const res = await fetch(`/api/menu-items/${item.id}`, { method: "DELETE" });
     if (res.ok) {
@@ -181,29 +185,27 @@ export default function MenuEditor({
   async function deleteCategory(cat: Category) {
     const hasItems = items.some((i) => i.categoryId === cat.id);
     if (hasItems) {
-      alert(t.menu.categoryHasDishes);
+      await tell({ title: t.dialog.cannotDeleteCategory, detail: t.menu.categoryHasDishes });
       return;
     }
-    if (!confirm(t.menu.confirmDeleteCategory(cat.name))) return;
+    if (!(await ask({ title: t.menu.confirmDeleteCategory(cat.name), action: t.dialog.delete, danger: true }))) return;
     const res = await fetch(`/api/menu-categories/${cat.id}`, { method: "DELETE" });
     if (res.ok) {
       setCategories((prev) => prev.filter((c) => c.id !== cat.id));
     } else {
       const body = await res.json().catch(() => null);
-      alert(body?.error ?? t.menu.deleteCategoryFailed);
+      await tell({ title: t.menu.deleteCategoryFailed, detail: body?.error });
     }
   }
 
   return (
     <div className="flex flex-col gap-5">
-      <DashboardCard className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-[22px] font-bold">{t.menu.title}</h1>
-            <p className="text-sm text-[#343233]/70 mt-1">{t.menu.subtitle}</p>
-          </div>
-          {/* En celular: "Agregar plato" a todo el ancho y los otros dos
-              debajo, en mitades. Desde sm vuelven a la fila de siempre. */}
+      {/* En celular: "Agregar plato" a todo el ancho y los otros dos
+          debajo, en mitades. Desde sm vuelven a la fila de siempre. */}
+      <PageHeader
+        title={t.menu.title}
+        subtitle={t.menu.subtitle}
+        actions={
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
             <button
               onClick={() => setImportModalOpen(true)}
@@ -228,8 +230,10 @@ export default function MenuEditor({
               {t.menu.addDish}
             </button>
           </div>
-        </div>
+        }
+      />
 
+      <DashboardCard className="flex flex-col gap-5">
         <MenuLinkRow url={publicUrl} />
 
         {reorderError && <p className="text-red-600 text-sm">{reorderError}</p>}
@@ -265,7 +269,7 @@ export default function MenuEditor({
               </div>
 
               {catItems.length === 0 ? (
-                <div className="mx-3 mb-3 rounded-[10px] border-[1.5px] border-dashed border-[#002D09]/25 p-4 flex flex-col items-center gap-2.5">
+                <div className="mx-3 mb-3 rounded-lg border-[1.5px] border-dashed border-[#002D09]/25 p-4 flex flex-col items-center gap-2.5">
                   <p className="text-[13px] text-[#343233]/70">{t.menu.emptyCategory}</p>
                   <button
                     onClick={() => setDishModal({ mode: "create", categoryId: cat.id })}
@@ -297,7 +301,7 @@ export default function MenuEditor({
                             <p className="font-bold text-sm flex items-center gap-1.5 flex-wrap">
                               {item.name}
                               {item.featured && (
-                                <span className="text-[11px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-medium">
+                                <span className="text-[11px] px-1.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 font-medium">
                                   ★ {t.dishModal.featuredBadge}
                                 </span>
                               )}
@@ -506,7 +510,7 @@ function DishModal({
               </div>
             )}
             <div className="flex flex-col gap-1">
-              <label className="text-xs px-2.5 py-1.5 rounded-md border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer w-fit">
+              <label className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer w-fit">
                 {processingImage ? t.common.uploading : t.common.uploadPhoto}
                 <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
               </label>

@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Stamp, Gift, Check, Upload } from "lucide-react";
+import { Gift, Check } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { uploadImage } from "@/lib/upload-image";
 import LinkQrButton from "@/components/link-qr-button";
 import { usePublicUrl } from "@/lib/use-public-url";
+import { useConfirm } from "@/components/confirm-dialog";
+import PageHeader from "@/components/page-header";
 
 interface Card {
   id: string;
@@ -32,6 +34,7 @@ export default function LoyaltyView({
   initialCards: Card[];
 }) {
   const { t } = useDashboardLang();
+  const ask = useConfirm();
   const [enabled, setEnabled] = useState(initialEnabled);
   const [visitsNeeded, setVisitsNeeded] = useState(initialVisitsNeeded);
   const [reward, setReward] = useState(initialReward);
@@ -74,7 +77,7 @@ export default function LoyaltyView({
   }
 
   async function handleRedeem(card: Card) {
-    if (!confirm(t.loyalty.confirmRedeem(card.customerName ?? card.customerEmail))) return;
+    if (!(await ask({ title: t.loyalty.confirmRedeem(card.customerName ?? card.customerEmail), action: t.dialog.redeem }))) return;
     setRedeeming(card.id);
     const res = await fetch(`/api/tenant/loyalty/${card.id}/redeem`, { method: "POST" });
     if (res.ok) {
@@ -86,13 +89,9 @@ export default function LoyaltyView({
 
   return (
     <div className="flex flex-col gap-5">
-      <DashboardCard>
-        <h1 className="text-xl font-semibold mb-1 flex items-center gap-2">
-          <Stamp size={20} aria-hidden />
-          {t.loyalty.title}
-        </h1>
-        <p className="text-sm text-[#343233]/70 mb-6">{t.loyalty.subtitle}</p>
+      <PageHeader title={t.loyalty.title} subtitle={t.loyalty.subtitle} />
 
+      <DashboardCard>
         <label className="flex items-center gap-3 mb-4">
           <input
             type="checkbox"
@@ -139,7 +138,7 @@ export default function LoyaltyView({
                   </div>
                 )}
                 <div>
-                  <label className="text-xs px-2.5 py-1.5 rounded-md border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer inline-block">
+                  <label className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer inline-block">
                     {uploadingLogo ? t.loyalty.uploadingLogo : t.loyalty.uploadWalletLogo}
                     <input
                       type="file"
@@ -209,7 +208,7 @@ export default function LoyaltyView({
                     <button
                       onClick={() => handleRedeem(c)}
                       disabled={redeeming === c.id}
-                      className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md bg-[#E7FF00] text-[#002D09] font-medium hover:brightness-105 shrink-0"
+                      className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-[#E7FF00] text-[#002D09] font-medium hover:brightness-105 shrink-0"
                     >
                       <Gift size={13} aria-hidden />
                       {t.loyalty.markRedeemed}

@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ShoppingBag, Check, Bike, Store, MapPin, Zap, Printer as PrinterIcon, Utensils } from "lucide-react";
+import { Check, Bike, Store, MapPin, Zap, Printer as PrinterIcon, Utensils } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { formatCurrency } from "@/lib/currency";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import DialogA11y from "@/components/use-dialog-a11y";
+import PageHeader from "@/components/page-header";
 
 interface Settings {
   orderingEnabled: boolean;
@@ -143,13 +144,9 @@ export default function OrdersView({
 
   return (
     <div className="flex flex-col gap-5">
-      <DashboardCard>
-        <h1 className="text-xl font-semibold mb-1 flex items-center gap-2">
-          <ShoppingBag size={20} aria-hidden />
-          {t.orders.title}
-        </h1>
-        <p className="text-sm text-[#343233]/70 mb-6">{t.orders.subtitle}</p>
+      <PageHeader title={t.orders.title} subtitle={t.orders.subtitle} />
 
+      <DashboardCard>
         <label className="flex items-center gap-3 mb-4">
           <input
             type="checkbox"
@@ -299,7 +296,7 @@ export default function OrdersView({
                         {order.customerEmail} · {order.customerPhone}
                       </p>
                     </div>
-                    <span className={`text-xs px-2 py-1 rounded-md font-medium ${meta.className}`}>{meta.label}</span>
+                    <span className={`text-xs px-2 py-1 rounded-lg font-medium ${meta.className}`}>{meta.label}</span>
                   </div>
 
                   {order.locationName && (
@@ -345,11 +342,11 @@ export default function OrdersView({
 
                   {pendingPayment && (
                     <div className="flex gap-2 items-center">
-                      <span className="text-xs font-semibold px-3 py-1.5 rounded-md bg-[#E7FF00]/40 text-[#002D09]">{t.orders.paymentPending}</span>
+                      <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#E7FF00]/40 text-[#002D09]">{t.orders.paymentPending}</span>
                       <button
                         onClick={() => updateStatus(order, "CANCELLED")}
                         disabled={busyId === order.id}
-                        className="text-xs px-3 py-1.5 rounded-md border border-[#002D09]/15 hover:bg-[#F7F8F4] disabled:opacity-50"
+                        className="text-xs px-3 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] disabled:opacity-50"
                       >
                         {t.orders.cancel}
                       </button>
@@ -361,14 +358,14 @@ export default function OrdersView({
                       <button
                         onClick={() => handleAction(order, action)}
                         disabled={busyId === order.id}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-md bg-[#E7FF00] text-[#002D09] hover:brightness-105 disabled:opacity-50"
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#E7FF00] text-[#002D09] hover:brightness-105 disabled:opacity-50"
                       >
                         {action.label}
                       </button>
                       <button
                         onClick={() => updateStatus(order, "CANCELLED")}
                         disabled={busyId === order.id}
-                        className="text-xs px-3 py-1.5 rounded-md border border-[#002D09]/15 hover:bg-[#F7F8F4] disabled:opacity-50"
+                        className="text-xs px-3 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] disabled:opacity-50"
                       >
                         {t.orders.cancel}
                       </button>

@@ -230,14 +230,14 @@ export default function BookingDayCalendar({
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className={`text-xs px-2 py-1 rounded-md font-medium ${s.className}`}>
+                    <span className={`text-xs px-2 py-1 rounded-lg font-medium ${s.className}`}>
                       {t.bookingStatus[b.status]}
                     </span>
                     {b.status === "PENDING" && (
                       <button
                         onClick={() => handleUpdateStatus(b.id, "CONFIRMED")}
                         disabled={updating === b.id}
-                        className="text-xs px-2 py-1 rounded-md border border-[#002D09]/15 hover:bg-white"
+                        className="text-xs px-2 py-1 rounded-lg border border-[#002D09]/15 hover:bg-white"
                       >
                         {t.calendar.confirm}
                       </button>
@@ -246,7 +246,7 @@ export default function BookingDayCalendar({
                       <button
                         onClick={() => handleUpdateStatus(b.id, "CANCELLED")}
                         disabled={updating === b.id}
-                        className="text-xs px-2 py-1 rounded-md border border-[#002D09]/15 hover:bg-white"
+                        className="text-xs px-2 py-1 rounded-lg border border-[#002D09]/15 hover:bg-white"
                       >
                         {t.calendar.cancel}
                       </button>

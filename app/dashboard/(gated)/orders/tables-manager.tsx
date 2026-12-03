@@ -4,6 +4,7 @@ import { useState } from "react";
 import { LayoutGrid, Plus, Pencil, Trash2, Lock } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import { useConfirm } from "@/components/confirm-dialog";
 
 interface Table {
   id: string;
@@ -28,6 +29,7 @@ export default function TablesManager({
   initialTables: Table[];
 }) {
   const { t } = useDashboardLang();
+  const ask = useConfirm();
   const s = t.orders.tables;
 
   const [tables, setTables] = useState(initialTables);
@@ -90,7 +92,7 @@ export default function TablesManager({
   }
 
   async function handleDelete(table: Table) {
-    if (!confirm(s.confirmDelete(table.name))) return;
+    if (!(await ask({ title: s.confirmDelete(table.name), action: t.dialog.delete, danger: true }))) return;
     const res = await fetch(`/api/tenant/tables/${table.id}`, { method: "DELETE" });
     if (res.ok) setTables((prev) => prev.filter((tb) => tb.id !== table.id));
   }
@@ -126,13 +128,13 @@ export default function TablesManager({
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <button onClick={() => startEdit(table)} aria-label={s.edit} className="p-1.5 rounded-md hover:bg-[#F7F8F4]">
+                <button onClick={() => startEdit(table)} aria-label={s.edit} className="p-1.5 rounded-lg hover:bg-[#F7F8F4]">
                   <Pencil size={15} aria-hidden />
                 </button>
                 <button
                   onClick={() => handleDelete(table)}
                   aria-label={s.delete}
-                  className="p-1.5 rounded-md hover:bg-[#F7F8F4] text-red-600"
+                  className="p-1.5 rounded-lg hover:bg-[#F7F8F4] text-red-600"
                 >
                   <Trash2 size={15} aria-hidden />
                 </button>
