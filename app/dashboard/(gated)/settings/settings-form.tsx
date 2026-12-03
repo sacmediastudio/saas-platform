@@ -307,7 +307,7 @@ export default function SettingsForm({
         </Field>
       </Section>
 
-      <Section title={t.settingsForm.hoursLabel}>
+      <Section id="horario" title={t.settingsForm.hoursLabel}>
         <div className="md:col-span-2 flex flex-col gap-1.5">
           <span className="text-xs text-[#343233]/70 mb-1">{t.settingsForm.hoursHint}</span>
           <div className="border border-[#002D09]/10 rounded-xl p-4">
@@ -383,7 +383,7 @@ export default function SettingsForm({
       </Section>
 
       {enabledModules.includes("RESTAURANT") && (
-        <Section title="Zertoo Eats">
+        <Section id="zertoo-eats" title="Zertoo Eats">
           <p className="md:col-span-2 text-sm text-[#343233]/70 -mt-2">{t.settingsForm.zertooEatsDescription}</p>
           <label className="md:col-span-2 flex items-center gap-3">
             <input
@@ -498,9 +498,9 @@ export default function SettingsForm({
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <div className="mb-7">
+    <div id={id} className="mb-7 scroll-mt-20">
       <h2 className="text-sm font-semibold text-[#002D09] mb-3">{title}</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 items-start">{children}</div>
     </div>

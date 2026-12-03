@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, UtensilsCrossed, Calendar, Link2, Star, Settings, Blocks, CreditCard, MessageCircleQuestion, Stamp, Gift, Users, ShoppingBag, Megaphone, Clapperboard, ConciergeBell, LogOut, Heart, ChevronDown } from "lucide-react";
+import { Menu, X, UtensilsCrossed, Calendar, Link2, Star, Settings, Blocks, CreditCard, MessageCircleQuestion, Stamp, Gift, Users, ShoppingBag, Megaphone, Clapperboard, ConciergeBell, LogOut, Heart, ChevronDown, House } from "lucide-react";
 import { dashboardTranslations, type DashLang } from "@/lib/i18n-dashboard";
 import { DashboardLangContext } from "@/lib/dashboard-lang-context";
 import type { PermissionKey } from "@/lib/permissions";
@@ -83,6 +83,10 @@ export default function DashboardShell({
   // colapsable, no un módulo ni un permiso en sí mismo (cada hijo
   // sigue chequeando su propio permissionKey igual que antes).
   const navItems: (LeafItem | GroupItem)[] = [
+    // Inicio no pide permiso: cada bloque de adentro revisa el suyo.
+    ...(enabledModules.includes("RESTAURANT")
+      ? [leaf({ href: "/dashboard/home", label: t.nav.home, icon: House, permissionKey: null })]
+      : []),
     ...MODULE_ORDER.filter((m) => enabledModules.includes(m)).map((m) => leaf(MODULE_NAV[m])),
     ...(enabledModules.includes("RESTAURANT")
       ? [leaf({ href: "/dashboard/orders", label: t.nav.orders, icon: ShoppingBag, permissionKey: "ORDERS" })]

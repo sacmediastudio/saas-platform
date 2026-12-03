@@ -8,5 +8,7 @@ export default async function DashboardIndexPage() {
   const tenant = await db.tenant.findUnique({ where: { id: session.tenantId } });
   if (!tenant) redirect("/login");
 
-  redirect(moduleDashboardPath(getEnabledModules(tenant)[0]));
+  const modules = getEnabledModules(tenant);
+  // Los restaurantes entran por Inicio; el resto, directo a su módulo.
+  redirect(modules.includes("RESTAURANT") ? "/dashboard/home" : moduleDashboardPath(modules[0]));
 }

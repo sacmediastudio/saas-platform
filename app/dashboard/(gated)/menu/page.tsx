@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { requirePagePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getViewsTrend, getTotalViews } from "@/lib/analytics";
 import { getEnabledModules, moduleDashboardPath } from "@/lib/modules";
 import MenuEditor from "./menu-editor";
 
@@ -36,7 +35,7 @@ async function ensureItemSortOrder(
   if (updates.length > 0) await Promise.all(updates);
 }
 
-export default async function MenuPage() {
+export default async function MenuPage({ searchParams }: { searchParams: { nuevo?: string } }) {
   const session = await requirePagePermission("MENU");
 
   const tenant = await db.tenant.findUnique({ where: { id: session.tenantId } });
@@ -48,7 +47,7 @@ export default async function MenuPage() {
     redirect(moduleDashboardPath(enabledModules[0]));
   }
 
-  const [categories, items, reviews, viewsTrend, totalViews] = await Promise.all([
+  const [categories, items] = await Promise.all([
     db.menuCategory.findMany({
       where: { tenantId: session.tenantId },
       orderBy: { sortOrder: "asc" },
@@ -58,17 +57,14 @@ export default async function MenuPage() {
       include: { addOns: { orderBy: { sortOrder: "asc" } } },
       orderBy: { sortOrder: "asc" },
     }),
-    db.review.findMany({ where: { tenantId: session.tenantId, status: "PUBLISHED" } }),
-    getViewsTrend(session.tenantId, "MENU"),
-    getTotalViews(session.tenantId, "MENU"),
   ]);
 
   await ensureItemSortOrder(items);
 
   // Serializar Decimal -> number para pasarlo a un client component.
   const serializedItems = items.map((i) => ({ ...i, price: Number(i.price) }));
-  const avgRating =
-    reviews.length > 0 ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : null;
+  const nuevo = searchParams.nuevo;
+  const initialAction = nuevo === "categoria" || nuevo === "plato" || nuevo === "importar" ? nuevo : null;
 
   return (
     <MenuEditor
@@ -76,11 +72,7 @@ export default async function MenuPage() {
       initialItems={serializedItems}
       currency={tenant.currency}
       slug={tenant.slug}
-      viewsLast7Days={viewsTrend.current}
-      viewsChangePercent={viewsTrend.changePercent}
-      totalViews={totalViews}
-      avgRating={avgRating}
-      orderingEnabled={tenant.orderingEnabled}
+      initialAction={initialAction}
     />
   );
 }

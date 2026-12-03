@@ -1,15 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, Pencil, Trash2, X, Image as ImageIcon, Copy, Check, Upload, ArrowUp, ArrowDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Plus, Pencil, Trash2, X, Image as ImageIcon, Upload, ArrowUp, ArrowDown } from "lucide-react";
 import { formatCurrency } from "@/lib/currency";
-import TrendStatCard from "@/components/trend-stat-card";
-import OrderStatsPanel from "./order-stats-panel";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { uploadImage } from "@/lib/upload-image";
 import ImageCropper, { isCropAspect, readImageSize } from "@/components/image-cropper";
 import DashboardCard from "@/components/dashboard-card";
-import LinkQrButton from "@/components/link-qr-button";
+import MenuLinkRow from "@/components/menu-link-row";
+import RowMenu from "@/components/row-menu";
 import { usePublicUrl } from "@/lib/use-public-url";
 
 interface AddOn {
@@ -50,21 +49,14 @@ export default function MenuEditor({
   initialItems,
   currency,
   slug,
-  viewsLast7Days,
-  viewsChangePercent,
-  totalViews,
-  avgRating,
-  orderingEnabled,
+  initialAction,
 }: {
   categories: Category[];
   initialItems: MenuItem[];
   currency: string;
   slug: string;
-  viewsLast7Days: number;
-  viewsChangePercent: number | null;
-  totalViews: number;
-  avgRating: number | null;
-  orderingEnabled: boolean;
+  // Lo que pidió abrir un paso de Inicio (?nuevo=...).
+  initialAction?: "categoria" | "plato" | "importar" | null;
 }) {
   const { t } = useDashboardLang();
   const [categories, setCategories] = useState(initialCategories);
@@ -74,26 +66,26 @@ export default function MenuEditor({
   const sortedCategories = [...categories].sort((a, b) => a.sortOrder - b.sortOrder);
   const [items, setItems] = useState(initialItems);
   const [saving, setSaving] = useState<string | null>(null);
-  const [dishModal, setDishModal] = useState<{ mode: "create" | "edit"; item?: MenuItem } | null>(null);
+  const [dishModal, setDishModal] = useState<{ mode: "create" | "edit"; item?: MenuItem; categoryId?: string } | null>(
+    null
+  );
   const [categoryModal, setCategoryModal] = useState<{ mode: "create" | "edit"; category?: Category } | null>(
     null
   );
-  const [copied, setCopied] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
 
   const publicUrl = usePublicUrl(`/menu/${slug}`);
 
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(publicUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // no crítico si el navegador bloquea el acceso al portapapeles
-    }
-  }
-
-  const activeCount = items.filter((i) => i.status !== "SOLD_OUT").length;
+  useEffect(() => {
+    if (!initialAction) return;
+    if (initialAction === "categoria") setCategoryModal({ mode: "create" });
+    if (initialAction === "importar") setImportModalOpen(true);
+    if (initialAction === "plato" && initialCategories.length > 0) setDishModal({ mode: "create" });
+    // Se saca de la URL para que recargar la página no lo vuelva a abrir.
+    window.history.replaceState(null, "", window.location.pathname);
+    // Solo al entrar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function cycleStatus(item: MenuItem) {
     const order: MenuItem["status"][] = ["AVAILABLE", "SOLD_OUT", "SEASONAL"];
@@ -188,7 +180,7 @@ export default function MenuEditor({
   async function deleteCategory(cat: Category) {
     const hasItems = items.some((i) => i.categoryId === cat.id);
     if (hasItems) {
-      alert("Esta categoría tiene platos dentro. Muévelos o bórralos antes de eliminar la categoría.");
+      alert(t.menu.categoryHasDishes);
       return;
     }
     if (!confirm(t.menu.confirmDeleteCategory(cat.name))) return;
@@ -203,10 +195,10 @@ export default function MenuEditor({
 
   return (
     <div className="flex flex-col gap-5">
-      <DashboardCard>
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
+      <DashboardCard className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold">{t.menu.title}</h1>
+            <h1 className="text-[22px] font-bold">{t.menu.title}</h1>
             <p className="text-sm text-[#343233]/70 mt-1">{t.menu.subtitle}</p>
           </div>
           {/* En celular: "Agregar plato" a todo el ancho y los otros dos
@@ -214,14 +206,14 @@ export default function MenuEditor({
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
             <button
               onClick={() => setImportModalOpen(true)}
-              className="flex items-center justify-center gap-1.5 text-center text-sm font-medium leading-tight border border-[#002D09]/15 px-3 py-1.5 min-h-11 sm:min-h-9 rounded-lg hover:bg-[#F7F8F4]"
+              className="flex items-center justify-center gap-1.5 text-center text-sm font-semibold leading-tight border border-[#002D09]/20 px-3.5 py-1.5 min-h-11 rounded-lg hover:bg-[#F7F8F4]"
             >
               <Upload size={16} aria-hidden />
               {t.menu.importFromExcel}
             </button>
             <button
               onClick={() => setCategoryModal({ mode: "create" })}
-              className="flex items-center justify-center gap-1.5 text-center text-sm font-medium leading-tight border border-[#002D09]/15 px-3 py-1.5 min-h-11 sm:min-h-9 rounded-lg hover:bg-[#F7F8F4]"
+              className="flex items-center justify-center gap-1.5 text-center text-sm font-semibold leading-tight border border-[#002D09]/20 px-3.5 py-1.5 min-h-11 rounded-lg hover:bg-[#F7F8F4]"
             >
               <Plus size={16} aria-hidden />
               {t.menu.addCategory}
@@ -229,7 +221,7 @@ export default function MenuEditor({
             <button
               onClick={() => setDishModal({ mode: "create" })}
               disabled={categories.length === 0}
-              className="order-first col-span-2 sm:order-none flex items-center justify-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 min-h-11 sm:min-h-9 rounded-lg hover:brightness-105 disabled:opacity-40"
+              className="order-first col-span-2 sm:order-none flex items-center justify-center gap-1.5 text-sm font-semibold bg-[#E7FF00] text-[#002D09] px-4 min-h-11 rounded-lg hover:brightness-105 disabled:opacity-40"
             >
               <Plus size={16} aria-hidden />
               {t.menu.addDish}
@@ -237,165 +229,119 @@ export default function MenuEditor({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 bg-[#F7F8F4] rounded-lg px-3 py-2 mb-7">
-          <span className="text-sm text-[#002D09] truncate flex-1">{publicUrl}</span>
-          <button onClick={copyLink} className="text-[#343233]/70 hover:text-[#002D09] shrink-0">
-            {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
-          </button>
-          <LinkQrButton url={publicUrl} />
-        </div>
+        <MenuLinkRow url={publicUrl} />
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 divide-x divide-black/[0.06]">
-          <TrendStatCard label={t.menu.activeDishes} value={activeCount} />
-          <TrendStatCard label={t.menu.totalViews} value={totalViews} />
-          <TrendStatCard label={t.menu.views7d} value={viewsLast7Days} changePercent={viewsChangePercent} />
-          <TrendStatCard label={t.menu.avgRating} value={avgRating !== null ? avgRating.toFixed(1) : "—"} />
-        </div>
-      </DashboardCard>
+        {reorderError && <p className="text-red-600 text-sm">{reorderError}</p>}
 
-      {orderingEnabled && (
-        <DashboardCard>
-          <OrderStatsPanel currency={currency} />
-        </DashboardCard>
-      )}
-
-      <DashboardCard>
-      {categories.length === 0 && (
-        <p className="text-sm text-[#343233]/70 mb-4">
-          Todavía no tienes categorías. Crea la primera para poder agregar platos.
-        </p>
-      )}
-
-      {reorderError && <p className="text-red-600 text-sm mb-3">{reorderError}</p>}
-
-      {sortedCategories.map((cat, catIdx) => {
-        const catItems = items.filter((i) => i.categoryId === cat.id).sort((a, b) => a.sortOrder - b.sortOrder);
-        return (
-          <div key={cat.id} className="mb-6">
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-sm font-medium text-[#343233]/70">{cat.name}</h2>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => moveCategory(cat, -1)}
-                  disabled={catIdx === 0 || saving === cat.id}
-                  aria-label={t.menu.moveCategoryUp(cat.name)}
-                  className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
-                >
-                  <ArrowUp size={13} aria-hidden />
-                </button>
-                <button
-                  onClick={() => moveCategory(cat, 1)}
-                  disabled={catIdx === sortedCategories.length - 1 || saving === cat.id}
-                  aria-label={t.menu.moveCategoryDown(cat.name)}
-                  className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
-                >
-                  <ArrowDown size={13} aria-hidden />
-                </button>
-                <button
-                  onClick={() => setCategoryModal({ mode: "edit", category: cat })}
-                  aria-label={t.menu.renameCategory(cat.name)}
-                  className="text-[#343233]/70 hover:text-[#002D09]"
-                >
-                  <Pencil size={13} aria-hidden />
-                </button>
-                <button
-                  onClick={() => deleteCategory(cat)}
-                  aria-label={t.menu.deleteCategory(cat.name)}
-                  className="text-[#343233]/70 hover:text-red-600"
-                >
-                  <Trash2 size={13} aria-hidden />
-                </button>
-              </div>
-            </div>
-
-            {catItems.length === 0 ? (
-              <p className="text-xs text-[#343233]/70">Sin platos todavía.</p>
-            ) : (
-              <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10">
-                {catItems.map((item, idx) => {
-                  const s = statusStyles[item.status];
-                  return (
-                    <div key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5">
-                      <div className="flex items-center gap-3 flex-1 min-w-[160px]">
-                        {item.imageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={item.imageUrl}
-                            alt={item.name}
-                            className="w-10 h-10 rounded-lg object-cover shrink-0"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-lg bg-[#F7F8F4] shrink-0" />
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-sm flex items-center gap-1.5 flex-wrap">
-                            {item.name}
-                            {item.featured && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-normal">
-                                ★ {t.dishModal.featuredBadge}
-                              </span>
-                            )}
-                          </p>
-                          {item.description && (
-                            <p className="text-xs text-[#343233]/70 mt-0.5">{item.description}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 ml-auto">
-                      <span className="text-sm font-medium">{formatCurrency(item.price, currency)}</span>
-                      <button
-                        onClick={() => cycleStatus(item)}
-                        disabled={saving === item.id}
-                        className={`text-xs px-2.5 py-1 rounded-md font-medium ${s.className}`}
-                      >
-                        {t.dishModal.status[item.status]}
-                      </button>
-                      <button
-                        onClick={() => moveDish(item, -1)}
-                        disabled={idx === 0 || saving === item.id}
-                        aria-label={t.common.moveUp}
-                        className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
-                      >
-                        <ArrowUp size={14} aria-hidden />
-                      </button>
-                      <button
-                        onClick={() => moveDish(item, 1)}
-                        disabled={idx === catItems.length - 1 || saving === item.id}
-                        aria-label={t.common.moveDown}
-                        className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
-                      >
-                        <ArrowDown size={14} aria-hidden />
-                      </button>
-                      <button
-                        onClick={() => setDishModal({ mode: "edit", item })}
-                        aria-label={t.menu.editDish(item.name)}
-                        className="text-[#343233]/70 hover:text-[#002D09]"
-                      >
-                        <Pencil size={15} aria-hidden />
-                      </button>
-                      <button
-                        onClick={() => deleteDish(item)}
-                        disabled={saving === item.id}
-                        aria-label={t.menu.deleteDish(item.name)}
-                        className="text-[#343233]/70 hover:text-red-600"
-                      >
-                        <Trash2 size={15} aria-hidden />
-                      </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+        {categories.length === 0 && (
+          <div className="rounded-xl border-[1.5px] border-dashed border-[#002D09]/25 px-4 py-6 flex flex-col items-center gap-3 text-center">
+            <p className="text-sm text-[#343233]/70">{t.menu.noCategories}</p>
+            <button
+              onClick={() => setCategoryModal({ mode: "create" })}
+              className="flex items-center gap-1.5 text-sm font-semibold border border-[#002D09]/20 px-4 min-h-11 rounded-lg hover:bg-[#F7F8F4]"
+            >
+              <Plus size={16} aria-hidden />
+              {t.menu.addCategory}
+            </button>
           </div>
-        );
-      })}
+        )}
+
+        {sortedCategories.map((cat, catIdx) => {
+          const catItems = items.filter((i) => i.categoryId === cat.id).sort((a, b) => a.sortOrder - b.sortOrder);
+          return (
+            <section key={cat.id} className="border border-[#002D09]/10 rounded-xl">
+              <div className="flex items-center justify-between gap-2 pl-3.5 pr-2 py-1">
+                <h2 className="text-base font-extrabold min-w-0 break-words">{cat.name}</h2>
+                <RowMenu
+                  label={t.menu.categoryOptions(cat.name)}
+                  actions={[
+                    { label: t.menu.moveUp, icon: ArrowUp, onClick: () => moveCategory(cat, -1), disabled: catIdx === 0 || saving === cat.id },
+                    { label: t.menu.moveDown, icon: ArrowDown, onClick: () => moveCategory(cat, 1), disabled: catIdx === sortedCategories.length - 1 || saving === cat.id },
+                    { label: t.menu.rename, icon: Pencil, onClick: () => setCategoryModal({ mode: "edit", category: cat }) },
+                    { label: t.menu.remove, icon: Trash2, onClick: () => deleteCategory(cat), danger: true },
+                  ]}
+                />
+              </div>
+
+              {catItems.length === 0 ? (
+                <div className="mx-3 mb-3 rounded-[10px] border-[1.5px] border-dashed border-[#002D09]/25 p-4 flex flex-col items-center gap-2.5">
+                  <p className="text-[13px] text-[#343233]/70">{t.menu.emptyCategory}</p>
+                  <button
+                    onClick={() => setDishModal({ mode: "create", categoryId: cat.id })}
+                    className="flex items-center gap-1.5 text-sm font-semibold border border-[#002D09]/20 px-4 min-h-11 rounded-lg hover:bg-[#F7F8F4]"
+                  >
+                    <Plus size={16} aria-hidden />
+                    {t.menu.addDish}
+                  </button>
+                </div>
+              ) : (
+                <ul>
+                  {catItems.map((item, idx) => {
+                    const s = statusStyles[item.status];
+                    return (
+                      <li
+                        key={item.id}
+                        className="relative flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-[#002D09]/10 py-2.5 pl-3.5 pr-2"
+                      >
+                        {/* En celular el precio y el estado bajan a una
+                            segunda línea y el "⋯" queda arriba a la derecha. */}
+                        <div className="flex items-center gap-3 flex-1 min-w-0 basis-full pr-11 sm:basis-0 sm:pr-0">
+                          {item.imageUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={item.imageUrl} alt="" className="w-12 h-12 rounded-lg object-cover shrink-0" />
+                          ) : (
+                            <div className="w-12 h-12 rounded-lg bg-[#F7F8F4] shrink-0" />
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <p className="font-bold text-sm flex items-center gap-1.5 flex-wrap">
+                              {item.name}
+                              {item.featured && (
+                                <span className="text-[11px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-medium">
+                                  ★ {t.dishModal.featuredBadge}
+                                </span>
+                              )}
+                            </p>
+                            {item.description && (
+                              <p className="text-xs leading-snug text-[#343233]/70 mt-0.5">{item.description}</p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex w-full items-center justify-between gap-3.5 pl-[60px] sm:w-auto sm:pl-0">
+                          <span className="text-sm font-bold">{formatCurrency(item.price, currency)}</span>
+                          <button
+                            onClick={() => cycleStatus(item)}
+                            disabled={saving === item.id}
+                            className={`text-xs px-3 min-h-11 rounded-lg font-semibold ${s.className}`}
+                          >
+                            {t.dishModal.status[item.status]}
+                          </button>
+                        </div>
+                        <div className="absolute right-2 top-2.5 sm:static">
+                          <RowMenu
+                            label={t.menu.moreOptions(item.name)}
+                            actions={[
+                              { label: t.menu.moveUp, icon: ArrowUp, onClick: () => moveDish(item, -1), disabled: idx === 0 || saving === item.id },
+                              { label: t.menu.moveDown, icon: ArrowDown, onClick: () => moveDish(item, 1), disabled: idx === catItems.length - 1 || saving === item.id },
+                              { label: t.menu.edit, icon: Pencil, onClick: () => setDishModal({ mode: "edit", item }) },
+                              { label: t.menu.remove, icon: Trash2, onClick: () => deleteDish(item), disabled: saving === item.id, danger: true },
+                            ]}
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          );
+        })}
       </DashboardCard>
 
       {dishModal && (
         <DishModal
           mode={dishModal.mode}
           item={dishModal.item}
+          defaultCategoryId={dishModal.categoryId}
           categories={sortedCategories}
           onClose={() => setDishModal(null)}
           onCreated={(item) => setItems((prev) => [...prev, item])}
@@ -421,6 +367,7 @@ export default function MenuEditor({
 function DishModal({
   mode,
   item,
+  defaultCategoryId,
   categories,
   onClose,
   onCreated,
@@ -428,6 +375,7 @@ function DishModal({
 }: {
   mode: "create" | "edit";
   item?: MenuItem;
+  defaultCategoryId?: string;
   categories: Category[];
   onClose: () => void;
   onCreated: (item: MenuItem) => void;
@@ -444,7 +392,7 @@ function DishModal({
     descriptionEn: item?.descriptionEn ?? "",
     price: item ? String(item.price) : "",
     variablePrice: item?.variablePrice ?? false,
-    categoryId: item?.categoryId ?? categories[0]?.id ?? "",
+    categoryId: item?.categoryId ?? defaultCategoryId ?? categories[0]?.id ?? "",
     imageUrl: (item?.imageUrl ?? null) as string | null,
     featured: item?.featured ?? false,
   });

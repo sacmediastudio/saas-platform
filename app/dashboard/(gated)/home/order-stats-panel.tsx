@@ -79,13 +79,13 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="text-sm font-bold">{t.menu.orderStats.title}</h2>
+        <h2 className="text-[15px] font-bold">{t.menu.orderStats.title}</h2>
         <div className="flex w-full flex-wrap justify-between gap-0.5 bg-[#F7F8F4] rounded-2xl p-0.5 sm:w-auto sm:gap-1 sm:rounded-full">
           {periods.map((p) => (
             <button
               key={p.value}
               onClick={() => setPeriod(p.value)}
-              className={`text-xs font-semibold px-2 min-h-10 rounded-full transition-colors sm:px-3 sm:min-h-8 ${
+              className={`text-xs font-semibold px-2 min-h-11 rounded-full transition-colors sm:px-3.5 ${
                 period === p.value ? "bg-white shadow-sm" : "text-[#343233]/70"
               }`}
             >
@@ -145,31 +145,39 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
             />
           </div>
 
-          <div className="bg-white rounded-xl border border-[#002D09]/10 p-4">
-            <p className="text-xs font-semibold text-[#343233]/70 mb-3">{t.menu.orderStats.ordersChartTitle}</p>
-            <ResponsiveContainer width="100%" height={160}>
-              <BarChart data={stats.buckets}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#0000000f" />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={24} />
-                <Tooltip />
-                <Bar dataKey="orders" fill="#E7FF00" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          {stats.totalOrders === 0 ? (
+            <p className="rounded-xl border border-dashed border-[#002D09]/25 px-4 py-6 text-center text-sm text-[#343233]/70">
+              {t.menu.orderStats.empty}
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="min-w-0 bg-white rounded-xl border border-[#002D09]/10 p-4">
+                  <p className="text-xs font-semibold text-[#343233]/70 mb-3">{t.menu.orderStats.ordersChartTitle}</p>
+                  <ResponsiveContainer width="100%" height={160}>
+                    <BarChart data={stats.buckets}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#0000000f" />
+                      <XAxis dataKey="label" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={24} />
+                      <Tooltip />
+                      <Bar dataKey="orders" fill="#002D09" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
 
-          <div className="bg-white rounded-xl border border-[#002D09]/10 p-4">
-            <p className="text-xs font-semibold text-[#343233]/70 mb-3">{t.menu.orderStats.salesChartTitle}</p>
-            <ResponsiveContainer width="100%" height={160}>
-              <BarChart data={stats.buckets}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#0000000f" />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
-                <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={40} />
-                <Tooltip formatter={(v: number) => formatCurrency(v, currency)} />
-                <Bar dataKey="sales" fill="#002D09" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+                <div className="min-w-0 bg-white rounded-xl border border-[#002D09]/10 p-4">
+                  <p className="text-xs font-semibold text-[#343233]/70 mb-3">{t.menu.orderStats.salesChartTitle}</p>
+                  <ResponsiveContainer width="100%" height={160}>
+                    <BarChart data={stats.buckets}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#0000000f" />
+                      <XAxis dataKey="label" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                      <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={40} />
+                      <Tooltip formatter={(v: number) => formatCurrency(v, currency)} />
+                      <Bar dataKey="sales" fill="#002D09" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+            </div>
+          )}
         </>
       )}
     </div>

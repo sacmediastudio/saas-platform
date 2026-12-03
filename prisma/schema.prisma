@@ -92,6 +92,11 @@ model Tenant {
   // en la lista completa (no solo en Destacados). Default false para no
   // cambiar el comportamiento de negocios que ya estaban usando esto.
   menuShowPhotos        Boolean @default(false)
+  // Primera vez que alguien del negocio copió el link del menú o abrió su
+  // QR desde el panel: marca el paso "Comparte tu menú" de Inicio.
+  menuSharedAt          DateTime?
+  // El dueño ocultó "Primeros pasos" en Inicio. null = visible.
+  setupHiddenAt         DateTime?
   contactEmail          String?
   contactPhone          String?
   address               String?
