@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Clapperboard, Plus, Trash2, Heart, X } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import DialogA11y from "@/components/use-dialog-a11y";
 import {
   REEL_ALLOWED_EXTENSIONS,
   REEL_ALLOWED_TYPES,
@@ -270,6 +271,7 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
       {open && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={phase === "uploading" ? undefined : reset}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <DialogA11y onClose={phase === "uploading" ? () => {} : reset} label={t.reels.add} />
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold">{t.reels.add}</h2>
               <button onClick={reset} disabled={phase === "uploading"} aria-label={t.reels.cancel} className="p-1 disabled:opacity-40">

@@ -57,6 +57,9 @@ export default function RowMenu({ label, actions }: { label: string; actions: Ro
               disabled={disabled}
               onClick={() => {
                 setOpen(false);
+                // La opción desaparece con el menú: el foco queda en "⋯" y un
+                // diálogo que se abra sabe a dónde volver.
+                buttonRef.current?.focus();
                 onClick();
               }}
               className={`flex w-full items-center gap-2.5 px-3.5 min-h-11 text-left text-sm font-medium hover:bg-[#F7F8F4] disabled:opacity-40 disabled:hover:bg-transparent ${

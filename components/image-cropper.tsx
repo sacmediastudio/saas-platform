@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import DialogA11y from "@/components/use-dialog-a11y";
 
 export const CROP_ASPECT = 3 / 4;
 const OUTPUT_MAX_WIDTH = 900;
@@ -180,6 +181,7 @@ export default function ImageCropper({
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 px-4">
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5">
+        <DialogA11y onClose={busy ? () => {} : onCancel} label={labels.title} />
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-semibold">{labels.title}</h2>
           <button onClick={onCancel} disabled={busy} aria-label={labels.cancel} className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-40">

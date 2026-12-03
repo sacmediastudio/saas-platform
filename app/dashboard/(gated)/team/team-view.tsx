@@ -6,6 +6,7 @@ import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { PERMISSION_KEYS, PERMISSION_MODULE_DEPENDENCY, type PermissionKey } from "@/lib/permissions";
 import type { ModuleType } from "@/lib/modules";
+import DialogA11y from "@/components/use-dialog-a11y";
 
 interface StaffMember {
   id: string;
@@ -206,6 +207,7 @@ function PinModal({
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
+        <DialogA11y onClose={onClose} label={t.team.pinTitle} />
         <div className="flex items-center justify-between mb-1">
           <h2 className="text-base font-semibold">{t.team.pinTitle}</h2>
           <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
@@ -305,6 +307,7 @@ function InviteModal({
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
+        <DialogA11y onClose={onClose} label={t.team.addTitle} />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{t.team.addTitle}</h2>
           <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
@@ -378,6 +381,7 @@ function InviteLinkModal({ email, url, onClose }: { email: string; url: string; 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
+        <DialogA11y onClose={onClose} label={t.team.inviteSentTitle} />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{t.team.inviteSentTitle}</h2>
           <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
@@ -460,6 +464,7 @@ function PermissionsModal({
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5 max-h-[85vh] flex flex-col">
+        <DialogA11y onClose={onClose} label={t.team.permissionsTitle} />
         <div className="flex items-center justify-between mb-1 shrink-0">
           <h2 className="text-base font-semibold">{t.team.permissionsTitle}</h2>
           <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
@@ -481,6 +486,7 @@ function PermissionsModal({
                     type="checkbox"
                     checked={active}
                     onChange={() => toggle(key)}
+                    aria-label={t.team.permissionLabels[key]}
                     className="sr-only peer"
                   />
                   <div className="w-10 h-6 bg-[#F7F8F4] border border-[#002D09]/15 rounded-full peer-checked:bg-[#E7FF00] transition-colors" />

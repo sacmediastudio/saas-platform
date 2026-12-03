@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { X, Download } from "lucide-react";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import DialogA11y from "@/components/use-dialog-a11y";
 
 // Se genera en el navegador (canvas offscreen) — el link ya es público y
 // conocido del lado del cliente, así que no hace falta ida y vuelta al
@@ -26,6 +27,7 @@ export default function LinkQrModal({ url, hint, onClose }: { url: string; hint?
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
+        <DialogA11y onClose={onClose} label={t.qrCode.title} />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{t.qrCode.title}</h2>
           <button onClick={onClose} aria-label={t.common.close} className="text-[#343233]/70 hover:text-[#002D09]">

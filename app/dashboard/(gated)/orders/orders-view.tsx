@@ -5,6 +5,7 @@ import { ShoppingBag, Check, Bike, Store, MapPin, Zap, Printer as PrinterIcon, U
 import DashboardCard from "@/components/dashboard-card";
 import { formatCurrency } from "@/lib/currency";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import DialogA11y from "@/components/use-dialog-a11y";
 
 interface Settings {
   orderingEnabled: boolean;
@@ -386,6 +387,7 @@ export default function OrdersView({
           onClick={() => setEtaModalOrder(null)}
         >
           <div className="w-full max-w-sm rounded-xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
+            <DialogA11y onClose={() => setEtaModalOrder(null)} label={t.orders.etaModalTitle} />
             <h3 className="text-sm font-semibold mb-1">{t.orders.etaModalTitle}</h3>
             <p className="text-xs text-[#343233]/70 mb-4">{t.orders.etaModalSubtitle}</p>
             <label className="block text-xs font-medium mb-1">{t.orders.etaMinutesLabel}</label>

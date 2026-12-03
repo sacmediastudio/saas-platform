@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Star, Plus, Pencil, Trash2, X, ExternalLink } from "lucide-react";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import DashboardCard from "@/components/dashboard-card";
+import DialogA11y from "@/components/use-dialog-a11y";
 
 interface ReviewRow {
   id: string;
@@ -276,9 +277,10 @@ function ExternalLinkModal({
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
+        <DialogA11y onClose={onClose} label={mode === "create" ? t.externalReviewModal.titleCreate : t.externalReviewModal.titleEdit} />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{mode === "create" ? t.externalReviewModal.titleCreate : t.externalReviewModal.titleEdit}</h2>
-          <button onClick={onClose} aria-label="Cerrar" className="text-[#343233]/70 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.close} className="text-[#343233]/70 hover:text-[#002D09]">
             <X size={18} aria-hidden />
           </button>
         </div>

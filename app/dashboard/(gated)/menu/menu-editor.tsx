@@ -10,6 +10,7 @@ import DashboardCard from "@/components/dashboard-card";
 import MenuLinkRow from "@/components/menu-link-row";
 import RowMenu from "@/components/row-menu";
 import { usePublicUrl } from "@/lib/use-public-url";
+import DialogA11y from "@/components/use-dialog-a11y";
 
 interface AddOn {
   id?: string;
@@ -830,6 +831,7 @@ function ModalShell({
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto">
+        <DialogA11y onClose={onClose} label={title} />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{title}</h2>
           <button onClick={onClose} aria-label={t.common.close} className="text-[#343233]/70 hover:text-[#002D09]">
