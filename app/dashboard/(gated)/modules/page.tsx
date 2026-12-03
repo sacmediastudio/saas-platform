@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { requirePagePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getEnabledModules } from "@/lib/modules";
+import { getOrdersLock } from "@/lib/orders-lock";
 import ModulesManager from "@/components/modules-manager";
 
 export default async function ModulesPage() {
@@ -9,9 +10,10 @@ export default async function ModulesPage() {
   const tenant = await db.tenant.findUnique({ where: { id: session.tenantId } });
   if (!tenant) redirect("/login");
 
-  const pendingRequests = await db.moduleActivationRequest.findMany({
-    where: { tenantId: session.tenantId, status: "pending" },
-  });
+  const [pendingRequests, user] = await Promise.all([
+    db.moduleActivationRequest.findMany({ where: { tenantId: session.tenantId, status: "pending" } }),
+    db.user.findUnique({ where: { id: session.userId }, select: { permissions: true } }),
+  ]);
 
   const enabledModules = getEnabledModules(tenant);
 
@@ -20,7 +22,11 @@ export default async function ModulesPage() {
       initialEnabled={enabledModules}
       groupDiscount={tenant.groupDiscount}
       initialPending={pendingRequests.map((r) => r.module) as any}
-      ordersUnlocked={enabledModules.includes("RESTAURANT") && tenant.nowEnabled}
+      ordersLock={getOrdersLock({
+        hasMenu: enabledModules.includes("RESTAURANT"),
+        eatsActive: tenant.nowEnabled,
+        canEditSettings: session.role === "OWNER" || Boolean(user?.permissions.includes("SETTINGS")),
+      })}
     />
   );
 }

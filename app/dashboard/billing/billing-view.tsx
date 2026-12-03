@@ -8,6 +8,7 @@ import { formatCurrency } from "@/lib/currency";
 import DashboardCard from "@/components/dashboard-card";
 import OrdersActivation from "@/components/orders-activation";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import type { OrdersLock } from "@/lib/orders-lock";
 
 interface SubscriptionData {
   status: string;
@@ -31,13 +32,13 @@ function moduleLabel(m: ModuleType, t: ReturnType<typeof useDashboardLang>["t"])
 export default function BillingView({
   enabledModules,
   subscription,
-  ordersUnlocked,
+  ordersLock,
   groupDiscount,
 }: {
   enabledModules: ModuleType[];
   groupDiscount: boolean;
   subscription: SubscriptionData | null;
-  ordersUnlocked: boolean;
+  ordersLock: OrdersLock | null;
 }) {
   const { t, lang } = useDashboardLang();
   const [loading, setLoading] = useState<"checkout" | "portal" | null>(null);
@@ -166,7 +167,7 @@ export default function BillingView({
       </div>
 
       <div className="flex flex-col gap-4 min-w-0">
-      {!enabledModules.includes("ORDERS") && <OrdersActivation unlocked={ordersUnlocked} groupDiscount={groupDiscount} />}
+      {!enabledModules.includes("ORDERS") && <OrdersActivation lock={ordersLock} groupDiscount={groupDiscount} />}
 
       <p className="text-xs text-[#343233]/70">
         {t.billing.footerBefore}

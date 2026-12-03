@@ -6,6 +6,8 @@ import { ShoppingBag, Lock } from "lucide-react";
 import { modulePrice } from "@/lib/modules";
 import { formatCurrency } from "@/lib/currency";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import OrdersLockLink from "@/components/orders-lock-link";
+import type { OrdersLock } from "@/lib/orders-lock";
 
 type Preview = {
   mode: "checkout" | "charge" | "included";
@@ -17,7 +19,6 @@ type Preview = {
 const COPY = {
   es: {
     description: "Centraliza, acepta e imprime todos tus pedidos en un solo lugar, incluidos los de Zertoo Eats, sin comisión.",
-    locked: "Necesitas tener Menú y Zertoo Eats activos primero.",
     activate: "Activar Zertoo Orders",
     loading: "Un momento…",
     cancel: "Cancelar",
@@ -35,7 +36,6 @@ const COPY = {
   },
   en: {
     description: "Manage, accept and print all your orders in one place, including Zertoo Eats orders, with no commission.",
-    locked: "You need Menu and Zertoo Eats active first.",
     activate: "Activate Zertoo Orders",
     loading: "One moment…",
     cancel: "Cancel",
@@ -55,8 +55,8 @@ const COPY = {
 
 // Activación de Zertoo Orders desde Facturación. Primero se muestra
 // cuánto se va a cobrar y solo se cobra al confirmar.
-export default function OrdersActivation({ unlocked, groupDiscount }: { unlocked: boolean; groupDiscount: boolean }) {
-  const { lang } = useDashboardLang();
+export default function OrdersActivation({ lock, groupDiscount }: { lock: OrdersLock | null; groupDiscount: boolean }) {
+  const { t, lang } = useDashboardLang();
   const c = lang === "en" ? COPY.en : COPY.es;
   const router = useRouter();
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -130,11 +130,14 @@ export default function OrdersActivation({ unlocked, groupDiscount }: { unlocked
       </div>
       <p className="text-xs text-[#343233]/70 mb-4">{c.description}</p>
 
-      {!unlocked ? (
-        <p className="flex items-center gap-1.5 text-xs text-[#343233]/70">
-          <Lock size={13} aria-hidden />
-          {c.locked}
-        </p>
+      {lock ? (
+        <>
+          <p className="flex items-start gap-1.5 text-xs text-[#343233]/70">
+            <Lock size={13} className="shrink-0 mt-px" aria-hidden />
+            {t.ordersLock[lock]}
+          </p>
+          <OrdersLockLink lock={lock} className="w-full mt-3" />
+        </>
       ) : preview ? (
         <>
           <p className="text-sm bg-[#F7F8F4] rounded-md px-3 py-2.5 mb-3">{explain(preview)}</p>

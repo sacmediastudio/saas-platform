@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { UtensilsCrossed, Check, Clock, Send, ShoppingBag, Lock, CreditCard } from "lucide-react";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import DashboardCard from "@/components/dashboard-card";
+import OrdersLockLink from "@/components/orders-lock-link";
+import type { OrdersLock } from "@/lib/orders-lock";
 import { formatCurrency } from "@/lib/currency";
 import { modulePrice, type ModuleType } from "@/lib/modules";
 
@@ -29,7 +31,7 @@ const MODULES: { type: ModuleType; label: string; description: string; icon: any
 export default function ModulesManager({
   initialEnabled,
   initialPending,
-  ordersUnlocked,
+  ordersLock,
   groupDiscount,
 }: {
   groupDiscount: boolean;
@@ -39,7 +41,7 @@ export default function ModulesManager({
   // no hay nada que Orders pueda centralizar, así que ni se ofrece
   // pedir la activación todavía (ver la misma regla en
   // POST /api/tenant/modules/request, que es la que de verdad la exige).
-  ordersUnlocked: boolean;
+  ordersLock: OrdersLock | null;
 }) {
   const { t } = useDashboardLang();
   const router = useRouter();
@@ -111,7 +113,7 @@ export default function ModulesManager({
           {MODULES.map((m) => {
             const isEnabled = enabled.includes(m.type);
             const isPending = pending.includes(m.type);
-            const isLocked = m.type === "ORDERS" && !ordersUnlocked && !isEnabled;
+            const isLocked = m.type === "ORDERS" && ordersLock !== null && !isEnabled;
             return (
               <div
                 key={m.type}
@@ -124,7 +126,7 @@ export default function ModulesManager({
                   <p className="text-sm font-semibold">{m.label}</p>
                   <p className="text-xs text-[#343233]/70">{m.description}</p>
                   {isLocked ? (
-                    <p className="text-xs text-[#343233]/70 mt-1">Necesitas tener Menú y Zertoo Eats activos primero.</p>
+                    <p className="text-xs text-[#343233]/70 mt-1">{ordersLock && t.ordersLock[ordersLock]}</p>
                   ) : (
                     !isEnabled && (
                       <p className="text-xs text-[#343233]/70 mt-1">
@@ -162,6 +164,8 @@ export default function ModulesManager({
                       <Clock size={13} aria-hidden />
                       Solicitud enviada
                     </span>
+                  ) : isLocked && ordersLock === "needsEats" ? (
+                    <OrdersLockLink lock={ordersLock} />
                   ) : isLocked ? (
                     <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-[#F7F8F4] text-[#343233]/70">
                       <Lock size={13} aria-hidden />

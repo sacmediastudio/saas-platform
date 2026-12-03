@@ -12,7 +12,14 @@ interface DayRow {
 
 const DAY_LABELS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
-export default function BusinessHoursEditor({ hideBuffer = false }: { hideBuffer?: boolean } = {}) {
+export default function BusinessHoursEditor({
+  hideBuffer = false,
+  onReady,
+}: {
+  hideBuffer?: boolean;
+  // Avisa cuando el horario ya está dibujado y la página tomó su alto final.
+  onReady?: () => void;
+} = {}) {
   const [days, setDays] = useState<DayRow[] | null>(null);
   const [bufferMinutes, setBufferMinutes] = useState(15);
   const [loading, setLoading] = useState(true);
@@ -30,6 +37,12 @@ export default function BusinessHoursEditor({ hideBuffer = false }: { hideBuffer
       })
       .catch(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!loading) onReady?.();
+    // Solo al terminar la carga inicial, no en cada render del padre.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
 
   function updateDay(dayOfWeek: number, patch: Partial<DayRow>) {
     setDays((prev) => (prev ? prev.map((d) => (d.dayOfWeek === dayOfWeek ? { ...d, ...patch } : d)) : prev));

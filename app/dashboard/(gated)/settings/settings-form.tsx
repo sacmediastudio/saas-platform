@@ -61,6 +61,13 @@ export default function SettingsForm({
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState<"logo" | "hero" | null>(null);
 
+  // El horario se carga después de abrir la página y empuja lo que tiene
+  // debajo: si se llegó con un enlace a una sección, hay que volver a ella.
+  function scrollToHashSection() {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }
+
   async function handleImageUpload(field: "logoUrl" | "heroImageUrl", file: File) {
     setUploading(field === "logoUrl" ? "logo" : "hero");
     try {
@@ -311,7 +318,7 @@ export default function SettingsForm({
         <div className="md:col-span-2 flex flex-col gap-1.5">
           <span className="text-xs text-[#343233]/70 mb-1">{t.settingsForm.hoursHint}</span>
           <div className="border border-[#002D09]/10 rounded-xl p-4">
-            <BusinessHoursEditor hideBuffer />
+            <BusinessHoursEditor hideBuffer onReady={scrollToHashSection} />
           </div>
         </div>
       </Section>

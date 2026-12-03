@@ -39,7 +39,7 @@ async function loadContext() {
   const sub = await getLiveSubscription(tenant.id);
   if (sub && sub.status !== "active" && sub.status !== "trialing") {
     return {
-      error: "Tienes un pago pendiente. Actualiza tu tarjeta en \"Gestionar facturación\" y vuelve a intentarlo.",
+      error: "Tienes un pago pendiente. Actualiza tu tarjeta en \"Ver facturas y método de pago\" y vuelve a intentarlo.",
       status: 409,
     } as const;
   }
@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error("No se pudo activar Orders:", err);
     return NextResponse.json(
-      { error: "No se pudo procesar el pago. Revisa tu tarjeta en \"Gestionar facturación\" o escríbenos." },
+      { error: "No se pudo procesar el pago. Revisa tu tarjeta en \"Ver facturas y método de pago\" o escríbenos." },
       { status: 502 }
     );
   }

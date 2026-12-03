@@ -2,22 +2,33 @@ import { redirect } from "next/navigation";
 import { requireTenant } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getEnabledModules } from "@/lib/modules";
+import { ensureTrialEndsAt, getBillingStatus } from "@/lib/billing-status";
+import { getOrdersLock } from "@/lib/orders-lock";
 import BillingView from "./billing-view";
 
 export default async function BillingPage() {
   const session = await requireTenant();
 
-  const [tenant, subscription] = await Promise.all([
+  const [tenant, subscription, user] = await Promise.all([
     db.tenant.findUnique({ where: { id: session.tenantId } }),
     db.subscription.findUnique({ where: { tenantId: session.tenantId }, include: { items: true } }),
+    db.user.findUnique({ where: { id: session.userId }, select: { permissions: true } }),
   ]);
   if (!tenant) redirect("/login");
+
+  const trialEndsAt = await ensureTrialEndsAt(db, tenant);
+  const ordersLock = getOrdersLock({
+    hasMenu: getEnabledModules(tenant).includes("RESTAURANT"),
+    eatsActive: tenant.nowEnabled,
+    canEditSettings: session.role === "OWNER" || Boolean(user?.permissions.includes("SETTINGS")),
+    trialExpired: getBillingStatus({ trialEndsAt }, subscription) === "trial_expired",
+  });
 
   return (
     <BillingView
       enabledModules={getEnabledModules(tenant)}
       groupDiscount={tenant.groupDiscount}
-      ordersUnlocked={getEnabledModules(tenant).includes("RESTAURANT") && tenant.nowEnabled}
+      ordersLock={ordersLock}
       subscription={
         subscription
           ? {

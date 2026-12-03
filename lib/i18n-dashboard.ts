@@ -359,6 +359,14 @@ export const dashboardTranslations = {
       csvHeaders: ["Name", "Email", "Phone", "Source", "Stamps", "Last seen"],
       csvFilename: "customers.csv",
     },
+    ordersLock: {
+      needsMenu: "To unlock Orders you need the Menu module and Zertoo Eats active.",
+      needsEats: "Orders unlocks when you turn on Zertoo Eats.",
+      needsEatsAskOwner: "Orders unlocks when Zertoo Eats is on. Ask the account owner to turn it on in Settings.",
+      needsEatsSubscribeFirst: "Orders unlocks when Zertoo Eats is on. Subscribe first, then turn it on in Settings.",
+      eatsCta: "Turn on Zertoo Eats",
+      modulesCta: "Go to Modules",
+    },
     modules: {
       title: "Modules",
       subtitle: "Turn on the ones your business needs — you can have more than one at a time.",
@@ -1237,6 +1245,14 @@ export const dashboardTranslations = {
       loyaltyStamps: (n: number) => `${n} sellos`,
       csvHeaders: ["Nombre", "Correo", "Teléfono", "Origen", "Sellos", "Última vez"],
       csvFilename: "clientes.csv",
+    },
+    ordersLock: {
+      needsMenu: "Para desbloquear Orders necesitas tener activos el módulo Menú y Zertoo Eats.",
+      needsEats: "Orders se desbloquea cuando actives Zertoo Eats.",
+      needsEatsAskOwner: "Orders se desbloquea con Zertoo Eats activo. Pídele al dueño de la cuenta que lo active en Ajustes.",
+      needsEatsSubscribeFirst: "Orders se desbloquea con Zertoo Eats activo. Primero suscríbete y luego actívalo en Ajustes.",
+      eatsCta: "Activar Zertoo Eats",
+      modulesCta: "Ir a Módulos",
     },
     modules: {
       title: "Módulos",
