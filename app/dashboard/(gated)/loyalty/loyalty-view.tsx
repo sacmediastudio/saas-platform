@@ -6,6 +6,7 @@ import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { uploadImage } from "@/lib/upload-image";
 import LinkQrButton from "@/components/link-qr-button";
+import { usePublicUrl } from "@/lib/use-public-url";
 
 interface Card {
   id: string;
@@ -54,7 +55,7 @@ export default function LoyaltyView({
     }
   }
 
-  const publicUrl = typeof window !== "undefined" ? `${window.location.origin}/loyalty/${slug}` : `/loyalty/${slug}`;
+  const publicUrl = usePublicUrl(`/loyalty/${slug}`);
   const registerUrl = `${publicUrl}/tap`;
 
   async function handleSave() {
@@ -150,7 +151,7 @@ export default function LoyaltyView({
                       }}
                     />
                   </label>
-                  <p className="text-xs text-[#343233]/50 mt-1 max-w-xs">{t.loyalty.walletLogoHint}</p>
+                  <p className="text-xs text-[#343233]/70 mt-1 max-w-xs">{t.loyalty.walletLogoHint}</p>
                 </div>
               </div>
             </div>
@@ -160,13 +161,13 @@ export default function LoyaltyView({
               <span className="text-sm text-[#002D09] truncate flex-1">{registerUrl}</span>
               <LinkQrButton url={registerUrl} hint={t.loyalty.registerQrHint} />
             </div>
-            <p className="text-xs text-[#343233]/60 mb-5">{t.loyalty.registerLinkHint}</p>
+            <p className="text-xs text-[#343233]/70 mb-5">{t.loyalty.registerLinkHint}</p>
 
             <p className="text-sm font-medium mb-1.5">{t.loyalty.lookupLinkLabel}</p>
             <div className="flex items-center gap-2 bg-[#F7F8F4] rounded-lg px-3 py-2 mb-2">
               <span className="text-sm text-[#002D09] truncate flex-1">{publicUrl}</span>
             </div>
-            <p className="text-xs text-[#343233]/60 mb-4">{t.loyalty.shareLinkHint}</p>
+            <p className="text-xs text-[#343233]/70 mb-4">{t.loyalty.shareLinkHint}</p>
           </>
         )}
 
@@ -190,7 +191,7 @@ export default function LoyaltyView({
         <DashboardCard>
           <h2 className="text-sm font-semibold mb-3">{t.loyalty.customersWithStamps}</h2>
 
-          {cards.length === 0 && <p className="text-sm text-[#343233]/60">{t.loyalty.noCustomersYet}</p>}
+          {cards.length === 0 && <p className="text-sm text-[#343233]/70">{t.loyalty.noCustomersYet}</p>}
 
           <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10">
             {cards.map((c) => {
@@ -199,7 +200,7 @@ export default function LoyaltyView({
                 <div key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
                   <div className="flex-1 min-w-[160px]">
                     <p className="text-sm font-medium">{c.customerName ?? c.customerEmail}</p>
-                    <p className="text-xs text-[#343233]/60">{c.customerEmail}</p>
+                    <p className="text-xs text-[#343233]/70">{c.customerEmail}</p>
                   </div>
                   <span className="text-sm font-semibold shrink-0">
                     {c.stamps} / {visitsNeeded} {t.loyalty.stamps}
@@ -214,7 +215,7 @@ export default function LoyaltyView({
                       {t.loyalty.markRedeemed}
                     </button>
                   ) : (
-                    <span className="text-xs text-[#343233]/50 shrink-0">{t.loyalty.notYet}</span>
+                    <span className="text-xs text-[#343233]/70 shrink-0">{t.loyalty.notYet}</span>
                   )}
                 </div>
               );

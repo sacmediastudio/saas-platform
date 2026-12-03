@@ -74,7 +74,7 @@ export default function TeamView({
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold">
                     {member.name}
-                    {member.id === currentUserId && <span className="text-[#343233]/50 font-normal"> {t.team.you}</span>}
+                    {member.id === currentUserId && <span className="text-[#343233]/70 font-normal"> {t.team.you}</span>}
                   </p>
                   <p className="text-sm text-[#343233]/70 mt-0.5 truncate">{member.email}</p>
                 </div>
@@ -88,7 +88,7 @@ export default function TeamView({
                 <button
                   onClick={() => setEditingPin(member)}
                   aria-label={t.team.pinLabel}
-                  className={`shrink-0 ml-1 ${member.hasPin ? "text-[#002D09]" : "text-[#343233]/60"} hover:text-[#002D09]`}
+                  className={`shrink-0 ml-1 ${member.hasPin ? "text-[#002D09]" : "text-[#343233]/70"} hover:text-[#002D09]`}
                   title={member.hasPin ? t.team.pinConfigured : t.team.pinNotConfigured}
                 >
                   <KeyRound size={14} aria-hidden />
@@ -98,7 +98,7 @@ export default function TeamView({
                     <button
                       onClick={() => setEditingPerms(member)}
                       aria-label={t.team.permissionsLabel}
-                      className="text-[#343233]/60 hover:text-[#002D09] shrink-0 ml-1"
+                      className="text-[#343233]/70 hover:text-[#002D09] shrink-0 ml-1"
                     >
                       <Settings2 size={14} aria-hidden />
                     </button>
@@ -106,7 +106,7 @@ export default function TeamView({
                       onClick={() => removeStaff(member)}
                       disabled={busy === member.id}
                       aria-label={t.team.removeLabel}
-                      className="text-[#343233]/60 hover:text-red-600 shrink-0"
+                      className="text-[#343233]/70 hover:text-red-600 shrink-0"
                     >
                       <Trash2 size={14} aria-hidden />
                     </button>
@@ -208,7 +208,7 @@ function PinModal({
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
         <div className="flex items-center justify-between mb-1">
           <h2 className="text-base font-semibold">{t.team.pinTitle}</h2>
-          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/60 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
             <X size={18} aria-hidden />
           </button>
         </div>
@@ -307,7 +307,7 @@ function InviteModal({
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{t.team.addTitle}</h2>
-          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/60 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
             <X size={18} aria-hidden />
           </button>
         </div>
@@ -339,7 +339,7 @@ function InviteModal({
 
           {error && <p className="text-red-600 text-sm">{error}</p>}
 
-          <p className="text-xs text-[#343233]/60">{t.team.addHint}</p>
+          <p className="text-xs text-[#343233]/70">{t.team.addHint}</p>
 
           <div className="flex gap-2 mt-1">
             <button
@@ -380,7 +380,7 @@ function InviteLinkModal({ email, url, onClose }: { email: string; url: string; 
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{t.team.inviteSentTitle}</h2>
-          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/60 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
             <X size={18} aria-hidden />
           </button>
         </div>
@@ -389,7 +389,7 @@ function InviteLinkModal({ email, url, onClose }: { email: string; url: string; 
 
         <div className="flex items-center gap-2 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2">
           <span className="text-xs text-[#343233]/70 truncate flex-1">{url}</span>
-          <button onClick={copy} aria-label={t.team.copyLink} className="text-[#343233]/60 hover:text-[#002D09] shrink-0">
+          <button onClick={copy} aria-label={t.team.copyLink} className="text-[#343233]/70 hover:text-[#002D09] shrink-0">
             {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
           </button>
         </div>
@@ -462,7 +462,7 @@ function PermissionsModal({
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5 max-h-[85vh] flex flex-col">
         <div className="flex items-center justify-between mb-1 shrink-0">
           <h2 className="text-base font-semibold">{t.team.permissionsTitle}</h2>
-          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/60 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
             <X size={18} aria-hidden />
           </button>
         </div>
@@ -473,7 +473,7 @@ function PermissionsModal({
             const active = selected.has(key);
             return (
               <div key={key} className="flex items-center justify-between gap-3 py-2 border-b border-[#002D09]/[0.06] last:border-0">
-                <span className={`text-sm ${active ? "text-[#343233]" : "text-[#343233]/40"}`}>
+                <span className={`text-sm ${active ? "text-[#343233]" : "text-[#343233]/70"}`}>
                   {t.team.permissionLabels[key]}
                 </span>
                 <label className="relative inline-flex items-center cursor-pointer shrink-0">

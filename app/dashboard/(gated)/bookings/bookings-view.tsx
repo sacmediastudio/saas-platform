@@ -11,6 +11,7 @@ import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { uploadImage } from "@/lib/upload-image";
 import DashboardCard from "@/components/dashboard-card";
 import LinkQrButton from "@/components/link-qr-button";
+import { usePublicUrl } from "@/lib/use-public-url";
 
 interface ServiceOption {
   id: string;
@@ -66,7 +67,7 @@ export default function BookingsView({
   const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
   const [copied, setCopied] = useState(false);
 
-  const publicUrl = typeof window !== "undefined" ? `${window.location.origin}/book/${slug}` : `/book/${slug}`;
+  const publicUrl = usePublicUrl(`/book/${slug}`);
 
   async function copyLink() {
     try {
@@ -137,7 +138,7 @@ export default function BookingsView({
       <p className="text-sm text-[#343233]/70 mb-4">{t.bookings.servicesSubtitle}</p>
 
       {services.length === 0 ? (
-        <p className="text-sm text-[#343233]/60 mb-8">Todavía no tienes servicios. Agrega el primero.</p>
+        <p className="text-sm text-[#343233]/70 mb-8">Todavía no tienes servicios. Agrega el primero.</p>
       ) : (
         <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10 mb-8">
           {services.map((s) => (
@@ -156,14 +157,14 @@ export default function BookingsView({
               <button
                 onClick={() => setServiceModal({ mode: "edit", service: s })}
                 aria-label={t.bookings.editService(s.name)}
-                className="text-[#343233]/60 hover:text-[#002D09]"
+                className="text-[#343233]/70 hover:text-[#002D09]"
               >
                 <Pencil size={15} aria-hidden />
               </button>
               <button
                 onClick={() => deleteService(s)}
                 aria-label={t.bookings.deleteService(s.name)}
-                className="text-[#343233]/60 hover:text-red-600"
+                className="text-[#343233]/70 hover:text-red-600"
               >
                 <Trash2 size={15} aria-hidden />
               </button>
@@ -377,7 +378,7 @@ function ServiceModal({
                 <button
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, imageUrl: null }))}
-                  className="text-xs text-[#343233]/60 hover:text-red-600 text-left"
+                  className="text-xs text-[#343233]/70 hover:text-red-600 text-left"
                 >
                   {t.common.removePhoto}
                 </button>
@@ -816,7 +817,7 @@ function ModalShell({
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{title}</h2>
-          <button onClick={onClose} aria-label={t.common.close} className="text-[#343233]/60 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.close} className="text-[#343233]/70 hover:text-[#002D09]">
             <X size={18} aria-hidden />
           </button>
         </div>

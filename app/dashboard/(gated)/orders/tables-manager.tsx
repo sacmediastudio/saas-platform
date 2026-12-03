@@ -113,7 +113,7 @@ export default function TablesManager({
       </div>
       <p className="text-sm text-[#343233]/70 mb-4">{s.subtitle}</p>
 
-      {tables.length === 0 && editingId === null && <p className="text-sm text-[#343233]/60">{s.empty}</p>}
+      {tables.length === 0 && editingId === null && <p className="text-sm text-[#343233]/70">{s.empty}</p>}
 
       {tables.length > 0 && (
         <div className="flex flex-col gap-2 mb-2">
@@ -121,7 +121,7 @@ export default function TablesManager({
             <div key={table.id} className="border border-[#002D09]/10 rounded-lg p-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-semibold">{table.name}</p>
-                <p className="text-xs text-[#343233]/60">
+                <p className="text-xs text-[#343233]/70">
                   {[table.zone, table.seats ? s.seatsLabel(table.seats) : null].filter(Boolean).join(" · ") || "—"}
                 </p>
               </div>

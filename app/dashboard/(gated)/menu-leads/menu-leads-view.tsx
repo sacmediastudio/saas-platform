@@ -127,7 +127,7 @@ export default function MenuLeadsView({
                 onChange={(e) => setDailyLimit(Number(e.target.value))}
                 className="w-24 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-1.5 text-sm outline-none"
               />
-              <span className="text-xs text-[#343233]/50">{t.menuLeads.dailyLimitHint}</span>
+              <span className="text-xs text-[#343233]/70">{t.menuLeads.dailyLimitHint}</span>
             </label>
           </>
         )}
@@ -177,13 +177,13 @@ export default function MenuLeadsView({
 
           <DashboardCard>
             <h2 className="text-sm font-semibold mb-3">{t.menuLeads.allCodes(leads.length)}</h2>
-            {leads.length === 0 && <p className="text-sm text-[#343233]/60">{t.menuLeads.noCodesYet}</p>}
+            {leads.length === 0 && <p className="text-sm text-[#343233]/70">{t.menuLeads.noCodesYet}</p>}
             <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10">
               {leads.map((l) => (
                 <div key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
                   <div className="flex-1 min-w-[160px]">
                     <p className="text-sm font-medium">{l.name}</p>
-                    <p className="text-xs text-[#343233]/60">
+                    <p className="text-xs text-[#343233]/70">
                       {l.email} · {l.phone}
                     </p>
                   </div>

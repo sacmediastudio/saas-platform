@@ -180,7 +180,7 @@ export default function SettingsForm({
             />
             <span>
               {t.settingsForm.showDishPhotos}{" "}
-              <span className="text-[#343233]/60">{t.settingsForm.showDishPhotosNote}</span>
+              <span className="text-[#343233]/70">{t.settingsForm.showDishPhotosNote}</span>
             </span>
           </label>
         )}
@@ -221,7 +221,7 @@ export default function SettingsForm({
             <option value="es">Español</option>
             <option value="en">English</option>
           </select>
-          <span className="text-xs text-[#343233]/50 mt-1 block">{t.settingsForm.alertLanguageHint}</span>
+          <span className="text-xs text-[#343233]/70 mt-1 block">{t.settingsForm.alertLanguageHint}</span>
         </Field>
       </Section>
 
@@ -288,7 +288,7 @@ export default function SettingsForm({
             </label>
           </div>
         )}
-        <p className="md:col-span-2 text-xs text-[#343233]/50 max-w-md">{t.settingsForm.secondCurrencyHint}</p>
+        <p className="md:col-span-2 text-xs text-[#343233]/70 max-w-md">{t.settingsForm.secondCurrencyHint}</p>
       </Section>
 
       <Section title={t.settingsForm.timezoneSection}>
@@ -309,7 +309,7 @@ export default function SettingsForm({
 
       <Section title={t.settingsForm.hoursLabel}>
         <div className="md:col-span-2 flex flex-col gap-1.5">
-          <span className="text-xs text-[#343233]/50 mb-1">{t.settingsForm.hoursHint}</span>
+          <span className="text-xs text-[#343233]/70 mb-1">{t.settingsForm.hoursHint}</span>
           <div className="border border-[#002D09]/10 rounded-xl p-4">
             <BusinessHoursEditor hideBuffer />
           </div>
@@ -384,7 +384,7 @@ export default function SettingsForm({
 
       {enabledModules.includes("RESTAURANT") && (
         <Section title="Zertoo Eats">
-          <p className="md:col-span-2 text-sm text-[#343233]/60 -mt-2">{t.settingsForm.zertooEatsDescription}</p>
+          <p className="md:col-span-2 text-sm text-[#343233]/70 -mt-2">{t.settingsForm.zertooEatsDescription}</p>
           <label className="md:col-span-2 flex items-center gap-3">
             <input
               type="checkbox"
@@ -430,7 +430,7 @@ export default function SettingsForm({
                     </option>
                   ))}
                 </select>
-                <span className="text-xs text-[#343233]/50">{t.settingsForm.secondaryCategoryHint}</span>
+                <span className="text-xs text-[#343233]/70">{t.settingsForm.secondaryCategoryHint}</span>
               </label>
 
               <label className="flex flex-col gap-1.5 max-w-xs">
@@ -458,7 +458,7 @@ export default function SettingsForm({
                   placeholder="https://maps.app.goo.gl/..."
                   className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none max-w-md"
                 />
-                <span className="text-xs text-[#343233]/50">{t.settingsForm.googleMapsHint}</span>
+                <span className="text-xs text-[#343233]/70">{t.settingsForm.googleMapsHint}</span>
               </label>
 
               <label className="flex flex-col gap-1.5">
@@ -470,7 +470,7 @@ export default function SettingsForm({
                   placeholder="https://opentable.com/..."
                   className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none max-w-md"
                 />
-                <span className="text-xs text-[#343233]/50">{t.settingsForm.reservationUrlHint}</span>
+                <span className="text-xs text-[#343233]/70">{t.settingsForm.reservationUrlHint}</span>
               </label>
             </div>
           )}
@@ -580,7 +580,7 @@ function ImageField({
           />
         </label>
         {value && (
-          <button onClick={onRemove} className="text-xs text-[#343233]/60 hover:text-red-600">
+          <button onClick={onRemove} className="text-xs text-[#343233]/70 hover:text-red-600">
             {t.settingsForm.imageRemove}
           </button>
         )}

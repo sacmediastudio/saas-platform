@@ -112,7 +112,7 @@ export default function ReviewsView({
       </p>
 
       {linksLoaded && links.length === 0 && (
-        <p className="text-sm text-[#343233]/60 mb-8">Todavía no agregaste ningún link externo.</p>
+        <p className="text-sm text-[#343233]/70 mb-8">Todavía no agregaste ningún link externo.</p>
       )}
 
       {links.length > 0 && (
@@ -123,7 +123,7 @@ export default function ReviewsView({
                 <p className="text-sm font-medium flex items-center gap-1.5">
                   {link.label}
                   {!link.enabled && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#F7F8F4] text-[#343233]/60 font-normal">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#F7F8F4] text-[#343233]/70 font-normal">
                       Desactivado
                     </span>
                   )}
@@ -132,7 +132,7 @@ export default function ReviewsView({
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-[#343233]/60 hover:text-[#002D09] flex items-center gap-1 truncate"
+                  className="text-xs text-[#343233]/70 hover:text-[#002D09] flex items-center gap-1 truncate"
                 >
                   <ExternalLink size={11} aria-hidden />
                   {link.url}
@@ -152,14 +152,14 @@ export default function ReviewsView({
               <button
                 onClick={() => setLinkModal({ mode: "edit", link })}
                 aria-label={`Editar link de ${link.label}`}
-                className="text-[#343233]/60 hover:text-[#002D09] shrink-0"
+                className="text-[#343233]/70 hover:text-[#002D09] shrink-0"
               >
                 <Pencil size={15} aria-hidden />
               </button>
               <button
                 onClick={() => deleteLink(link)}
                 aria-label={`Borrar link de ${link.label}`}
-                className="text-[#343233]/60 hover:text-red-600 shrink-0"
+                className="text-[#343233]/70 hover:text-red-600 shrink-0"
               >
                 <Trash2 size={15} aria-hidden />
               </button>
@@ -173,7 +173,7 @@ export default function ReviewsView({
       {/* --- Reseñas internas --- */}
       <h2 className="text-base font-semibold mb-4">{t.reviews.receivedTitle}</h2>
 
-      {reviews.length === 0 && <p className="text-sm text-[#343233]/60">Todavía no tienes reseñas.</p>}
+      {reviews.length === 0 && <p className="text-sm text-[#343233]/70">Todavía no tienes reseñas.</p>}
 
       <div className="flex flex-col gap-2.5">
         {reviews.map((r) => (
@@ -278,7 +278,7 @@ function ExternalLinkModal({
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{mode === "create" ? t.externalReviewModal.titleCreate : t.externalReviewModal.titleEdit}</h2>
-          <button onClick={onClose} aria-label="Cerrar" className="text-[#343233]/60 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label="Cerrar" className="text-[#343233]/70 hover:text-[#002D09]">
             <X size={18} aria-hidden />
           </button>
         </div>

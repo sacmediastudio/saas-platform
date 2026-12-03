@@ -133,7 +133,7 @@ export default function BillingView({
         </div>
 
         {subscription?.currentPeriodEnd && (
-          <p className="text-xs text-[#343233]/60 mb-4">
+          <p className="text-xs text-[#343233]/70 mb-4">
             {status === "canceled" ? t.billing.ends : t.billing.renews}{" "}
             {new Date(subscription.currentPeriodEnd).toLocaleDateString(lang, {
               day: "numeric",
@@ -166,7 +166,7 @@ export default function BillingView({
 
       {!enabledModules.includes("ORDERS") && <OrdersActivation unlocked={ordersUnlocked} groupDiscount={groupDiscount} />}
 
-      <p className="text-xs text-[#343233]/50">
+      <p className="text-xs text-[#343233]/70">
         {t.billing.footerBefore}
         <a href="/dashboard/modules" className="underline hover:text-[#002D09]">
           {t.nav.modules}

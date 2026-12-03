@@ -79,7 +79,7 @@ export default function FaqsView({ initialFaqs }: { initialFaqs: Faq[] }) {
         </button>
       </div>
 
-      {sorted.length === 0 && <p className="text-sm text-[#343233]/60 mt-6">{t.faqs.empty}</p>}
+      {sorted.length === 0 && <p className="text-sm text-[#343233]/70 mt-6">{t.faqs.empty}</p>}
 
       <div className="flex flex-col gap-2 mt-6">
         {sorted.map((faq, idx) => (
@@ -94,7 +94,7 @@ export default function FaqsView({ initialFaqs }: { initialFaqs: Faq[] }) {
                   onClick={() => move(faq, -1)}
                   disabled={idx === 0 || busy === faq.id}
                   aria-label={t.faqs.moveUp}
-                  className="text-[#343233]/60 hover:text-[#002D09] disabled:opacity-30"
+                  className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
                 >
                   <ArrowUp size={14} aria-hidden />
                 </button>
@@ -102,14 +102,14 @@ export default function FaqsView({ initialFaqs }: { initialFaqs: Faq[] }) {
                   onClick={() => move(faq, 1)}
                   disabled={idx === sorted.length - 1 || busy === faq.id}
                   aria-label={t.faqs.moveDown}
-                  className="text-[#343233]/60 hover:text-[#002D09] disabled:opacity-30"
+                  className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
                 >
                   <ArrowDown size={14} aria-hidden />
                 </button>
                 <button
                   onClick={() => setModal({ mode: "edit", faq })}
                   aria-label={t.faqs.edit}
-                  className="text-[#343233]/60 hover:text-[#002D09] ml-1"
+                  className="text-[#343233]/70 hover:text-[#002D09] ml-1"
                 >
                   <Pencil size={14} aria-hidden />
                 </button>
@@ -117,7 +117,7 @@ export default function FaqsView({ initialFaqs }: { initialFaqs: Faq[] }) {
                   onClick={() => deleteFaq(faq)}
                   disabled={busy === faq.id}
                   aria-label={t.faqs.deleteLabel}
-                  className="text-[#343233]/60 hover:text-red-600"
+                  className="text-[#343233]/70 hover:text-red-600"
                 >
                   <Trash2 size={14} aria-hidden />
                 </button>
@@ -201,7 +201,7 @@ function FaqModal({
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{mode === "create" ? t.faqs.addTitle : t.faqs.editTitle}</h2>
-          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/60 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
             <X size={18} aria-hidden />
           </button>
         </div>

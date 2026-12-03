@@ -28,7 +28,7 @@ export default function LinkQrModal({ url, hint, onClose }: { url: string; hint?
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{t.qrCode.title}</h2>
-          <button onClick={onClose} aria-label={t.common.close} className="text-[#343233]/60 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.close} className="text-[#343233]/70 hover:text-[#002D09]">
             <X size={18} aria-hidden />
           </button>
         </div>
@@ -44,7 +44,7 @@ export default function LinkQrModal({ url, hint, onClose }: { url: string; hint?
           </div>
 
           <p className="text-xs text-[#343233]/70 text-center break-all">{url}</p>
-          <p className="text-xs text-[#343233]/60 text-center">{hint ?? t.qrCode.hint}</p>
+          <p className="text-xs text-[#343233]/70 text-center">{hint ?? t.qrCode.hint}</p>
 
           {dataUrl && (
             <a

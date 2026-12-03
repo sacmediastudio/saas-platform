@@ -182,7 +182,7 @@ export default function ImageCropper({
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-semibold">{labels.title}</h2>
-          <button onClick={onCancel} disabled={busy} aria-label={labels.cancel} className="text-[#343233]/60 hover:text-[#002D09] disabled:opacity-40">
+          <button onClick={onCancel} disabled={busy} aria-label={labels.cancel} className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-40">
             <X size={18} aria-hidden />
           </button>
         </div>

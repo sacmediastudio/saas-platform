@@ -128,10 +128,10 @@ export default function OrdersActivation({ unlocked, groupDiscount }: { unlocked
           {lang === "en" ? "/mo" : "/mes"}
         </span>
       </div>
-      <p className="text-xs text-[#343233]/60 mb-4">{c.description}</p>
+      <p className="text-xs text-[#343233]/70 mb-4">{c.description}</p>
 
       {!unlocked ? (
-        <p className="flex items-center gap-1.5 text-xs text-[#343233]/60">
+        <p className="flex items-center gap-1.5 text-xs text-[#343233]/70">
           <Lock size={13} aria-hidden />
           {c.locked}
         </p>

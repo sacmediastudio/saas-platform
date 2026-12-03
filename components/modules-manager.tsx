@@ -115,19 +115,19 @@ export default function ModulesManager({
             return (
               <div
                 key={m.type}
-                className={`border border-[#002D09]/10 rounded-xl p-4 flex items-center gap-4 ${isLocked ? "opacity-60" : ""}`}
+                className={`border border-[#002D09]/10 rounded-xl p-4 flex flex-wrap items-center gap-x-4 gap-y-3 sm:flex-nowrap ${isLocked ? "bg-[#F7F8F4]" : ""}`}
               >
                 <div className="w-10 h-10 rounded-xl bg-[#F7F8F4] flex items-center justify-center shrink-0">
                   <m.icon size={18} className="text-[#002D09]" aria-hidden />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold">{m.label}</p>
-                  <p className="text-xs text-[#343233]/60">{m.description}</p>
+                  <p className="text-xs text-[#343233]/70">{m.description}</p>
                   {isLocked ? (
-                    <p className="text-xs text-[#343233]/50 mt-1">Necesitas tener Menú y Zertoo Eats activos primero.</p>
+                    <p className="text-xs text-[#343233]/70 mt-1">Necesitas tener Menú y Zertoo Eats activos primero.</p>
                   ) : (
                     !isEnabled && (
-                      <p className="text-xs text-[#343233]/50 mt-1">
+                      <p className="text-xs text-[#343233]/70 mt-1">
                         Recuerda que puedes activar módulos adicionales —{" "}
                         <span className="font-medium">{formatCurrency(modulePrice(m.type, groupDiscount), "USD")}/mes</span>
                       </p>
@@ -135,45 +135,49 @@ export default function ModulesManager({
                   )}
                 </div>
 
-                {isEnabled ? (
-                  <button
-                    onClick={() => deactivate(m.type)}
-                    disabled={busy === m.type || enabled.length === 1}
-                    title={enabled.length === 1 ? "Necesitas al menos un módulo activo" : undefined}
-                    className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-[#F7F8F4] text-[#002D09] disabled:opacity-40"
-                  >
-                    <Check size={13} aria-hidden />
-                    Activo
-                  </button>
-                ) : m.type === "ORDERS" && !isLocked ? (
-                  // Orders se activa y se paga en Facturación, sin solicitud.
-                  <a
-                    href="/dashboard/billing#orders"
-                    className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-[#E7FF00] text-[#002D09]"
-                  >
-                    <CreditCard size={13} aria-hidden />
-                    Activar en Facturación
-                  </a>
-                ) : isPending ? (
-                  <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-amber-50 text-amber-700">
-                    <Clock size={13} aria-hidden />
-                    Solicitud enviada
-                  </span>
-                ) : isLocked ? (
-                  <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-[#F7F8F4] text-[#343233]/50">
-                    <Lock size={13} aria-hidden />
-                    Bloqueado
-                  </span>
-                ) : (
-                  <button
-                    onClick={() => requestActivation(m.type)}
-                    disabled={busy === m.type}
-                    className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-[#E7FF00] text-[#002D09] disabled:opacity-40"
-                  >
-                    <Send size={13} aria-hidden />
-                    Solicitar activación
-                  </button>
-                )}
+                {/* En celular la acción baja a su propia línea, alineada con el
+                    texto, para que la descripción use todo el ancho. */}
+                <div className="flex w-full pl-14 sm:w-auto sm:shrink-0 sm:pl-0">
+                  {isEnabled ? (
+                    <button
+                      onClick={() => deactivate(m.type)}
+                      disabled={busy === m.type || enabled.length === 1}
+                      title={enabled.length === 1 ? "Necesitas al menos un módulo activo" : undefined}
+                      className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-[#F7F8F4] text-[#002D09] disabled:opacity-40"
+                    >
+                      <Check size={13} aria-hidden />
+                      Activo
+                    </button>
+                  ) : m.type === "ORDERS" && !isLocked ? (
+                    // Orders se activa y se paga en Facturación, sin solicitud.
+                    <a
+                      href="/dashboard/billing#orders"
+                      className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-[#E7FF00] text-[#002D09]"
+                    >
+                      <CreditCard size={13} aria-hidden />
+                      Activar en Facturación
+                    </a>
+                  ) : isPending ? (
+                    <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-amber-50 text-amber-700">
+                      <Clock size={13} aria-hidden />
+                      Solicitud enviada
+                    </span>
+                  ) : isLocked ? (
+                    <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-[#F7F8F4] text-[#343233]/70">
+                      <Lock size={13} aria-hidden />
+                      Bloqueado
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => requestActivation(m.type)}
+                      disabled={busy === m.type}
+                      className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-[#E7FF00] text-[#002D09] disabled:opacity-40"
+                    >
+                      <Send size={13} aria-hidden />
+                      Solicitar activación
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -181,7 +185,7 @@ export default function ModulesManager({
 
         {error && <p className="text-red-600 text-sm mt-3">{error}</p>}
 
-        <p className="text-xs text-[#343233]/50 mt-4">
+        <p className="text-xs text-[#343233]/70 mt-4">
           Zertoo Orders se activa al momento desde Facturación. Puedes desactivarlo cuando
           quieras desde esta pantalla.
         </p>

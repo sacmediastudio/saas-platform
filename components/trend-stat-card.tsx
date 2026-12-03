@@ -12,7 +12,7 @@ export default function TrendStatCard({
   return (
     <div className="flex flex-col items-center text-center gap-1.5 px-2 py-1">
       <span className="text-[2.1rem] leading-none font-extrabold tracking-tight text-[#002D09]">{value}</span>
-      <span className="flex items-center gap-1.5 text-[13px] text-[#343233]/60">
+      <span className="flex items-center gap-1.5 text-[13px] text-[#343233]/70">
         {label}
         {changePercent !== undefined && changePercent !== null && changePercent !== 0 && (
           <span

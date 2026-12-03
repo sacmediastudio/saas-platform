@@ -65,7 +65,7 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
           </button>
         </div>
 
-        {promotions.length === 0 && <p className="text-sm text-[#343233]/60 mt-6">{t.promotions.empty}</p>}
+        {promotions.length === 0 && <p className="text-sm text-[#343233]/70 mt-6">{t.promotions.empty}</p>}
 
         <div className="flex flex-col gap-2 mt-6">
           {promotions.map((promo) => (
@@ -87,7 +87,7 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
                     <p className="text-sm font-semibold">{promo.title}</p>
                     <span
                       className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${
-                        promo.active ? "bg-[#E7FF00] text-[#002D09]" : "bg-[#F7F8F4] text-[#343233]/50"
+                        promo.active ? "bg-[#E7FF00] text-[#002D09]" : "bg-[#F7F8F4] text-[#343233]/70"
                       }`}
                     >
                       {promo.active ? t.promotions.active : t.promotions.inactive}
@@ -106,7 +106,7 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
                   <button
                     onClick={() => setModal({ mode: "edit", promo })}
                     aria-label={t.promotions.edit}
-                    className="text-[#343233]/60 hover:text-[#002D09]"
+                    className="text-[#343233]/70 hover:text-[#002D09]"
                   >
                     <Pencil size={14} aria-hidden />
                   </button>
@@ -114,7 +114,7 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
                     onClick={() => deletePromo(promo)}
                     disabled={busy === promo.id}
                     aria-label={t.promotions.deleteLabel}
-                    className="text-[#343233]/60 hover:text-red-600"
+                    className="text-[#343233]/70 hover:text-red-600"
                   >
                     <Trash2 size={14} aria-hidden />
                   </button>
@@ -221,7 +221,7 @@ function PromotionModal({
           <h2 className="text-base font-semibold">
             {mode === "create" ? t.promotions.addTitle : t.promotions.editTitle}
           </h2>
-          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/60 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
             <X size={18} aria-hidden />
           </button>
         </div>
@@ -236,7 +236,7 @@ function PromotionModal({
                 className={`flex-1 py-2 rounded-lg text-sm font-semibold border-2 ${
                   kind === "PROMO"
                     ? "border-[#FF7A1A] bg-[#FF7A1A]/10 text-[#FF7A1A]"
-                    : "border-[#002D09]/15 text-[#343233]/60"
+                    : "border-[#002D09]/15 text-[#343233]/70"
                 }`}
               >
                 {t.promotions.kindPromo}
@@ -247,7 +247,7 @@ function PromotionModal({
                 className={`flex-1 py-2 rounded-lg text-sm font-semibold border-2 ${
                   kind === "SPECIAL"
                     ? "border-[#E5352B] bg-[#E5352B]/10 text-[#E5352B]"
-                    : "border-[#002D09]/15 text-[#343233]/60"
+                    : "border-[#002D09]/15 text-[#343233]/70"
                 }`}
               >
                 {t.promotions.kindSpecial}
@@ -300,13 +300,13 @@ function PromotionModal({
                     <button
                       type="button"
                       onClick={() => setImageUrl(null)}
-                      className="text-xs text-[#343233]/60 hover:text-red-600"
+                      className="text-xs text-[#343233]/70 hover:text-red-600"
                     >
                       {t.promotions.imageRemove}
                     </button>
                   )}
                 </div>
-                <span className="text-[11px] text-[#343233]/50 max-w-[220px]">{t.promotions.imageHint}</span>
+                <span className="text-[11px] text-[#343233]/70 max-w-[220px]">{t.promotions.imageHint}</span>
               </div>
             </div>
           </div>

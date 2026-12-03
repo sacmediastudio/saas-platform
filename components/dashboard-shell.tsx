@@ -147,7 +147,7 @@ export default function DashboardShell({
             key={l}
             type="button"
             onClick={() => setLang(value)}
-            className={`px-2 py-1 rounded-full transition-colors ${active ? "bg-[#002D09] text-white" : "text-[#343233]/60"}`}
+            className={`px-2 py-1 rounded-full transition-colors ${active ? "bg-[#002D09] text-white" : "text-[#343233]/70"}`}
           >
             {l}
           </button>
@@ -177,7 +177,7 @@ export default function DashboardShell({
         <span
           aria-disabled="true"
           title={t.nav.disabledHint}
-          className={`flex items-center gap-2.5 ${padding} py-2.5 rounded-xl text-sm font-medium text-[#343233]/30 cursor-not-allowed select-none`}
+          className={`flex items-center gap-2.5 ${padding} py-2.5 rounded-xl text-sm font-medium text-[#343233]/50 cursor-not-allowed select-none`}
         >
           <Icon size={16} aria-hidden />
           {label}
@@ -312,7 +312,7 @@ export default function DashboardShell({
         <footer className="bg-white border-t border-black/[0.06] px-5 md:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={LOGO} alt="Zertoo" className="h-5 w-auto opacity-70" />
-          <p className="text-xs text-[#343233]/50">
+          <p className="text-xs text-[#343233]/70">
             © {new Date().getFullYear()} Zertoo. {t.footer.rights}
           </p>
         </footer>

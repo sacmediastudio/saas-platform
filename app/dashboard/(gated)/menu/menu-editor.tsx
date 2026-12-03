@@ -10,6 +10,7 @@ import { uploadImage } from "@/lib/upload-image";
 import ImageCropper, { isCropAspect, readImageSize } from "@/components/image-cropper";
 import DashboardCard from "@/components/dashboard-card";
 import LinkQrButton from "@/components/link-qr-button";
+import { usePublicUrl } from "@/lib/use-public-url";
 
 interface AddOn {
   id?: string;
@@ -80,7 +81,7 @@ export default function MenuEditor({
   const [copied, setCopied] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
 
-  const publicUrl = typeof window !== "undefined" ? `${window.location.origin}/menu/${slug}` : `/menu/${slug}`;
+  const publicUrl = usePublicUrl(`/menu/${slug}`);
 
   async function copyLink() {
     try {
@@ -208,17 +209,19 @@ export default function MenuEditor({
             <h1 className="text-xl font-semibold">{t.menu.title}</h1>
             <p className="text-sm text-[#343233]/70 mt-1">{t.menu.subtitle}</p>
           </div>
-          <div className="flex gap-2">
+          {/* En celular: "Agregar plato" a todo el ancho y los otros dos
+              debajo, en mitades. Desde sm vuelven a la fila de siempre. */}
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
             <button
               onClick={() => setImportModalOpen(true)}
-              className="flex items-center gap-1.5 text-sm font-medium border border-[#002D09]/15 px-3 h-9 rounded-lg hover:bg-[#F7F8F4]"
+              className="flex items-center justify-center gap-1.5 text-center text-sm font-medium leading-tight border border-[#002D09]/15 px-3 py-1.5 min-h-11 sm:min-h-9 rounded-lg hover:bg-[#F7F8F4]"
             >
               <Upload size={16} aria-hidden />
               {t.menu.importFromExcel}
             </button>
             <button
               onClick={() => setCategoryModal({ mode: "create" })}
-              className="flex items-center gap-1.5 text-sm font-medium border border-[#002D09]/15 px-3 h-9 rounded-lg hover:bg-[#F7F8F4]"
+              className="flex items-center justify-center gap-1.5 text-center text-sm font-medium leading-tight border border-[#002D09]/15 px-3 py-1.5 min-h-11 sm:min-h-9 rounded-lg hover:bg-[#F7F8F4]"
             >
               <Plus size={16} aria-hidden />
               {t.menu.addCategory}
@@ -226,7 +229,7 @@ export default function MenuEditor({
             <button
               onClick={() => setDishModal({ mode: "create" })}
               disabled={categories.length === 0}
-              className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105 disabled:opacity-40"
+              className="order-first col-span-2 sm:order-none flex items-center justify-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 min-h-11 sm:min-h-9 rounded-lg hover:brightness-105 disabled:opacity-40"
             >
               <Plus size={16} aria-hidden />
               {t.menu.addDish}
@@ -258,7 +261,7 @@ export default function MenuEditor({
 
       <DashboardCard>
       {categories.length === 0 && (
-        <p className="text-sm text-[#343233]/60 mb-4">
+        <p className="text-sm text-[#343233]/70 mb-4">
           Todavía no tienes categorías. Crea la primera para poder agregar platos.
         </p>
       )}
@@ -276,7 +279,7 @@ export default function MenuEditor({
                   onClick={() => moveCategory(cat, -1)}
                   disabled={catIdx === 0 || saving === cat.id}
                   aria-label={t.menu.moveCategoryUp(cat.name)}
-                  className="text-[#343233]/60 hover:text-[#002D09] disabled:opacity-30"
+                  className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
                 >
                   <ArrowUp size={13} aria-hidden />
                 </button>
@@ -284,21 +287,21 @@ export default function MenuEditor({
                   onClick={() => moveCategory(cat, 1)}
                   disabled={catIdx === sortedCategories.length - 1 || saving === cat.id}
                   aria-label={t.menu.moveCategoryDown(cat.name)}
-                  className="text-[#343233]/60 hover:text-[#002D09] disabled:opacity-30"
+                  className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
                 >
                   <ArrowDown size={13} aria-hidden />
                 </button>
                 <button
                   onClick={() => setCategoryModal({ mode: "edit", category: cat })}
                   aria-label={t.menu.renameCategory(cat.name)}
-                  className="text-[#343233]/60 hover:text-[#002D09]"
+                  className="text-[#343233]/70 hover:text-[#002D09]"
                 >
                   <Pencil size={13} aria-hidden />
                 </button>
                 <button
                   onClick={() => deleteCategory(cat)}
                   aria-label={t.menu.deleteCategory(cat.name)}
-                  className="text-[#343233]/60 hover:text-red-600"
+                  className="text-[#343233]/70 hover:text-red-600"
                 >
                   <Trash2 size={13} aria-hidden />
                 </button>
@@ -306,7 +309,7 @@ export default function MenuEditor({
             </div>
 
             {catItems.length === 0 ? (
-              <p className="text-xs text-[#343233]/40">Sin platos todavía.</p>
+              <p className="text-xs text-[#343233]/70">Sin platos todavía.</p>
             ) : (
               <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10">
                 {catItems.map((item, idx) => {
@@ -351,7 +354,7 @@ export default function MenuEditor({
                         onClick={() => moveDish(item, -1)}
                         disabled={idx === 0 || saving === item.id}
                         aria-label={t.common.moveUp}
-                        className="text-[#343233]/60 hover:text-[#002D09] disabled:opacity-30"
+                        className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
                       >
                         <ArrowUp size={14} aria-hidden />
                       </button>
@@ -359,14 +362,14 @@ export default function MenuEditor({
                         onClick={() => moveDish(item, 1)}
                         disabled={idx === catItems.length - 1 || saving === item.id}
                         aria-label={t.common.moveDown}
-                        className="text-[#343233]/60 hover:text-[#002D09] disabled:opacity-30"
+                        className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
                       >
                         <ArrowDown size={14} aria-hidden />
                       </button>
                       <button
                         onClick={() => setDishModal({ mode: "edit", item })}
                         aria-label={t.menu.editDish(item.name)}
-                        className="text-[#343233]/60 hover:text-[#002D09]"
+                        className="text-[#343233]/70 hover:text-[#002D09]"
                       >
                         <Pencil size={15} aria-hidden />
                       </button>
@@ -374,7 +377,7 @@ export default function MenuEditor({
                         onClick={() => deleteDish(item)}
                         disabled={saving === item.id}
                         aria-label={t.menu.deleteDish(item.name)}
-                        className="text-[#343233]/60 hover:text-red-600"
+                        className="text-[#343233]/70 hover:text-red-600"
                       >
                         <Trash2 size={15} aria-hidden />
                       </button>
@@ -562,14 +565,14 @@ function DishModal({
                 <button
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, imageUrl: null }))}
-                  className="text-xs text-[#343233]/60 hover:text-red-600 text-left"
+                  className="text-xs text-[#343233]/70 hover:text-red-600 text-left"
                 >
                   {t.common.removePhoto}
                 </button>
               )}
             </div>
           </div>
-          <p className="mt-1.5 text-[11px] text-[#343233]/55">{t.dishModal.photoHint}</p>
+          <p className="mt-1.5 text-[11px] text-[#343233]/70">{t.dishModal.photoHint}</p>
         </Field>
 
         <Field label={t.dishModal.nameEn}>
@@ -633,7 +636,7 @@ function DishModal({
           </span>
         </label>
         {form.variablePrice && (
-          <p className="text-xs text-[#343233]/60 -mt-3">
+          <p className="text-xs text-[#343233]/70 -mt-3">
             Este plato no se va a poder agregar al carrito de pedidos online — el cliente tiene que
             preguntar el precio en el local, como con cualquier plato de precio variable.
           </p>
@@ -699,7 +702,7 @@ function DishModal({
                   type="button"
                   onClick={() => setAddOns((prev) => prev.filter((_, j) => j !== i))}
                   aria-label="Quitar add-on"
-                  className="text-[#343233]/50 hover:text-red-600 shrink-0"
+                  className="text-[#343233]/70 hover:text-red-600 shrink-0"
                 >
                   <X size={16} aria-hidden />
                 </button>
@@ -881,7 +884,7 @@ function ModalShell({
       <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{title}</h2>
-          <button onClick={onClose} aria-label={t.common.close} className="text-[#343233]/60 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.close} className="text-[#343233]/70 hover:text-[#002D09]">
             <X size={18} aria-hidden />
           </button>
         </div>
@@ -987,7 +990,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
             {loading ? t.menu.reading : t.menu.uploadFilledFile}
             <input type="file" accept=".xlsx,.xls" onChange={handleFileChange} disabled={loading} className="hidden" />
           </label>
-          <p className="text-xs text-[#343233]/50 text-center -mt-2">{t.menu.fileLimits}</p>
+          <p className="text-xs text-[#343233]/70 text-center -mt-2">{t.menu.fileLimits}</p>
           {error && <p className="text-red-600 text-sm">{error}</p>}
         </div>
       )}
@@ -1004,7 +1007,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
               {validRows.map((r) => (
                 <div key={r.rowNumber} className="px-3 py-2 text-sm">
                   <span className="font-medium">{r.nombre}</span>
-                  <span className="text-[#343233]/60">
+                  <span className="text-[#343233]/70">
                     {" "}
                     — {r.categoria} — {r.variablePrice ? t.menu.variablePriceLabel : `$${r.precio?.toFixed(2)}`}
                   </span>

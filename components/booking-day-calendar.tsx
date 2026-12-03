@@ -165,7 +165,7 @@ export default function BookingDayCalendar({
             {date.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}
           </p>
           {!isToday && (
-            <button onClick={() => setDate(new Date())} className="text-xs text-[#343233]/60 underline">
+            <button onClick={() => setDate(new Date())} className="text-xs text-[#343233]/70 underline">
               {t.calendar.backToToday}
             </button>
           )}
@@ -176,9 +176,9 @@ export default function BookingDayCalendar({
       </div>
 
       {loading ? (
-        <p className="text-sm text-[#343233]/60">{t.calendar.loading}</p>
+        <p className="text-sm text-[#343233]/70">{t.calendar.loading}</p>
       ) : !dayHours?.isOpen ? (
-        <p className="text-sm text-[#343233]/60 py-6 text-center border border-[#002D09]/10 rounded-lg">
+        <p className="text-sm text-[#343233]/70 py-6 text-center border border-[#002D09]/10 rounded-lg">
           {t.calendar.closedDay}
         </p>
       ) : (
@@ -190,7 +190,7 @@ export default function BookingDayCalendar({
             if (row.kind === "block") {
               return (
                 <div key={row.minute} className="flex items-center gap-2.5 px-3.5 py-2 bg-red-50/60">
-                  <span className="text-xs text-[#343233]/60 w-16 shrink-0">{minutesToLabel(row.minute)}</span>
+                  <span className="text-xs text-[#343233]/70 w-16 shrink-0">{minutesToLabel(row.minute)}</span>
                   <Lock size={13} className="text-red-500 shrink-0" aria-hidden />
                   <span className="text-xs text-red-700">{row.block?.reason || t.calendar.blockedFallback}</span>
                 </div>
@@ -201,7 +201,7 @@ export default function BookingDayCalendar({
               const s = statusStyles[b.status];
               return (
                 <div key={row.minute} className="flex flex-wrap items-start gap-2.5 px-3.5 py-2.5">
-                  <span className="text-xs text-[#343233]/60 w-16 shrink-0 pt-0.5">{minutesToLabel(row.minute)}</span>
+                  <span className="text-xs text-[#343233]/70 w-16 shrink-0 pt-0.5">{minutesToLabel(row.minute)}</span>
                   <div className="flex-1 min-w-[160px]">
                     <p className="text-sm font-medium">{b.serviceName}</p>
                     <p className="text-xs text-[#343233]/70">
@@ -260,8 +260,8 @@ export default function BookingDayCalendar({
                 onClick={() => onCreateBooking(dateParam, `${String(Math.floor(row.minute / 60)).padStart(2, "0")}:${String(row.minute % 60).padStart(2, "0")}`)}
                 className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-[#F7F8F4] text-left group"
               >
-                <span className="text-xs text-[#343233]/60 w-16 shrink-0">{minutesToLabel(row.minute)}</span>
-                <span className="text-xs text-[#343233]/40 group-hover:text-[#002D09] flex items-center gap-1">
+                <span className="text-xs text-[#343233]/70 w-16 shrink-0">{minutesToLabel(row.minute)}</span>
+                <span className="text-xs text-[#343233]/70 group-hover:text-[#002D09] flex items-center gap-1">
                   <Plus size={12} aria-hidden />
                   {t.calendar.freeSlot}
                 </span>
@@ -269,7 +269,7 @@ export default function BookingDayCalendar({
             );
           })}
           {rows.length === 0 && (
-            <p className="px-3.5 py-4 text-sm text-[#343233]/60">Sin horario configurado para este día.</p>
+            <p className="px-3.5 py-4 text-sm text-[#343233]/70">Sin horario configurado para este día.</p>
           )}
         </div>
       )}

@@ -237,7 +237,7 @@ export default function OrdersView({
                 <span className="text-sm">{t.orders.stationsPrinters.autoPrint}</span>
               </label>
               {!ordersModuleEnabled && (
-                <p className="text-xs text-[#343233]/50">{t.orders.stationsPrinters.autoTogglesLocked}</p>
+                <p className="text-xs text-[#343233]/70">{t.orders.stationsPrinters.autoTogglesLocked}</p>
               )}
             </div>
           </>
@@ -277,7 +277,7 @@ export default function OrdersView({
           </div>
 
           {shown.length === 0 && (
-            <p className="text-sm text-[#343233]/60">
+            <p className="text-sm text-[#343233]/70">
               {tab === "active" ? t.orders.noActiveOrders : t.orders.noHistoryYet}
             </p>
           )}
@@ -294,7 +294,7 @@ export default function OrdersView({
                   <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                     <div>
                       <p className="text-sm font-semibold">{order.customerName}</p>
-                      <p className="text-xs text-[#343233]/60">
+                      <p className="text-xs text-[#343233]/70">
                         {order.customerEmail} · {order.customerPhone}
                       </p>
                     </div>
@@ -335,7 +335,7 @@ export default function OrdersView({
                   </div>
 
                   {order.notes && (
-                    <p className="text-xs text-[#343233]/60 mb-2">
+                    <p className="text-xs text-[#343233]/70 mb-2">
                       {t.orders.note}: {order.notes}
                     </p>
                   )}
@@ -387,7 +387,7 @@ export default function OrdersView({
         >
           <div className="w-full max-w-sm rounded-xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-sm font-semibold mb-1">{t.orders.etaModalTitle}</h3>
-            <p className="text-xs text-[#343233]/60 mb-4">{t.orders.etaModalSubtitle}</p>
+            <p className="text-xs text-[#343233]/70 mb-4">{t.orders.etaModalSubtitle}</p>
             <label className="block text-xs font-medium mb-1">{t.orders.etaMinutesLabel}</label>
             <input
               type="number"

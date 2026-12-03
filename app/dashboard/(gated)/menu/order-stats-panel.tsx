@@ -80,13 +80,13 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="text-sm font-bold">{t.menu.orderStats.title}</h2>
-        <div className="flex gap-1 bg-[#F7F8F4] rounded-full p-0.5">
+        <div className="flex w-full flex-wrap justify-between gap-0.5 bg-[#F7F8F4] rounded-2xl p-0.5 sm:w-auto sm:gap-1 sm:rounded-full">
           {periods.map((p) => (
             <button
               key={p.value}
               onClick={() => setPeriod(p.value)}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-full transition-colors ${
-                period === p.value ? "bg-white shadow-sm" : "text-[#343233]/60"
+              className={`text-xs font-semibold px-2 min-h-10 rounded-full transition-colors sm:px-3 sm:min-h-8 ${
+                period === p.value ? "bg-white shadow-sm" : "text-[#343233]/70"
               }`}
             >
               {p.label}
@@ -125,7 +125,7 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
       )}
 
       {loading || !stats ? (
-        <div className="h-40 flex items-center justify-center text-sm text-[#343233]/50">
+        <div className="h-40 flex items-center justify-center text-sm text-[#343233]/70">
           {t.menu.orderStats.loading}
         </div>
       ) : (
@@ -146,7 +146,7 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
           </div>
 
           <div className="bg-white rounded-xl border border-[#002D09]/10 p-4">
-            <p className="text-xs font-semibold text-[#343233]/60 mb-3">{t.menu.orderStats.ordersChartTitle}</p>
+            <p className="text-xs font-semibold text-[#343233]/70 mb-3">{t.menu.orderStats.ordersChartTitle}</p>
             <ResponsiveContainer width="100%" height={160}>
               <BarChart data={stats.buckets}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#0000000f" />
@@ -159,7 +159,7 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
           </div>
 
           <div className="bg-white rounded-xl border border-[#002D09]/10 p-4">
-            <p className="text-xs font-semibold text-[#343233]/60 mb-3">{t.menu.orderStats.salesChartTitle}</p>
+            <p className="text-xs font-semibold text-[#343233]/70 mb-3">{t.menu.orderStats.salesChartTitle}</p>
             <ResponsiveContainer width="100%" height={160}>
               <BarChart data={stats.buckets}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#0000000f" />

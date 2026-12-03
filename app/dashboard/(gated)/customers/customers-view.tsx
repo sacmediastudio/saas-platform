@@ -70,14 +70,14 @@ export default function CustomersView({ customers }: { customers: Customer[] }) 
         </div>
         <p className="text-sm text-[#343233]/70 mb-6">{t.customers.subtitle(customers.length)}</p>
 
-        {customers.length === 0 && <p className="text-sm text-[#343233]/60">{t.customers.empty}</p>}
+        {customers.length === 0 && <p className="text-sm text-[#343233]/70">{t.customers.empty}</p>}
 
         <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10">
           {customers.map((c) => (
             <div key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
               <div className="flex-1 min-w-[160px]">
                 <p className="text-sm font-medium">{c.name ?? c.email}</p>
-                <p className="text-xs text-[#343233]/60">
+                <p className="text-xs text-[#343233]/70">
                   {c.email}
                   {c.phone ? ` · ${c.phone}` : ""}
                 </p>
@@ -88,7 +88,7 @@ export default function CustomersView({ customers }: { customers: Customer[] }) 
                   ★ {t.customers.loyaltyStamps(c.loyaltyStamps)}
                 </span>
               )}
-              <span className="text-xs text-[#343233]/50 shrink-0">
+              <span className="text-xs text-[#343233]/70 shrink-0">
                 {new Date(c.lastSeenAt).toLocaleDateString(lang, { day: "numeric", month: "short" })}
               </span>
             </div>

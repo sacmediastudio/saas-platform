@@ -126,7 +126,7 @@ export default function LocationsManager({ initialLocations }: { initialLocation
       <p className="text-sm text-[#343233]/70 mb-4">{t.orders.locations.subtitle}</p>
 
       {locations.length === 0 && editingId === null && (
-        <p className="text-sm text-[#343233]/60">{t.orders.locations.empty}</p>
+        <p className="text-sm text-[#343233]/70">{t.orders.locations.empty}</p>
       )}
 
       {locations.length > 0 && (
@@ -137,13 +137,13 @@ export default function LocationsManager({ initialLocations }: { initialLocation
                 <p className="text-sm font-semibold flex items-center gap-2 flex-wrap">
                   {loc.name}
                   {!loc.isActive && (
-                    <span className="text-xs px-2 py-0.5 rounded-md bg-[#F7F8F4] text-[#343233]/60">
+                    <span className="text-xs px-2 py-0.5 rounded-md bg-[#F7F8F4] text-[#343233]/70">
                       {t.orders.locations.inactive}
                     </span>
                   )}
                 </p>
-                {loc.address && <p className="text-xs text-[#343233]/60 mt-0.5">{loc.address}</p>}
-                <p className="text-xs text-[#343233]/60 mt-1">
+                {loc.address && <p className="text-xs text-[#343233]/70 mt-0.5">{loc.address}</p>}
+                <p className="text-xs text-[#343233]/70 mt-1">
                   {[loc.pickupEnabled && t.orders.pickupShort, loc.deliveryEnabled && t.orders.delivery].filter(Boolean).join(" · ")}
                 </p>
               </div>

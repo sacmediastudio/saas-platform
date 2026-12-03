@@ -264,7 +264,7 @@ export default function StationsPrintersManager({
               </span>
             )
           )}
-          {stations.length === 0 && !addingStation && <p className="text-xs text-[#343233]/50">{s.noStations}</p>}
+          {stations.length === 0 && !addingStation && <p className="text-xs text-[#343233]/70">{s.noStations}</p>}
         </div>
 
         {addingStation && (
@@ -311,7 +311,7 @@ export default function StationsPrintersManager({
           )}
         </div>
 
-        {printers.length === 0 && !addingPrinter && <p className="text-xs text-[#343233]/50 mb-2">{s.noPrinters}</p>}
+        {printers.length === 0 && !addingPrinter && <p className="text-xs text-[#343233]/70 mb-2">{s.noPrinters}</p>}
 
         {printers.length > 0 && (
           <div className="flex flex-col gap-2 mb-3">
@@ -319,7 +319,7 @@ export default function StationsPrintersManager({
               <div key={p.id} className="border border-[#002D09]/10 rounded-lg p-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">{p.name}</p>
-                  <p className="text-xs text-[#343233]/60">
+                  <p className="text-xs text-[#343233]/70">
                     {p.ipAddress}:{p.port}
                   </p>
                 </div>
@@ -411,7 +411,7 @@ export default function StationsPrintersManager({
         <p className="text-xs text-[#343233]/70 mb-4">{s.routingSubtitle}</p>
 
         {categories.length === 0 ? (
-          <p className="text-xs text-[#343233]/50">{s.noCategories}</p>
+          <p className="text-xs text-[#343233]/70">{s.noCategories}</p>
         ) : (
           <div className="flex flex-col gap-2">
             {categories.map((c) => (
@@ -459,7 +459,7 @@ export default function StationsPrintersManager({
             </div>
           </div>
         ) : (
-          <p className="text-xs text-[#343233]/60 mb-3">
+          <p className="text-xs text-[#343233]/70 mb-3">
             {bridgeConfigured ? s.bridgeConfigured : s.bridgeNotConfigured}
           </p>
         )}

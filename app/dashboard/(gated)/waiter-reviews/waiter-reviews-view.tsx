@@ -41,7 +41,7 @@ function Avatar({ name, url, size = 44 }: { name: string; url: string | null; si
   ) : (
     <div
       style={{ width: size, height: size }}
-      className="rounded-full bg-[#F7F8F4] flex items-center justify-center shrink-0 text-sm font-bold text-[#343233]/60"
+      className="rounded-full bg-[#F7F8F4] flex items-center justify-center shrink-0 text-sm font-bold text-[#343233]/70"
     >
       {name.charAt(0).toUpperCase()}
     </div>
@@ -248,7 +248,7 @@ export default function WaiterReviewsView({
   return (
     <div className="max-w-3xl">
       <h1 className="text-2xl font-bold text-[#343233]">{w.title}</h1>
-      <p className="text-sm text-[#343233]/60 mt-1 mb-6">{w.subtitle}</p>
+      <p className="text-sm text-[#343233]/70 mt-1 mb-6">{w.subtitle}</p>
 
       {error && <p className="text-red-600 text-sm mb-4" role="alert">{error}</p>}
 
@@ -256,7 +256,7 @@ export default function WaiterReviewsView({
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="font-semibold text-[#343233]">{w.enableTitle}</h2>
-            <p className="text-sm text-[#343233]/60 mt-1">{w.enableHint}</p>
+            <p className="text-sm text-[#343233]/70 mt-1">{w.enableHint}</p>
             {!settings.enabled && !canEnable && (
               <p className="text-xs text-amber-700 mt-2">{!hasPin ? w.needPin : w.needHours}</p>
             )}
@@ -294,7 +294,7 @@ export default function WaiterReviewsView({
               onBlur={commitRadius}
               className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none"
             />
-            <span className="text-xs text-[#343233]/50">{w.radiusHint}</span>
+            <span className="text-xs text-[#343233]/70">{w.radiusHint}</span>
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-xs text-[#343233]/70">{w.graceLabel}</span>
@@ -317,7 +317,7 @@ export default function WaiterReviewsView({
         <h2 className="font-semibold text-[#343233] flex items-center gap-2">
           <MapPin size={16} aria-hidden /> {w.locationTitle}
         </h2>
-        <p className="text-sm text-[#343233]/60 mt-1">{w.locationHint}</p>
+        <p className="text-sm text-[#343233]/70 mt-1">{w.locationHint}</p>
         <p className="text-sm mt-3 text-[#343233]">
           {hasPin ? (
             <>
@@ -334,7 +334,7 @@ export default function WaiterReviewsView({
               </a>
             </>
           ) : (
-            <span className="text-[#343233]/50">{w.locationNone}</span>
+            <span className="text-[#343233]/70">{w.locationNone}</span>
           )}
         </p>
         <div className="flex flex-wrap gap-2 mt-4">
@@ -360,7 +360,7 @@ export default function WaiterReviewsView({
 
       <DashboardCard className="mb-5">
         <h2 className="font-semibold text-[#343233]">{w.hoursTitle}</h2>
-        <p className="text-sm text-[#343233]/60 mt-1 mb-4">{w.hoursHint}</p>
+        <p className="text-sm text-[#343233]/70 mt-1 mb-4">{w.hoursHint}</p>
         {hours.length === 0 ? (
           <p className="text-sm text-amber-700">{w.hoursNotSet}</p>
         ) : (
@@ -368,7 +368,7 @@ export default function WaiterReviewsView({
             {summarizeHours(hours, w.dayNames, w.hoursClosed).map((g) => (
               <li key={g.label} className="flex gap-3">
                 <span className="w-24 shrink-0 font-medium">{g.label}</span>
-                <span className={g.value === w.hoursClosed ? "text-[#343233]/50" : ""}>{g.value}</span>
+                <span className={g.value === w.hoursClosed ? "text-[#343233]/70" : ""}>{g.value}</span>
               </li>
             ))}
           </ul>
@@ -385,7 +385,7 @@ export default function WaiterReviewsView({
         <h2 className="font-semibold text-[#343233]">{w.waitersTitle}</h2>
 
         {waiters.length === 0 ? (
-          <p className="text-sm text-[#343233]/60 mt-3">{w.waitersEmpty}</p>
+          <p className="text-sm text-[#343233]/70 mt-3">{w.waitersEmpty}</p>
         ) : (
           <ul className="mt-4 divide-y divide-black/[0.06]">
             {waiters.map((row, i) => (
@@ -406,8 +406,8 @@ export default function WaiterReviewsView({
                   </span>
                 </button>
                 <div className="min-w-0 flex-1">
-                  <p className={`font-medium truncate ${row.isActive ? "text-[#343233]" : "text-[#343233]/40"}`}>{row.name}</p>
-                  <p className="text-xs text-[#343233]/50">
+                  <p className={`font-medium truncate ${row.isActive ? "text-[#343233]" : "text-[#343233]/70"}`}>{row.name}</p>
+                  <p className="text-xs text-[#343233]/70">
                     {row.isActive ? w.active : w.inactive}
                   </p>
                 </div>
@@ -512,7 +512,7 @@ export default function WaiterReviewsView({
       <DashboardCard>
         <h2 className="font-semibold text-[#343233]">{w.resultsTitle}</h2>
         {waiters.every((x) => x.count === 0) ? (
-          <p className="text-sm text-[#343233]/60 mt-3">{w.resultsEmpty}</p>
+          <p className="text-sm text-[#343233]/70 mt-3">{w.resultsEmpty}</p>
         ) : (
           <ul className="mt-4 grid sm:grid-cols-2 gap-3">
             {waiters
@@ -525,10 +525,10 @@ export default function WaiterReviewsView({
                     <p className="text-sm flex items-center gap-1 text-[#343233]">
                       <Star size={13} className="fill-amber-400 text-amber-400" aria-hidden />
                       <span className="font-semibold">{x.avg!.toFixed(1)}</span>
-                      <span className="text-[#343233]/50">· {w.reviewsCount(x.count)}</span>
+                      <span className="text-[#343233]/70">· {w.reviewsCount(x.count)}</span>
                     </p>
                     {x.count30 > 0 && (
-                      <p className="text-xs text-[#343233]/50">
+                      <p className="text-xs text-[#343233]/70">
                         {w.last30}: {x.avg30!.toFixed(1)} ({x.count30})
                       </p>
                     )}
@@ -553,9 +553,9 @@ export default function WaiterReviewsView({
                         {r.rating.toFixed(1)}
                       </span>
                       <span className="mx-1.5 text-[#343233]/30">·</span>
-                      <span className="text-xs text-[#343233]/50">{dateFmt.format(new Date(r.createdAt))}</span>
+                      <span className="text-xs text-[#343233]/70">{dateFmt.format(new Date(r.createdAt))}</span>
                     </p>
-                    <p className={`text-sm mt-0.5 break-words ${r.note ? "text-[#343233]/80" : "text-[#343233]/35"}`}>
+                    <p className={`text-sm mt-0.5 break-words ${r.note ? "text-[#343233]/80" : "text-[#343233]/70"}`}>
                       {r.note ?? w.noNote}
                     </p>
                   </div>

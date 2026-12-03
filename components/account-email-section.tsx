@@ -152,7 +152,7 @@ export default function AccountEmailSection({
                   setCurrentPassword("");
                   setError(null);
                 }}
-                className="text-xs text-[#343233]/60 hover:text-red-600"
+                className="text-xs text-[#343233]/70 hover:text-red-600"
               >
                 {t.settingsForm.cancelButton}
               </button>
@@ -183,7 +183,7 @@ export default function AccountEmailSection({
               </button>
               <button
                 onClick={handleCancelPending}
-                className="text-xs text-[#343233]/60 hover:text-red-600"
+                className="text-xs text-[#343233]/70 hover:text-red-600"
               >
                 {t.settingsForm.cancelButton}
               </button>

@@ -64,7 +64,7 @@ export default function BusinessHoursEditor({ hideBuffer = false }: { hideBuffer
   }
 
   if (loading || !days) {
-    return <p className="text-sm text-[#343233]/60">Cargando horario...</p>;
+    return <p className="text-sm text-[#343233]/70">Cargando horario...</p>;
   }
 
   return (
@@ -92,7 +92,7 @@ export default function BusinessHoursEditor({ hideBuffer = false }: { hideBuffer
                     onChange={(e) => updateDay(day.dayOfWeek, { startTime: e.target.value })}
                     className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
                   />
-                  <span className="text-sm text-[#343233]/50">a</span>
+                  <span className="text-sm text-[#343233]/70">a</span>
                   <input
                     type="time"
                     value={day.endTime}
@@ -101,7 +101,7 @@ export default function BusinessHoursEditor({ hideBuffer = false }: { hideBuffer
                   />
                 </div>
               ) : (
-                <span className="text-sm text-[#343233]/50">Cerrado</span>
+                <span className="text-sm text-[#343233]/70">Cerrado</span>
               )}
             </div>
           ))}
@@ -119,7 +119,7 @@ export default function BusinessHoursEditor({ hideBuffer = false }: { hideBuffer
             onChange={(e) => setBufferMinutes(Number(e.target.value))}
             className="w-20 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
           />
-          <span className="text-sm text-[#343233]/60">minutos</span>
+          <span className="text-sm text-[#343233]/70">minutos</span>
         </label>
       )}
 
