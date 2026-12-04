@@ -95,18 +95,18 @@ function ConfirmDialog({ request, onAnswer }: { request: Request; onAnswer: (ok:
   const { t } = useDashboardLang();
   const detailId = useId();
   const button = "min-h-11 px-4 rounded-lg text-sm font-semibold";
-  const lime = `${button} bg-[#E7FF00] text-[#002D09] hover:brightness-105`;
+  const lime = `${button} bg-highlight text-brand hover:brightness-105`;
 
   return (
     <div className="fixed inset-0 z-[80] bg-black/40 flex items-center justify-center px-4">
       <div
         aria-describedby={request.detail ? detailId : undefined}
-        className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto"
+        className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto"
       >
         <DialogA11y role="alertdialog" onClose={() => onAnswer(false)} label={request.title} />
-        <p className="text-base font-bold text-[#002D09] break-words">{request.title}</p>
+        <p className="text-base font-bold text-brand break-words">{request.title}</p>
         {request.detail && (
-          <p id={detailId} className="text-sm text-[#343233]/80 mt-2">
+          <p id={detailId} className="text-sm text-ink/80 mt-2">
             {request.detail}
           </p>
         )}
@@ -117,14 +117,14 @@ function ConfirmDialog({ request, onAnswer }: { request: Request; onAnswer: (ok:
               <button
                 type="button"
                 onClick={() => onAnswer(false)}
-                className={`${button} border border-[#002D09]/20 text-[#002D09] hover:bg-[#F7F8F4]`}
+                className={`${button} border border-brand/20 text-brand hover:bg-surface`}
               >
                 {t.common.cancel}
               </button>
               <button
                 type="button"
                 onClick={() => onAnswer(true)}
-                className={request.danger ? `${button} bg-red-700 text-white hover:bg-red-800` : lime}
+                className={request.danger ? `${button} bg-danger-700 text-white hover:bg-danger-800` : lime}
               >
                 {request.action}
               </button>

@@ -90,7 +90,7 @@ export default function MenuLeadsView({
             type="checkbox"
             checked={enabled}
             onChange={(e) => setEnabled(e.target.checked)}
-            className="w-4 h-4 accent-[#E7FF00]"
+            className="w-4 h-4 accent-highlight"
           />
           <span className="text-sm font-medium">{t.menuLeads.activate}</span>
         </label>
@@ -103,7 +103,7 @@ export default function MenuLeadsView({
                 value={buttonLabel}
                 onChange={(e) => setButtonLabel(e.target.value)}
                 placeholder={t.menuLeads.buttonPlaceholder}
-                className="flex-1 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-1.5 text-sm outline-none"
+                className="flex-1 bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
               />
             </label>
             <label className="flex items-start gap-3 mb-4">
@@ -112,7 +112,7 @@ export default function MenuLeadsView({
                 value={rewardText}
                 onChange={(e) => setRewardText(e.target.value)}
                 placeholder={t.menuLeads.rewardPlaceholder}
-                className="flex-1 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-1.5 text-sm outline-none"
+                className="flex-1 bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
               />
             </label>
             <label className="flex items-center gap-3 mb-4">
@@ -122,9 +122,9 @@ export default function MenuLeadsView({
                 min={1}
                 value={dailyLimit}
                 onChange={(e) => setDailyLimit(Number(e.target.value))}
-                className="w-24 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-1.5 text-sm outline-none"
+                className="w-24 bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
               />
-              <span className="text-xs text-[#343233]/70">{t.menuLeads.dailyLimitHint}</span>
+              <span className="text-xs text-ink/70">{t.menuLeads.dailyLimitHint}</span>
             </label>
           </>
         )}
@@ -133,12 +133,12 @@ export default function MenuLeadsView({
           <button
             onClick={handleSave}
             disabled={saving}
-            className="text-sm font-semibold px-4 h-9 rounded-lg bg-[#E7FF00] text-[#002D09] hover:brightness-105 disabled:opacity-50"
+            className="text-sm font-semibold px-4 h-9 rounded-lg bg-highlight text-brand hover:brightness-105 disabled:opacity-50"
           >
             {saving ? t.menuLeads.saving : t.menuLeads.save}
           </button>
           {saved && (
-            <span className="flex items-center gap-1 text-sm text-green-700">
+            <span className="flex items-center gap-1 text-sm text-success-700">
               <Check size={14} aria-hidden /> {t.menuLeads.saved}
             </span>
           )}
@@ -154,19 +154,19 @@ export default function MenuLeadsView({
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
                 placeholder={t.menuLeads.codePlaceholder}
-                className="flex-1 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none uppercase tracking-wider"
+                className="flex-1 bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none uppercase tracking-wider"
               />
               <button
                 type="submit"
                 disabled={redeeming || !codeInput}
-                className="flex items-center gap-1.5 text-sm font-medium px-4 rounded-lg bg-[#E7FF00] text-[#002D09] hover:brightness-105 disabled:opacity-50"
+                className="flex items-center gap-1.5 text-sm font-medium px-4 rounded-lg bg-highlight text-brand hover:brightness-105 disabled:opacity-50"
               >
                 <Search size={15} aria-hidden />
                 {t.menuLeads.redeem}
               </button>
             </form>
             {redeemMsg && (
-              <p className={`text-sm mt-2 ${redeemMsg.type === "ok" ? "text-green-700" : "text-red-600"}`}>
+              <p className={`text-sm mt-2 ${redeemMsg.type === "ok" ? "text-success-700" : "text-danger-600"}`}>
                 {redeemMsg.text}
               </p>
             )}
@@ -174,22 +174,22 @@ export default function MenuLeadsView({
 
           <DashboardCard>
             <h2 className="text-sm font-semibold mb-3">{t.menuLeads.allCodes(leads.length)}</h2>
-            {leads.length === 0 && <p className="text-sm text-[#343233]/70">{t.menuLeads.noCodesYet}</p>}
-            <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10">
+            {leads.length === 0 && <p className="text-sm text-ink/70">{t.menuLeads.noCodesYet}</p>}
+            <div className="border border-brand/10 rounded-lg overflow-hidden divide-y divide-brand/10">
               {leads.map((l) => (
                 <div key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
                   <div className="flex-1 min-w-[160px]">
                     <p className="text-sm font-medium">{l.name}</p>
-                    <p className="text-xs text-[#343233]/70">
+                    <p className="text-xs text-ink/70">
                       {l.email} · {l.phone}
                     </p>
                   </div>
-                  <span className="text-xs font-mono font-bold tracking-wider bg-[#F7F8F4] px-2 py-1 rounded-lg shrink-0">
+                  <span className="text-xs font-mono font-bold tracking-wider bg-surface px-2 py-1 rounded-lg shrink-0">
                     {l.claimCode}
                   </span>
                   <span
                     className={`text-xs px-2 py-1 rounded-lg font-medium shrink-0 ${
-                      l.redeemedAt ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"
+                      l.redeemedAt ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-700"
                     }`}
                   >
                     {l.redeemedAt ? t.menuLeads.redeemed : t.menuLeads.pending}

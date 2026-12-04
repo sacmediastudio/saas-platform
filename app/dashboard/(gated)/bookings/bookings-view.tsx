@@ -113,9 +113,9 @@ export default function BookingsView({
       <PageHeader title={t.nav.bookings} subtitle={t.bookings.pageSubtitle} />
 
       <DashboardCard>
-      <div className="flex items-center gap-2 bg-[#F7F8F4] rounded-lg px-3 py-2 mb-7">
-        <span className="text-sm text-[#002D09] truncate flex-1">{publicUrl}</span>
-        <button onClick={copyLink} className="text-[#343233]/70 hover:text-[#002D09] shrink-0">
+      <div className="flex items-center gap-2 bg-surface rounded-lg px-3 py-2 mb-7">
+        <span className="text-sm text-brand truncate flex-1">{publicUrl}</span>
+        <button onClick={copyLink} className="text-ink/70 hover:text-brand shrink-0">
           {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
         </button>
         <LinkQrButton url={publicUrl} />
@@ -136,42 +136,42 @@ export default function BookingsView({
         <h2 className="text-xl font-semibold">{t.bookings.servicesTitle}</h2>
         <button
           onClick={() => setServiceModal({ mode: "create" })}
-          className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105"
+          className="flex items-center gap-1.5 text-sm font-medium bg-highlight text-brand px-3.5 h-9 rounded-lg hover:brightness-105"
         >
           <Plus size={16} aria-hidden />
           {t.bookings.addService}
         </button>
       </div>
-      <p className="text-sm text-[#343233]/70 mb-4">{t.bookings.servicesSubtitle}</p>
+      <p className="text-sm text-ink/70 mb-4">{t.bookings.servicesSubtitle}</p>
 
       {services.length === 0 ? (
-        <p className="text-sm text-[#343233]/70 mb-8">Todavía no tienes servicios. Agrega el primero.</p>
+        <p className="text-sm text-ink/70 mb-8">Todavía no tienes servicios. Agrega el primero.</p>
       ) : (
-        <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10 mb-8">
+        <div className="border border-brand/10 rounded-lg overflow-hidden divide-y divide-brand/10 mb-8">
           {services.map((s) => (
             <div key={s.id} className="flex items-center gap-3 px-3.5 py-2.5">
               {s.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={s.imageUrl} alt={s.name} className="w-10 h-10 rounded-lg object-cover shrink-0" />
               ) : (
-                <div className="w-10 h-10 rounded-lg bg-[#F7F8F4] shrink-0" />
+                <div className="w-10 h-10 rounded-lg bg-surface shrink-0" />
               )}
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm">{s.name}</p>
-                <p className="text-xs text-[#343233]/70 mt-0.5">{s.durationMinutes} min</p>
+                <p className="text-xs text-ink/70 mt-0.5">{s.durationMinutes} min</p>
               </div>
               <span className="text-sm font-medium">{formatCurrency(s.price, currency)}</span>
               <button
                 onClick={() => setServiceModal({ mode: "edit", service: s })}
                 aria-label={t.bookings.editService(s.name)}
-                className="text-[#343233]/70 hover:text-[#002D09]"
+                className="text-ink/70 hover:text-brand"
               >
                 <Pencil size={15} aria-hidden />
               </button>
               <button
                 onClick={() => deleteService(s)}
                 aria-label={t.bookings.deleteService(s.name)}
-                className="text-[#343233]/70 hover:text-red-600"
+                className="text-ink/70 hover:text-danger-600"
               >
                 <Trash2 size={15} aria-hidden />
               </button>
@@ -183,7 +183,7 @@ export default function BookingsView({
       {topServices.length > 0 && (
         <div className="mb-8">
           <h2 className="text-sm font-semibold mb-2">{t.bookings.topServices}</h2>
-          <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10">
+          <div className="border border-brand/10 rounded-lg overflow-hidden divide-y divide-brand/10">
             {topServices.map((s) => (
               <div key={s.name} className="flex items-center gap-3 px-4 py-2.5">
                 <span className="text-sm flex-1">{s.name}</span>
@@ -198,7 +198,7 @@ export default function BookingsView({
       <DashboardCard>
       {/* --- Horario de atención --- */}
       <h2 className="text-xl font-semibold mb-1">{t.bookings.hoursTitle}</h2>
-      <p className="text-sm text-[#343233]/70 mb-4">{t.bookings.hoursSubtitle}</p>
+      <p className="text-sm text-ink/70 mb-4">{t.bookings.hoursSubtitle}</p>
       <div className="mb-8">
         <BusinessHoursEditor />
       </div>
@@ -217,13 +217,13 @@ export default function BookingsView({
             setPrefill(null);
             setModal("booking");
           }}
-          className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105"
+          className="flex items-center gap-1.5 text-sm font-medium bg-highlight text-brand px-3.5 h-9 rounded-lg hover:brightness-105"
         >
           <Plus size={16} aria-hidden />
           {t.bookings.newBooking}
         </button>
       </div>
-      <p className="text-sm text-[#343233]/70 mb-4">{t.bookings.agendaSubtitle}</p>
+      <p className="text-sm text-ink/70 mb-4">{t.bookings.agendaSubtitle}</p>
 
       <BookingDayCalendar
         onCreateBooking={openNewBookingAt}
@@ -372,12 +372,12 @@ function ServiceModal({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={form.imageUrl} alt="" className="w-14 h-14 rounded-lg object-cover shrink-0" />
             ) : (
-              <div className="w-14 h-14 rounded-lg bg-[#F7F8F4] flex items-center justify-center shrink-0 text-[#343233]/40">
+              <div className="w-14 h-14 rounded-lg bg-surface flex items-center justify-center shrink-0 text-ink/40">
                 <ImageIcon size={20} aria-hidden />
               </div>
             )}
             <div className="flex flex-col gap-1">
-              <label className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer w-fit">
+              <label className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/15 hover:bg-surface cursor-pointer w-fit">
                 {processingImage ? t.common.uploading : t.common.uploadPhoto}
                 <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
               </label>
@@ -385,7 +385,7 @@ function ServiceModal({
                 <button
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, imageUrl: null }))}
-                  className="text-xs text-[#343233]/70 hover:text-red-600 text-left"
+                  className="text-xs text-ink/70 hover:text-danger-600 text-left"
                 >
                   {t.common.removePhoto}
                 </button>
@@ -456,7 +456,7 @@ function ServiceModal({
           </Field>
         )}
 
-        {error && <p className="text-red-600 text-sm">{error}</p>}
+        {error && <p className="text-danger-600 text-sm">{error}</p>}
 
         <ModalActions
           saving={saving || processingImage}
@@ -614,7 +614,7 @@ function NewBookingModal({
           />
         </Field>
 
-        {error && <p className="text-red-600 text-sm">{error}</p>}
+        {error && <p className="text-danger-600 text-sm">{error}</p>}
 
         <ModalActions saving={saving} onClose={onClose} submitLabel={t.bookingModal.submit} />
       </form>
@@ -688,10 +688,10 @@ function BlockScheduleModal({
   if (done) {
     return (
       <ModalShell title={t.blockModal.blocked} onClose={onClose}>
-        <p className="text-sm text-[#343233]/70 mb-4">{t.blockModal.blockedDesc}</p>
+        <p className="text-sm text-ink/70 mb-4">{t.blockModal.blockedDesc}</p>
         <button
           onClick={onClose}
-          className="w-full py-2 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-medium hover:brightness-105"
+          className="w-full py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105"
         >
           {t.blockModal.done}
         </button>
@@ -759,7 +759,7 @@ function BlockScheduleModal({
           />
         </Field>
 
-        {error && <p className="text-red-600 text-sm">{error}</p>}
+        {error && <p className="text-danger-600 text-sm">{error}</p>}
 
         <ModalActions saving={saving} onClose={onClose} submitLabel={t.blockModal.block} />
       </form>
@@ -768,12 +768,12 @@ function BlockScheduleModal({
 }
 
 const inputClass =
-  "w-full bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#002D09]/40";
+  "w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1 flex-1 min-w-0">
-      <span className="text-xs text-[#343233]/70">{label}</span>
+      <span className="text-xs text-ink/70">{label}</span>
       {children}
     </label>
   );
@@ -794,14 +794,14 @@ function ModalActions({
       <button
         type="button"
         onClick={onClose}
-        className="flex-1 py-2 rounded-lg border border-[#002D09]/15 text-sm hover:bg-[#F7F8F4]"
+        className="flex-1 py-2 rounded-lg border border-brand/15 text-sm hover:bg-surface"
       >
         {t.common.cancel}
       </button>
       <button
         type="submit"
         disabled={saving}
-        className="flex-1 py-2 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-medium hover:brightness-105 disabled:opacity-50"
+        className="flex-1 py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105 disabled:opacity-50"
       >
         {saving ? t.common.saving : submitLabel}
       </button>
@@ -821,11 +821,11 @@ function ModalShell({
   const { t } = useDashboardLang();
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
-      <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto">
         <DialogA11y onClose={onClose} label={title} />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{title}</h2>
-          <button onClick={onClose} aria-label={t.common.close} className="text-[#343233]/70 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.close} className="text-ink/70 hover:text-brand">
             <X size={18} aria-hidden />
           </button>
         </div>

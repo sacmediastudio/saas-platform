@@ -64,15 +64,15 @@ export default function StationsPrintersManager({
     return (
       <DashboardCard>
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#F7F8F4] flex items-center justify-center shrink-0">
-            <Lock size={18} className="text-[#002D09]" aria-hidden />
+          <div className="w-10 h-10 rounded-xl bg-surface flex items-center justify-center shrink-0">
+            <Lock size={18} className="text-brand" aria-hidden />
           </div>
           <div>
             <h2 className="text-lg font-semibold mb-1">{s.moduleLockedTitle}</h2>
-            <p className="text-sm text-[#343233]/70 mb-3">{s.moduleLockedBody}</p>
+            <p className="text-sm text-ink/70 mb-3">{s.moduleLockedBody}</p>
             <a
               href="/dashboard/modules"
-              className="inline-block text-xs font-semibold px-3 h-8 leading-8 rounded-lg bg-[#E7FF00] text-[#002D09] hover:brightness-105"
+              className="inline-block text-xs font-semibold px-3 h-8 leading-8 rounded-lg bg-highlight text-brand hover:brightness-105"
             >
               {s.moduleLockedCta}
             </a>
@@ -223,7 +223,7 @@ export default function StationsPrintersManager({
     <div className="flex flex-col gap-5">
       <DashboardCard>
         <h2 className="text-xl font-semibold mb-1">{s.title}</h2>
-        <p className="text-sm text-[#343233]/70 mb-5">{s.subtitle}</p>
+        <p className="text-sm text-ink/70 mb-5">{s.subtitle}</p>
 
         {/* Estaciones */}
         <div className="flex items-center justify-between gap-2 mb-3">
@@ -233,7 +233,7 @@ export default function StationsPrintersManager({
           {!addingStation && (
             <button
               onClick={() => setAddingStation(true)}
-              className="flex items-center gap-1.5 text-xs font-semibold px-2.5 h-7 rounded-lg bg-[#F7F8F4] hover:bg-[#eee]"
+              className="flex items-center gap-1.5 text-xs font-semibold px-2.5 h-7 rounded-lg bg-surface hover:bg-surface-hover"
             >
               <Plus size={13} aria-hidden /> {s.addStation}
             </button>
@@ -249,24 +249,24 @@ export default function StationsPrintersManager({
                 defaultValue={st.name}
                 onBlur={(e) => renameStation(st.id, e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && renameStation(st.id, (e.target as HTMLInputElement).value)}
-                className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/30 outline-none"
+                className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/30 outline-none"
               />
             ) : (
               <span
                 key={st.id}
-                className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[#F7F8F4]"
+                className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-surface"
               >
                 {st.name}
                 <button onClick={() => setEditingStationId(st.id)} aria-label={s.stationsTitle} className="hover:opacity-70">
                   <Pencil size={11} aria-hidden />
                 </button>
-                <button onClick={() => deleteStation(st)} aria-label="delete" className="text-red-600 hover:opacity-70">
+                <button onClick={() => deleteStation(st)} aria-label="delete" className="text-danger-600 hover:opacity-70">
                   <Trash2 size={11} aria-hidden />
                 </button>
               </span>
             )
           )}
-          {stations.length === 0 && !addingStation && <p className="text-xs text-[#343233]/70">{s.noStations}</p>}
+          {stations.length === 0 && !addingStation && <p className="text-xs text-ink/70">{s.noStations}</p>}
         </div>
 
         {addingStation && (
@@ -277,11 +277,11 @@ export default function StationsPrintersManager({
               onChange={(e) => setStationName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && createStation()}
               placeholder={s.stationNamePlaceholder}
-              className="flex-1 max-w-xs bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-1.5 text-sm outline-none"
+              className="flex-1 max-w-xs bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
             />
             <button
               onClick={createStation}
-              className="text-xs font-semibold px-3 h-8 rounded-lg bg-[#E7FF00] text-[#002D09]"
+              className="text-xs font-semibold px-3 h-8 rounded-lg bg-highlight text-brand"
             >
               {t.common.save}
             </button>
@@ -290,7 +290,7 @@ export default function StationsPrintersManager({
                 setAddingStation(false);
                 setStationName("");
               }}
-              className="text-xs font-medium px-3 h-8 rounded-lg border border-[#002D09]/15"
+              className="text-xs font-medium px-3 h-8 rounded-lg border border-brand/15"
             >
               {t.common.cancel}
             </button>
@@ -306,27 +306,27 @@ export default function StationsPrintersManager({
           {!addingPrinter && (
             <button
               onClick={() => setAddingPrinter(true)}
-              className="flex items-center gap-1.5 text-xs font-semibold px-2.5 h-7 rounded-lg bg-[#F7F8F4] hover:bg-[#eee]"
+              className="flex items-center gap-1.5 text-xs font-semibold px-2.5 h-7 rounded-lg bg-surface hover:bg-surface-hover"
             >
               <Plus size={13} aria-hidden /> {s.addPrinter}
             </button>
           )}
         </div>
 
-        {printers.length === 0 && !addingPrinter && <p className="text-xs text-[#343233]/70 mb-2">{s.noPrinters}</p>}
+        {printers.length === 0 && !addingPrinter && <p className="text-xs text-ink/70 mb-2">{s.noPrinters}</p>}
 
         {printers.length > 0 && (
           <div className="flex flex-col gap-2 mb-3">
             {printers.map((p) => (
-              <div key={p.id} className="border border-[#002D09]/10 rounded-lg p-3 flex items-center justify-between gap-3">
+              <div key={p.id} className="border border-brand/10 rounded-lg p-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">{p.name}</p>
-                  <p className="text-xs text-[#343233]/70">
+                  <p className="text-xs text-ink/70">
                     {p.ipAddress}:{p.port}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <label className="flex items-center gap-1.5 text-xs text-[#343233]/80 cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-xs text-ink/80 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={p.printsReceipts}
@@ -337,7 +337,7 @@ export default function StationsPrintersManager({
                   <select
                     value={p.stationId ?? ""}
                     onChange={(e) => updatePrinterStation(p.id, e.target.value)}
-                    className="text-xs bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2 py-1.5 outline-none"
+                    className="text-xs bg-surface border border-brand/15 rounded-lg px-2 py-1.5 outline-none"
                   >
                     <option value="">{s.noStation}</option>
                     {stations.map((st) => (
@@ -346,7 +346,7 @@ export default function StationsPrintersManager({
                       </option>
                     ))}
                   </select>
-                  <button onClick={() => deletePrinter(p)} aria-label="delete" className="p-1.5 rounded-lg hover:bg-[#F7F8F4] text-red-600">
+                  <button onClick={() => deletePrinter(p)} aria-label="delete" className="p-1.5 rounded-lg hover:bg-surface text-danger-600">
                     <Trash2 size={14} aria-hidden />
                   </button>
                 </div>
@@ -356,32 +356,32 @@ export default function StationsPrintersManager({
         )}
 
         {addingPrinter && (
-          <div className="border border-[#002D09]/10 rounded-lg p-3 flex flex-col gap-2">
+          <div className="border border-brand/10 rounded-lg p-3 flex flex-col gap-2">
             <input
               autoFocus
               value={printerForm.name}
               onChange={(e) => setPrinterForm({ ...printerForm, name: e.target.value })}
               placeholder={s.printerNamePlaceholder}
-              className="w-full bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-1.5 text-sm outline-none"
+              className="w-full bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
             />
             <div className="flex gap-2">
               <input
                 value={printerForm.ipAddress}
                 onChange={(e) => setPrinterForm({ ...printerForm, ipAddress: e.target.value })}
                 placeholder={s.printerIpPlaceholder}
-                className="flex-1 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-1.5 text-sm outline-none"
+                className="flex-1 bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
               />
               <input
                 value={printerForm.port}
                 onChange={(e) => setPrinterForm({ ...printerForm, port: e.target.value })}
                 placeholder={s.printerPortPlaceholder}
-                className="w-24 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-1.5 text-sm outline-none"
+                className="w-24 bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
               />
             </div>
             <select
               value={printerForm.stationId}
               onChange={(e) => setPrinterForm({ ...printerForm, stationId: e.target.value })}
-              className="w-full bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-1.5 text-sm outline-none"
+              className="w-full bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
             >
               <option value="">{s.noStation}</option>
               {stations.map((st) => (
@@ -391,7 +391,7 @@ export default function StationsPrintersManager({
               ))}
             </select>
             <div className="flex gap-2 mt-1">
-              <button onClick={createPrinter} className="text-xs font-semibold px-3 h-8 rounded-lg bg-[#E7FF00] text-[#002D09]">
+              <button onClick={createPrinter} className="text-xs font-semibold px-3 h-8 rounded-lg bg-highlight text-brand">
                 {t.common.save}
               </button>
               <button
@@ -399,7 +399,7 @@ export default function StationsPrintersManager({
                   setAddingPrinter(false);
                   setPrinterForm({ name: "", ipAddress: "", port: "9100", stationId: "" });
                 }}
-                className="text-xs font-medium px-3 h-8 rounded-lg border border-[#002D09]/15"
+                className="text-xs font-medium px-3 h-8 rounded-lg border border-brand/15"
               >
                 {t.common.cancel}
               </button>
@@ -410,10 +410,10 @@ export default function StationsPrintersManager({
 
       <DashboardCard>
         <h3 className="text-sm font-semibold mb-1">{s.routingTitle}</h3>
-        <p className="text-xs text-[#343233]/70 mb-4">{s.routingSubtitle}</p>
+        <p className="text-xs text-ink/70 mb-4">{s.routingSubtitle}</p>
 
         {categories.length === 0 ? (
-          <p className="text-xs text-[#343233]/70">{s.noCategories}</p>
+          <p className="text-xs text-ink/70">{s.noCategories}</p>
         ) : (
           <div className="flex flex-col gap-2">
             {categories.map((c) => (
@@ -423,7 +423,7 @@ export default function StationsPrintersManager({
                   value={c.stationId ?? ""}
                   onChange={(e) => updateCategoryStation(c.id, e.target.value)}
                   disabled={savingRouting === c.id}
-                  className="text-xs bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2 py-1.5 outline-none disabled:opacity-50"
+                  className="text-xs bg-surface border border-brand/15 rounded-lg px-2 py-1.5 outline-none disabled:opacity-50"
                 >
                   <option value="">{s.noStation}</option>
                   {stations.map((st) => (
@@ -442,18 +442,18 @@ export default function StationsPrintersManager({
         <h3 className="text-sm font-semibold mb-1 flex items-center gap-2">
           <KeyRound size={16} aria-hidden /> {s.bridgeTitle}
         </h3>
-        <p className="text-xs text-[#343233]/70 mb-4">{s.bridgeSubtitle}</p>
+        <p className="text-xs text-ink/70 mb-4">{s.bridgeSubtitle}</p>
 
         {newApiKey ? (
-          <div className="border border-amber-300 bg-amber-50 rounded-lg p-3 mb-3">
-            <p className="text-xs font-semibold text-amber-800 mb-2">{s.bridgeKeyShownOnce}</p>
+          <div className="border border-warning-300 bg-warning-50 rounded-lg p-3 mb-3">
+            <p className="text-xs font-semibold text-warning-800 mb-2">{s.bridgeKeyShownOnce}</p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 text-xs bg-white border border-amber-200 rounded-lg px-2 py-1.5 overflow-x-auto whitespace-nowrap">
+              <code className="flex-1 text-xs bg-white border border-warning-200 rounded-lg px-2 py-1.5 overflow-x-auto whitespace-nowrap">
                 {newApiKey}
               </code>
               <button
                 onClick={copyBridgeKey}
-                className="shrink-0 flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-amber-200 hover:bg-amber-100"
+                className="shrink-0 flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-warning-200 hover:bg-warning-100"
               >
                 {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
                 {copied ? s.copied : s.copy}
@@ -461,7 +461,7 @@ export default function StationsPrintersManager({
             </div>
           </div>
         ) : (
-          <p className="text-xs text-[#343233]/70 mb-3">
+          <p className="text-xs text-ink/70 mb-3">
             {bridgeConfigured ? s.bridgeConfigured : s.bridgeNotConfigured}
           </p>
         )}
@@ -470,7 +470,7 @@ export default function StationsPrintersManager({
           <button
             onClick={generateBridgeKey}
             disabled={bridgeBusy}
-            className="text-xs font-semibold px-3 h-8 rounded-lg bg-[#E7FF00] text-[#002D09] disabled:opacity-50"
+            className="text-xs font-semibold px-3 h-8 rounded-lg bg-highlight text-brand disabled:opacity-50"
           >
             {bridgeConfigured ? s.regenerateBridgeKey : s.generateBridgeKey}
           </button>
@@ -478,7 +478,7 @@ export default function StationsPrintersManager({
             <button
               onClick={revokeBridgeKey}
               disabled={bridgeBusy}
-              className="text-xs font-semibold px-3 h-8 rounded-lg border border-red-500/30 text-red-600 hover:bg-red-50 disabled:opacity-50"
+              className="text-xs font-semibold px-3 h-8 rounded-lg border border-danger-500/30 text-danger-600 hover:bg-danger-50 disabled:opacity-50"
             >
               {s.revokeBridgeKey}
             </button>

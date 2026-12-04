@@ -153,13 +153,13 @@ export default function DashboardShell({
       // eslint-disable-next-line @next/next/no-img-element
       <img src={tenant.logoUrl} alt="" className={`${size} rounded-lg object-cover shrink-0`} />
     ) : (
-      <div className={`${size} rounded-lg bg-[#F7F8F4] flex items-center justify-center shrink-0 text-xs font-bold`}>
+      <div className={`${size} rounded-lg bg-surface flex items-center justify-center shrink-0 text-xs font-bold`}>
         {tenant.name.charAt(0).toUpperCase()}
       </div>
     );
 
   const LangSwitch = () => (
-    <div className="flex items-center rounded-full border border-[#002D09]/15 p-0.5 text-xs font-bold shrink-0">
+    <div className="flex items-center rounded-full border border-brand/15 p-0.5 text-xs font-bold shrink-0">
       {(["ES", "EN"] as const).map((l) => {
         const value = l.toLowerCase() as DashLang;
         const active = lang === value;
@@ -168,7 +168,7 @@ export default function DashboardShell({
             key={l}
             type="button"
             onClick={() => setLang(value)}
-            className={`px-2 py-1 rounded-full transition-colors ${active ? "bg-[#002D09] text-white" : "text-[#343233]/70"}`}
+            className={`px-2 py-1 rounded-full transition-colors ${active ? "bg-brand text-white" : "text-ink/70"}`}
           >
             {l}
           </button>
@@ -200,7 +200,7 @@ export default function DashboardShell({
         <span
           aria-disabled="true"
           title={t.nav.disabledHint}
-          className={`flex items-center gap-2.5 ${padding} rounded-xl text-sm font-medium text-[#343233]/50 cursor-not-allowed select-none`}
+          className={`flex items-center gap-2.5 ${padding} rounded-xl text-sm font-medium text-ink/50 cursor-not-allowed select-none`}
         >
           <Icon size={16} aria-hidden />
           {label}
@@ -213,7 +213,7 @@ export default function DashboardShell({
         href={href}
         onClick={onNavigate}
         className={`flex items-center gap-2.5 ${padding} rounded-xl text-sm font-medium transition-colors ${
-          active ? "bg-[#002D09] text-white" : "text-[#343233] hover:bg-[#F7F8F4] hover:text-[#002D09]"
+          active ? "bg-brand text-white" : "text-ink hover:bg-surface hover:text-brand"
         }`}
       >
         <Icon size={16} aria-hidden />
@@ -233,7 +233,7 @@ export default function DashboardShell({
           onClick={() => setLoyaltyOpen((v) => !v)}
           aria-expanded={loyaltyOpen}
           className={`flex w-full items-center gap-2.5 px-3 py-3 md:py-2 rounded-xl text-sm font-medium transition-colors ${
-            groupActive ? "text-[#002D09]" : "text-[#343233] hover:bg-[#F7F8F4] hover:text-[#002D09]"
+            groupActive ? "text-brand" : "text-ink hover:bg-surface hover:text-brand"
           }`}
         >
           <item.icon size={16} aria-hidden />
@@ -263,7 +263,7 @@ export default function DashboardShell({
             className="flex flex-col gap-0.5"
           >
             {section.label && (
-              <p aria-hidden className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#343233]/70">
+              <p aria-hidden className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-ink/70">
                 {section.label}
               </p>
             )}
@@ -276,7 +276,7 @@ export default function DashboardShell({
   const LogoutButton = () => (
     <button
       onClick={handleLogout}
-      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-[#343233]/70 hover:bg-[#F7F8F4] hover:text-red-600"
+      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-ink/70 hover:bg-surface hover:text-danger-600"
     >
       <LogOut size={16} aria-hidden />
       {t.nav.logout}
@@ -286,9 +286,9 @@ export default function DashboardShell({
   return (
     <DashboardLangContext.Provider value={{ lang, setLang, t }}>
       <ConfirmProvider>
-      <div className="min-h-screen bg-[#F5F5F5] text-[#002D09] flex flex-col">
+      <div className="min-h-screen bg-canvas text-brand flex flex-col">
         {/* Top bar solo en mobile */}
-        <div className="md:hidden flex items-center justify-between border-b border-[#002D09]/[0.08] px-4 h-16 sticky top-0 bg-white z-40">
+        <div className="md:hidden flex items-center justify-between border-b border-brand/[0.08] px-4 h-16 sticky top-0 bg-white z-40">
           <div className="flex items-center gap-2.5 min-w-0">
             <TenantBadge size="w-7 h-7" />
             <span className="text-sm font-semibold truncate">{tenant.name}</span>
@@ -307,9 +307,9 @@ export default function DashboardShell({
 
         {/* Menú desplegable en mobile */}
         {mobileOpen && (
-          <div className="md:hidden border-b border-[#002D09]/[0.08] px-4 py-3 sticky top-16 bg-white z-30 max-h-[calc(100dvh-4rem)] overflow-y-auto">
+          <div className="md:hidden border-b border-brand/[0.08] px-4 py-3 sticky top-16 bg-white z-30 max-h-[calc(100dvh-4rem)] overflow-y-auto">
             <NavLinks onNavigate={() => setMobileOpen(false)} />
-            <div className="mt-2 pt-2 border-t border-[#002D09]/[0.08]">
+            <div className="mt-2 pt-2 border-t border-brand/[0.08]">
               <LogoutButton />
             </div>
           </div>
@@ -334,7 +334,7 @@ export default function DashboardShell({
               <NavLinks />
             </div>
 
-            <div className="pt-3 border-t border-[#002D09]/[0.08]">
+            <div className="pt-3 border-t border-brand/[0.08]">
               <LogoutButton />
             </div>
           </aside>
@@ -344,7 +344,7 @@ export default function DashboardShell({
               {(billingStatus === "trial_expired" || billingStatus === "past_due") && (
                 <a
                   href="/dashboard/billing"
-                  className="block rounded-xl px-4 py-3 text-sm font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100"
+                  className="block rounded-xl px-4 py-3 text-sm font-medium bg-warning-50 text-warning-800 border border-warning-200 hover:bg-warning-100"
                 >
                   {billingStatus === "trial_expired" ? t.billingBanner.trialExpired : t.billingBanner.pastDue}{" "}
                   <span className="underline">{t.billingBanner.goToBilling}</span>
@@ -358,7 +358,7 @@ export default function DashboardShell({
         <footer className="bg-white border-t border-black/[0.06] px-5 md:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={LOGO} alt="Zertoo" className="h-5 w-auto opacity-70" />
-          <p className="text-xs text-[#343233]/70">
+          <p className="text-xs text-ink/70">
             © {new Date().getFullYear()} Zertoo. {t.footer.rights}
           </p>
         </footer>

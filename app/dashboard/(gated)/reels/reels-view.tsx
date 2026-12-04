@@ -208,7 +208,7 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
           <button
             onClick={() => setOpen(true)}
             disabled={full}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-[#E7FF00] text-[#002D09] disabled:opacity-40"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-highlight text-brand disabled:opacity-40"
           >
             <Plus size={16} aria-hidden />
             {t.reels.add}
@@ -217,14 +217,14 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
       />
 
       <DashboardCard>
-        <p className="text-xs font-semibold text-[#343233]/70">
+        <p className="text-xs font-semibold text-ink/70">
           {t.reels.slotsUsed(reels.length, REEL_MAX_PER_TENANT)}
           {full && <span className="font-normal"> — {t.reels.limitReached}</span>}
         </p>
 
-        <div className="mt-4 rounded-xl bg-[#F7F8F4] p-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-[#343233]/70 mb-2">{t.reels.specsTitle}</p>
-          <ul className="list-disc pl-5 text-sm text-[#343233]/80 space-y-1">
+        <div className="mt-4 rounded-xl bg-surface p-4">
+          <p className="text-xs font-bold uppercase tracking-wide text-ink/70 mb-2">{t.reels.specsTitle}</p>
+          <ul className="list-disc pl-5 text-sm text-ink/80 space-y-1">
             {t.reels.specs.map((line) => (
               <li key={line}>{line}</li>
             ))}
@@ -233,7 +233,7 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
       </DashboardCard>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {reels.length === 0 && <p className="text-sm text-[#343233]/70 sm:col-span-3">{t.reels.empty}</p>}
+        {reels.length === 0 && <p className="text-sm text-ink/70 sm:col-span-3">{t.reels.empty}</p>}
         {reels.map((reel) => (
           <DashboardCard key={reel.id}>
             <div className="relative aspect-[9/16] w-full overflow-hidden rounded-xl bg-black">
@@ -249,7 +249,7 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
             <div className="mt-3 flex items-start justify-between gap-2">
               <div className="min-w-0">
                 {reel.caption && <p className="text-sm font-medium truncate">{reel.caption}</p>}
-                <p className="text-xs text-[#343233]/70 flex items-center gap-2 mt-0.5">
+                <p className="text-xs text-ink/70 flex items-center gap-2 mt-0.5">
                   <span>{t.reels.seconds(reel.durationSec)}</span>
                   <span className="flex items-center gap-1">
                     <Heart size={12} aria-hidden /> {t.reels.likes(reel.likesCount)}
@@ -260,7 +260,7 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
                 onClick={() => remove(reel)}
                 disabled={busyId === reel.id}
                 aria-label={t.reels.deleteLabel}
-                className="shrink-0 p-2 rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-40"
+                className="shrink-0 p-2 rounded-lg text-danger-600 hover:bg-danger-50 disabled:opacity-40"
               >
                 <Trash2 size={16} aria-hidden />
               </button>
@@ -286,17 +286,17 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
               accept="video/mp4,video/quicktime,.mp4,.mov"
               onChange={onPick}
               disabled={phase !== "idle"}
-              className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#E7FF00] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#002D09]"
+              className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-highlight file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand"
             />
-            {phase === "checking" && <p className="mt-3 text-sm text-[#343233]/70">{t.reels.processing}</p>}
+            {phase === "checking" && <p className="mt-3 text-sm text-ink/70">{t.reels.processing}</p>}
 
             {info && file && (
               <div className="mt-4 flex gap-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={posterPreview ?? ""} alt="" className="w-24 aspect-[9/16] rounded-lg object-cover bg-black" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-[#343233]/70 truncate">{file.name}</p>
-                  <p className="text-xs text-[#343233]/70 mt-1">
+                  <p className="text-xs text-ink/70 truncate">{file.name}</p>
+                  <p className="text-xs text-ink/70 mt-1">
                     {t.reels.seconds(info.duration)} · {info.width}×{info.height} · {(file.size / 1024 / 1024).toFixed(1)} MB
                   </p>
                   <label className="block text-xs font-semibold mt-3 mb-1">{t.reels.captionLabel}</label>
@@ -304,7 +304,7 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
                     value={caption}
                     onChange={(e) => setCaption(e.target.value.slice(0, REEL_CAPTION_MAX))}
                     placeholder={t.reels.captionPlaceholder}
-                    className="w-full px-3 py-2 rounded-lg border border-[#343233]/15 text-base"
+                    className="w-full px-3 py-2 rounded-lg border border-ink/15 text-base"
                   />
                 </div>
               </div>
@@ -312,29 +312,29 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
 
             {phase === "uploading" && (
               <div className="mt-4">
-                <div className="h-2 rounded-full bg-[#F7F8F4] overflow-hidden">
-                  <div className="h-2 bg-[#E7FF00]" style={{ width: `${progress}%` }} />
+                <div className="h-2 rounded-full bg-surface overflow-hidden">
+                  <div className="h-2 bg-highlight" style={{ width: `${progress}%` }} />
                 </div>
-                <p className="mt-1 text-xs text-[#343233]/70">
+                <p className="mt-1 text-xs text-ink/70">
                   {t.reels.uploading} {progress}%
                 </p>
               </div>
             )}
 
-            {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+            {error && <p className="mt-3 text-sm text-danger-600">{error}</p>}
 
             <div className="mt-5 flex gap-2">
               <button
                 onClick={reset}
                 disabled={phase === "uploading"}
-                className="flex-1 py-2.5 rounded-lg border border-[#343233]/15 text-sm disabled:opacity-40"
+                className="flex-1 py-2.5 rounded-lg border border-ink/15 text-sm disabled:opacity-40"
               >
                 {t.reels.cancel}
               </button>
               <button
                 onClick={submit}
                 disabled={!info || phase !== "idle"}
-                className="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-[#E7FF00] text-[#002D09] disabled:opacity-40"
+                className="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-highlight text-brand disabled:opacity-40"
               >
                 {t.reels.upload}
               </button>

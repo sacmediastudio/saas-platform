@@ -13,7 +13,7 @@ export default function PageHeader({
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex-1 min-w-[240px]">
         <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        {subtitle && <p className="text-sm text-[#343233]/70 mt-1">{subtitle}</p>}
+        {subtitle && <p className="text-sm text-ink/70 mt-1">{subtitle}</p>}
       </div>
       {actions}
     </header>

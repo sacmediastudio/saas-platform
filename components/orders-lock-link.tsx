@@ -13,7 +13,7 @@ export default function OrdersLockLink({ lock, className = "" }: { lock: OrdersL
   return (
     <Link
       href={lock === "needsEats" ? "/dashboard/settings#zertoo-eats" : "/dashboard/modules"}
-      className={`inline-flex items-center justify-center min-h-11 px-4 rounded-lg bg-white border border-[#002D09]/20 text-sm font-semibold text-center text-[#002D09] hover:bg-[#F7F8F4] ${className}`}
+      className={`inline-flex items-center justify-center min-h-11 px-4 rounded-lg bg-white border border-brand/20 text-sm font-semibold text-center text-brand hover:bg-surface ${className}`}
     >
       {lock === "needsEats" ? t.ordersLock.eatsCta : t.ordersLock.modulesCta}
     </Link>

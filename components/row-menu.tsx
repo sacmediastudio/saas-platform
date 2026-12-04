@@ -44,12 +44,12 @@ export default function RowMenu({ label, actions }: { label: string; actions: Ro
         aria-label={label}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="w-11 h-11 flex items-center justify-center rounded-lg text-[#002D09] hover:bg-[#F7F8F4]"
+        className="w-11 h-11 flex items-center justify-center rounded-lg text-brand hover:bg-surface"
       >
         <MoreHorizontal size={19} aria-hidden />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-20 mt-1 w-48 rounded-xl border border-[#002D09]/10 bg-white py-1 shadow-lg">
+        <div className="absolute right-0 top-full z-20 mt-1 w-48 rounded-xl border border-brand/10 bg-white py-1 shadow-lg">
           {actions.map(({ label: text, icon: Icon, onClick, disabled, danger }) => (
             <button
               key={text}
@@ -62,8 +62,8 @@ export default function RowMenu({ label, actions }: { label: string; actions: Ro
                 buttonRef.current?.focus();
                 onClick();
               }}
-              className={`flex w-full items-center gap-2.5 px-3.5 min-h-11 text-left text-sm font-medium hover:bg-[#F7F8F4] disabled:opacity-40 disabled:hover:bg-transparent ${
-                danger ? "text-red-700" : "text-[#002D09]"
+              className={`flex w-full items-center gap-2.5 px-3.5 min-h-11 text-left text-sm font-medium hover:bg-surface disabled:opacity-40 disabled:hover:bg-transparent ${
+                danger ? "text-danger-700" : "text-brand"
               }`}
             >
               <Icon size={16} aria-hidden />

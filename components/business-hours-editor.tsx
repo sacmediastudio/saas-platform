@@ -77,7 +77,7 @@ export default function BusinessHoursEditor({
   }
 
   if (loading || !days) {
-    return <p className="text-sm text-[#343233]/70">Cargando horario...</p>;
+    return <p className="text-sm text-ink/70">Cargando horario...</p>;
   }
 
   return (
@@ -87,13 +87,13 @@ export default function BusinessHoursEditor({
           .slice()
           .sort((a, b) => (a.dayOfWeek === 0 ? 7 : a.dayOfWeek) - (b.dayOfWeek === 0 ? 7 : b.dayOfWeek))
           .map((day) => (
-            <div key={day.dayOfWeek} className="flex flex-wrap items-center gap-3 border border-[#002D09]/10 rounded-lg px-3.5 py-2.5">
+            <div key={day.dayOfWeek} className="flex flex-wrap items-center gap-3 border border-brand/10 rounded-lg px-3.5 py-2.5">
               <label className="flex items-center gap-2 w-28 shrink-0">
                 <input
                   type="checkbox"
                   checked={day.isOpen}
                   onChange={(e) => updateDay(day.dayOfWeek, { isOpen: e.target.checked })}
-                  className="w-4 h-4 accent-[#E7FF00]"
+                  className="w-4 h-4 accent-highlight"
                 />
                 <span className="text-sm font-medium">{DAY_LABELS[day.dayOfWeek]}</span>
               </label>
@@ -103,18 +103,18 @@ export default function BusinessHoursEditor({
                     type="time"
                     value={day.startTime}
                     onChange={(e) => updateDay(day.dayOfWeek, { startTime: e.target.value })}
-                    className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
+                    className="bg-surface border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
                   />
-                  <span className="text-sm text-[#343233]/70">a</span>
+                  <span className="text-sm text-ink/70">a</span>
                   <input
                     type="time"
                     value={day.endTime}
                     onChange={(e) => updateDay(day.dayOfWeek, { endTime: e.target.value })}
-                    className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
+                    className="bg-surface border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
                   />
                 </div>
               ) : (
-                <span className="text-sm text-[#343233]/70">Cerrado</span>
+                <span className="text-sm text-ink/70">Cerrado</span>
               )}
             </div>
           ))}
@@ -130,9 +130,9 @@ export default function BusinessHoursEditor({
             step="5"
             value={bufferMinutes}
             onChange={(e) => setBufferMinutes(Number(e.target.value))}
-            className="w-20 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
+            className="w-20 bg-surface border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
           />
-          <span className="text-sm text-[#343233]/70">minutos</span>
+          <span className="text-sm text-ink/70">minutos</span>
         </label>
       )}
 
@@ -140,16 +140,16 @@ export default function BusinessHoursEditor({
         <button
           onClick={handleSave}
           disabled={saving}
-          className="text-sm font-semibold px-4 h-9 rounded-lg bg-[#E7FF00] text-[#002D09] hover:brightness-105 disabled:opacity-50"
+          className="text-sm font-semibold px-4 h-9 rounded-lg bg-highlight text-brand hover:brightness-105 disabled:opacity-50"
         >
           {saving ? "Guardando..." : "Guardar horario"}
         </button>
         {saved && (
-          <span className="flex items-center gap-1 text-sm text-green-700">
+          <span className="flex items-center gap-1 text-sm text-success-700">
             <Check size={14} aria-hidden /> Guardado
           </span>
         )}
-        {error && <span className="text-sm text-red-600">{error}</span>}
+        {error && <span className="text-sm text-danger-600">{error}</span>}
       </div>
     </div>
   );

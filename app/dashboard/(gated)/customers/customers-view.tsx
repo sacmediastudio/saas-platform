@@ -63,7 +63,7 @@ export default function CustomersView({ customers }: { customers: Customer[] }) 
           <button
             onClick={() => exportCsv(customers, t, lang)}
             disabled={customers.length === 0}
-            className="flex items-center gap-1.5 text-sm font-medium border border-[#002D09]/15 px-3 h-9 rounded-lg hover:bg-[#F7F8F4] disabled:opacity-40"
+            className="flex items-center gap-1.5 text-sm font-medium border border-brand/15 px-3 h-9 rounded-lg hover:bg-surface disabled:opacity-40"
           >
             <Download size={15} aria-hidden />
             {t.customers.exportCsv}
@@ -72,25 +72,25 @@ export default function CustomersView({ customers }: { customers: Customer[] }) 
       />
 
       <DashboardCard>
-        {customers.length === 0 && <p className="text-sm text-[#343233]/70">{t.customers.empty}</p>}
+        {customers.length === 0 && <p className="text-sm text-ink/70">{t.customers.empty}</p>}
 
-        <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10">
+        <div className="border border-brand/10 rounded-lg overflow-hidden divide-y divide-brand/10">
           {customers.map((c) => (
             <div key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
               <div className="flex-1 min-w-[160px]">
                 <p className="text-sm font-medium">{c.name ?? c.email}</p>
-                <p className="text-xs text-[#343233]/70">
+                <p className="text-xs text-ink/70">
                   {c.email}
                   {c.phone ? ` · ${c.phone}` : ""}
                 </p>
               </div>
-              <span className="text-xs px-2 py-1 rounded-lg bg-[#F7F8F4] shrink-0">{sourceLabel(c, t)}</span>
+              <span className="text-xs px-2 py-1 rounded-lg bg-surface shrink-0">{sourceLabel(c, t)}</span>
               {c.loyaltyStamps !== null && (
-                <span className="text-xs px-2 py-1 rounded-lg bg-amber-50 text-amber-700 shrink-0">
+                <span className="text-xs px-2 py-1 rounded-lg bg-warning-50 text-warning-700 shrink-0">
                   ★ {t.customers.loyaltyStamps(c.loyaltyStamps)}
                 </span>
               )}
-              <span className="text-xs text-[#343233]/70 shrink-0">
+              <span className="text-xs text-ink/70 shrink-0">
                 {hydrated && new Date(c.lastSeenAt).toLocaleDateString(lang, { day: "numeric", month: "short" })}
               </span>
             </div>

@@ -184,11 +184,11 @@ export default function ImageCropper({
         <DialogA11y onClose={busy ? () => {} : onCancel} label={labels.title} />
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-semibold">{labels.title}</h2>
-          <button onClick={onCancel} disabled={busy} aria-label={labels.cancel} className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-40">
+          <button onClick={onCancel} disabled={busy} aria-label={labels.cancel} className="text-ink/70 hover:text-brand disabled:opacity-40">
             <X size={18} aria-hidden />
           </button>
         </div>
-        <p className="mb-3 text-xs text-[#343233]/70">{labels.hint}</p>
+        <p className="mb-3 text-xs text-ink/70">{labels.hint}</p>
 
         <div
           ref={frameRef}
@@ -225,7 +225,7 @@ export default function ImageCropper({
           </div>
         </div>
 
-        <label className="mt-4 flex items-center gap-3 text-xs font-medium text-[#343233]/70">
+        <label className="mt-4 flex items-center gap-3 text-xs font-medium text-ink/70">
           {labels.zoom}
           <input
             type="range"
@@ -234,18 +234,18 @@ export default function ImageCropper({
             step={0.01}
             value={zoom}
             onChange={(e) => applyZoom(Number(e.target.value))}
-            className="flex-1 accent-[#002D09]"
+            className="flex-1 accent-brand"
           />
         </label>
 
-        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+        {error && <p className="mt-3 text-sm text-danger-600">{error}</p>}
 
         <div className="mt-5 flex gap-2">
           <button
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="flex-1 rounded-lg border border-[#343233]/15 py-2.5 text-sm disabled:opacity-40"
+            className="flex-1 rounded-lg border border-ink/15 py-2.5 text-sm disabled:opacity-40"
           >
             {labels.cancel}
           </button>
@@ -253,7 +253,7 @@ export default function ImageCropper({
             type="button"
             onClick={apply}
             disabled={busy || !natural}
-            className="flex-1 rounded-lg bg-[#E7FF00] py-2.5 text-sm font-semibold text-[#002D09] disabled:opacity-40"
+            className="flex-1 rounded-lg bg-highlight py-2.5 text-sm font-semibold text-brand disabled:opacity-40"
           >
             {busy ? labels.applying : labels.apply}
           </button>

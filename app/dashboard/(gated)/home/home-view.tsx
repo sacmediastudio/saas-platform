@@ -33,8 +33,8 @@ interface MenuStats {
 
 const button =
   "inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-lg text-sm font-semibold text-center";
-const limeButton = `${button} bg-[#E7FF00] text-[#002D09] hover:brightness-105`;
-const lineButton = `${button} bg-white border border-[#002D09]/20 text-[#002D09] hover:bg-[#F7F8F4]`;
+const limeButton = `${button} bg-highlight text-brand hover:brightness-105`;
+const lineButton = `${button} bg-white border border-brand/20 text-brand hover:bg-surface`;
 
 export default function HomeView({
   slug,
@@ -161,7 +161,7 @@ export default function HomeView({
     router.refresh();
   }
 
-  const textButton = "min-h-11 px-3 text-sm font-semibold text-[#343233]/70 underline underline-offset-4 hover:text-[#002D09]";
+  const textButton = "min-h-11 px-3 text-sm font-semibold text-ink/70 underline underline-offset-4 hover:text-brand";
 
   // El QR se anota al cerrarlo: si se anotara al abrir, este paso podría
   // completarse y desaparecer la lista con el QR todavía en pantalla.
@@ -185,9 +185,9 @@ export default function HomeView({
             <div
               role="img"
               aria-label={t.home.progressLabel(doneCount, steps.length)}
-              className="h-1.5 rounded-full bg-[#002D09]/10 mt-3 mb-2.5"
+              className="h-1.5 rounded-full bg-brand/10 mt-3 mb-2.5"
             >
-              <div className="h-1.5 rounded-full bg-[#002D09]" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+              <div className="h-1.5 rounded-full bg-brand" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
             </div>
 
             <ol className="flex flex-col">
@@ -197,23 +197,23 @@ export default function HomeView({
                   <li
                     key={step.title}
                     className={`flex flex-wrap items-center gap-x-3.5 gap-y-2.5 p-3.5 ${
-                      next ? "bg-[#F7F8F4] rounded-xl" : "border-b border-[#002D09]/[0.08] last:border-b-0"
+                      next ? "bg-surface rounded-xl" : "border-b border-brand/[0.08] last:border-b-0"
                     }`}
                   >
                     <span
                       aria-hidden
                       className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-[13px] font-bold ${
-                        step.done ? "bg-[#002D09] text-white" : next ? "bg-[#E7FF00]" : "border-[1.5px] border-[#002D09]/25"
+                        step.done ? "bg-brand text-white" : next ? "bg-highlight" : "border-[1.5px] border-brand/25"
                       }`}
                     >
                       {step.done ? <Check size={15} /> : i + 1}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className={`text-[15px] font-bold ${step.done ? "line-through text-[#343233]/70" : ""}`}>
+                      <p className={`text-[15px] font-bold ${step.done ? "line-through text-ink/70" : ""}`}>
                         {step.title}
                         {step.done && <span className="sr-only"> ({t.home.done})</span>}
                       </p>
-                      {!step.done && <p className="text-[13px] leading-normal text-[#343233]/70 mt-1">{step.text}</p>}
+                      {!step.done && <p className="text-[13px] leading-normal text-ink/70 mt-1">{step.text}</p>}
                     </div>
                     {!step.done && step.action && (
                       <div className={`flex flex-wrap gap-2 w-full pl-[42px] ${next ? "" : "sm:w-auto sm:pl-0"}`}>
@@ -243,7 +243,7 @@ export default function HomeView({
                   {!checklist.eats && <Lock size={16} aria-hidden />}
                   {t.home.ordersTitle}
                 </h2>
-                <p className="text-[13px] leading-normal text-[#343233]/70">
+                <p className="text-[13px] leading-normal text-ink/70">
                   {checklist.eats ? t.home.ordersReady : t.home.ordersLocked}
                 </p>
                 {checklist.eats && (
@@ -259,12 +259,12 @@ export default function HomeView({
 
       {settingUp && menuStats && !hasViews && (
         <DashboardCard className="flex items-center gap-4">
-          <span className="w-11 h-11 rounded-xl bg-[#F7F8F4] flex items-center justify-center shrink-0">
+          <span className="w-11 h-11 rounded-xl bg-surface flex items-center justify-center shrink-0">
             <BarChart3 size={20} aria-hidden />
           </span>
           <div>
             <h2 className="text-[15px] font-bold">{t.home.statsTitle}</h2>
-            <p className="text-[13px] leading-normal text-[#343233]/70 mt-1">{t.home.statsEmpty}</p>
+            <p className="text-[13px] leading-normal text-ink/70 mt-1">{t.home.statsEmpty}</p>
           </div>
         </DashboardCard>
       )}
@@ -295,7 +295,7 @@ export default function HomeView({
               />
             </div>
           )}
-          {menuStats && !hasViews && <p className="text-[13px] text-[#343233]/70">{t.home.statsEmpty}</p>}
+          {menuStats && !hasViews && <p className="text-[13px] text-ink/70">{t.home.statsEmpty}</p>}
         </DashboardCard>
       )}
 
@@ -314,7 +314,7 @@ export default function HomeView({
       )}
 
       {hideError && (
-        <p role="alert" className="text-sm text-red-700 text-center">
+        <p role="alert" className="text-sm text-danger-700 text-center">
           {t.home.hideError}
         </p>
       )}

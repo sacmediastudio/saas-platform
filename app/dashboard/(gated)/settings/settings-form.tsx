@@ -183,11 +183,11 @@ export default function SettingsForm({
               type="checkbox"
               checked={form.menuShowPhotos}
               onChange={(e) => setForm({ ...form, menuShowPhotos: e.target.checked })}
-              className="w-4 h-4 accent-[#E7FF00]"
+              className="w-4 h-4 accent-highlight"
             />
             <span>
               {t.settingsForm.showDishPhotos}{" "}
-              <span className="text-[#343233]/70">{t.settingsForm.showDishPhotosNote}</span>
+              <span className="text-ink/70">{t.settingsForm.showDishPhotosNote}</span>
             </span>
           </label>
         )}
@@ -228,7 +228,7 @@ export default function SettingsForm({
             <option value="es">Español</option>
             <option value="en">English</option>
           </select>
-          <span className="text-xs text-[#343233]/70 mt-1 block">{t.settingsForm.alertLanguageHint}</span>
+          <span className="text-xs text-ink/70 mt-1 block">{t.settingsForm.alertLanguageHint}</span>
         </Field>
       </Section>
 
@@ -258,7 +258,7 @@ export default function SettingsForm({
                 secondaryCurrencyRate: e.target.checked ? (form.secondaryCurrencyRate ?? 1.79) : null,
               })
             }
-            className="w-4 h-4 accent-[#E7FF00]"
+            className="w-4 h-4 accent-highlight"
           />
           <span className="text-sm font-medium">{t.settingsForm.secondCurrencyToggle}</span>
         </label>
@@ -266,11 +266,11 @@ export default function SettingsForm({
         {form.secondaryCurrencyCode && (
           <div className="md:col-span-2 flex flex-wrap gap-4">
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs text-[#343233]/70">{t.settingsForm.secondCurrencyLabel}</span>
+              <span className="text-xs text-ink/70">{t.settingsForm.secondCurrencyLabel}</span>
               <select
                 value={form.secondaryCurrencyCode}
                 onChange={(e) => setForm({ ...form, secondaryCurrencyCode: e.target.value })}
-                className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none"
+                className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
               >
                 {SUPPORTED_CURRENCIES.filter((c) => c !== form.currency).map((c) => (
                   <option key={c} value={c}>
@@ -280,7 +280,7 @@ export default function SettingsForm({
               </select>
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs text-[#343233]/70">
+              <span className="text-xs text-ink/70">
                 {t.settingsForm.secondCurrencyRateLabel(form.secondaryCurrencyCode, form.currency)}
               </span>
               <input
@@ -290,12 +290,12 @@ export default function SettingsForm({
                 value={form.secondaryCurrencyRate ?? ""}
                 onChange={(e) => setForm({ ...form, secondaryCurrencyRate: Number(e.target.value) })}
                 placeholder="1.79"
-                className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none w-32"
+                className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none w-32"
               />
             </label>
           </div>
         )}
-        <p className="md:col-span-2 text-xs text-[#343233]/70 max-w-md">{t.settingsForm.secondCurrencyHint}</p>
+        <p className="md:col-span-2 text-xs text-ink/70 max-w-md">{t.settingsForm.secondCurrencyHint}</p>
       </Section>
 
       <Section title={t.settingsForm.timezoneSection}>
@@ -316,8 +316,8 @@ export default function SettingsForm({
 
       <Section id="horario" title={t.settingsForm.hoursLabel}>
         <div className="md:col-span-2 flex flex-col gap-1.5">
-          <span className="text-xs text-[#343233]/70 mb-1">{t.settingsForm.hoursHint}</span>
-          <div className="border border-[#002D09]/10 rounded-xl p-4">
+          <span className="text-xs text-ink/70 mb-1">{t.settingsForm.hoursHint}</span>
+          <div className="border border-brand/10 rounded-xl p-4">
             <BusinessHoursEditor hideBuffer onReady={scrollToHashSection} />
           </div>
         </div>
@@ -359,7 +359,7 @@ export default function SettingsForm({
 
         <div className="md:col-span-2">
           <div
-            className="rounded-xl border border-[#002D09]/10 px-4 py-4 flex items-center justify-between gap-3"
+            className="rounded-xl border border-brand/10 px-4 py-4 flex items-center justify-between gap-3"
             style={{ backgroundColor: form.themeBgColor, color: form.themeTextColor }}
           >
             <span className="text-sm">{t.settingsForm.previewPageLabel}</span>
@@ -391,13 +391,13 @@ export default function SettingsForm({
 
       {enabledModules.includes("RESTAURANT") && (
         <Section id="zertoo-eats" title="Zertoo Eats">
-          <p className="md:col-span-2 text-sm text-[#343233]/70 -mt-2">{t.settingsForm.zertooEatsDescription}</p>
+          <p className="md:col-span-2 text-sm text-ink/70 -mt-2">{t.settingsForm.zertooEatsDescription}</p>
           <label className="md:col-span-2 flex items-center gap-3">
             <input
               type="checkbox"
               checked={form.nowEnabled}
               onChange={(e) => setForm({ ...form, nowEnabled: e.target.checked })}
-              className="w-4 h-4 accent-[#E7FF00]"
+              className="w-4 h-4 accent-highlight"
             />
             <span className="text-sm font-medium">{t.settingsForm.appearOnZertooEats}</span>
           </label>
@@ -405,12 +405,12 @@ export default function SettingsForm({
           {form.nowEnabled && (
             <div className="md:col-span-2 flex flex-col gap-4">
               <label className="flex flex-col gap-1.5 max-w-xs">
-                <span className="text-xs text-[#343233]/70">{t.settingsForm.categoryLabel}</span>
+                <span className="text-xs text-ink/70">{t.settingsForm.categoryLabel}</span>
                 <select
                   value={form.nowCategory ?? ""}
                   onChange={(e) => setForm({ ...form, nowCategory: e.target.value || null })}
                   required
-                  className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none"
+                  className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
                 >
                   <option value="" disabled>
                     {t.settingsForm.chooseCategoryDefault}
@@ -424,11 +424,11 @@ export default function SettingsForm({
               </label>
 
               <label className="flex flex-col gap-1.5 max-w-xs">
-                <span className="text-xs text-[#343233]/70">{t.settingsForm.secondaryCategoryLabel}</span>
+                <span className="text-xs text-ink/70">{t.settingsForm.secondaryCategoryLabel}</span>
                 <select
                   value={form.nowSecondaryCategory ?? ""}
                   onChange={(e) => setForm({ ...form, nowSecondaryCategory: e.target.value || null })}
-                  className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none"
+                  className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
                 >
                   <option value="">{t.settingsForm.chooseSecondaryCategoryDefault}</option>
                   {Object.entries(t.nowSecondaryCategories).map(([value, label]) => (
@@ -437,15 +437,15 @@ export default function SettingsForm({
                     </option>
                   ))}
                 </select>
-                <span className="text-xs text-[#343233]/70">{t.settingsForm.secondaryCategoryHint}</span>
+                <span className="text-xs text-ink/70">{t.settingsForm.secondaryCategoryHint}</span>
               </label>
 
               <label className="flex flex-col gap-1.5 max-w-xs">
-                <span className="text-xs text-[#343233]/70">{t.settingsForm.priceRangeLabel}</span>
+                <span className="text-xs text-ink/70">{t.settingsForm.priceRangeLabel}</span>
                 <select
                   value={form.nowPriceRange ?? ""}
                   onChange={(e) => setForm({ ...form, nowPriceRange: e.target.value || null })}
-                  className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none"
+                  className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
                 >
                   <option value="">{t.settingsForm.choosePriceRangeDefault}</option>
                   {Object.entries(t.nowPriceRanges).map(([value, label]) => (
@@ -457,45 +457,45 @@ export default function SettingsForm({
               </label>
 
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs text-[#343233]/70">{t.settingsForm.googleMapsLabel}</span>
+                <span className="text-xs text-ink/70">{t.settingsForm.googleMapsLabel}</span>
                 <input
                   type="url"
                   value={form.googleMapsUrl ?? ""}
                   onChange={(e) => setForm({ ...form, googleMapsUrl: e.target.value || null })}
                   placeholder="https://maps.app.goo.gl/..."
-                  className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none max-w-md"
+                  className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none max-w-md"
                 />
-                <span className="text-xs text-[#343233]/70">{t.settingsForm.googleMapsHint}</span>
+                <span className="text-xs text-ink/70">{t.settingsForm.googleMapsHint}</span>
               </label>
 
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs text-[#343233]/70">{t.settingsForm.reservationUrlLabel}</span>
+                <span className="text-xs text-ink/70">{t.settingsForm.reservationUrlLabel}</span>
                 <input
                   type="url"
                   value={form.nowReservationUrl ?? ""}
                   onChange={(e) => setForm({ ...form, nowReservationUrl: e.target.value || null })}
                   placeholder="https://opentable.com/..."
-                  className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none max-w-md"
+                  className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none max-w-md"
                 />
-                <span className="text-xs text-[#343233]/70">{t.settingsForm.reservationUrlHint}</span>
+                <span className="text-xs text-ink/70">{t.settingsForm.reservationUrlHint}</span>
               </label>
             </div>
           )}
         </Section>
       )}
 
-      {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
+      {error && <p className="text-danger-600 text-sm mb-3">{error}</p>}
 
       <div className="flex items-center gap-3">
         <button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-1.5 bg-[#E7FF00] text-[#002D09] text-sm font-semibold px-5 h-10 rounded-full hover:brightness-105 disabled:opacity-50"
+          className="flex items-center gap-1.5 bg-highlight text-brand text-sm font-semibold px-5 h-10 rounded-full hover:brightness-105 disabled:opacity-50"
         >
           {saving ? "..." : t.settings.save}
         </button>
         {saved && (
-          <span className="flex items-center gap-1 text-sm text-green-700">
+          <span className="flex items-center gap-1 text-sm text-success-700">
             <Check size={14} aria-hidden /> {t.settings.saved}
           </span>
         )}
@@ -508,7 +508,7 @@ export default function SettingsForm({
 function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
     <div id={id} className="mb-7 scroll-mt-20">
-      <h2 className="text-sm font-semibold text-[#002D09] mb-3">{title}</h2>
+      <h2 className="text-sm font-semibold text-brand mb-3">{title}</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 items-start">{children}</div>
     </div>
   );
@@ -517,7 +517,7 @@ function Section({ id, title, children }: { id?: string; title: string; children
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1 flex-1 min-w-0">
-      <span className="text-xs text-[#343233]/70">{label}</span>
+      <span className="text-xs text-ink/70">{label}</span>
       {children}
     </label>
   );
@@ -531,9 +531,9 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
           type="color"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-9 h-9 rounded-lg border border-[#002D09]/15 bg-transparent cursor-pointer"
+          className="w-9 h-9 rounded-lg border border-brand/15 bg-transparent cursor-pointer"
         />
-        <span className="text-xs text-[#343233]/70">{value}</span>
+        <span className="text-xs text-ink/70">{value}</span>
       </div>
     </Field>
   );
@@ -559,12 +559,12 @@ function ImageField({
     shape === "square" ? "w-16 h-16 rounded-lg object-cover" : "w-full h-24 rounded-lg object-cover";
   const placeholderClass =
     shape === "square"
-      ? "w-16 h-16 rounded-lg bg-[#F7F8F4] flex items-center justify-center text-[#343233]/40"
-      : "w-full h-24 rounded-lg bg-[#F7F8F4] flex items-center justify-center text-[#343233]/40";
+      ? "w-16 h-16 rounded-lg bg-surface flex items-center justify-center text-ink/40"
+      : "w-full h-24 rounded-lg bg-surface flex items-center justify-center text-ink/40";
 
   return (
     <div className="flex flex-col gap-1.5 flex-1">
-      <span className="text-xs text-[#343233]/70">{label}</span>
+      <span className="text-xs text-ink/70">{label}</span>
       {value ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={value} alt="" className={previewClass} />
@@ -574,7 +574,7 @@ function ImageField({
         </div>
       )}
       <div className="flex gap-3">
-        <label className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer w-fit">
+        <label className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/15 hover:bg-surface cursor-pointer w-fit">
           {uploading ? t.settingsForm.imageProcessing : value ? t.settingsForm.imageChange : t.settingsForm.imageUpload}
           <input
             type="file"
@@ -587,7 +587,7 @@ function ImageField({
           />
         </label>
         {value && (
-          <button onClick={onRemove} className="text-xs text-[#343233]/70 hover:text-red-600">
+          <button onClick={onRemove} className="text-xs text-ink/70 hover:text-danger-600">
             {t.settingsForm.imageRemove}
           </button>
         )}
@@ -597,4 +597,4 @@ function ImageField({
 }
 
 const inputClass =
-  "w-full bg-white border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#002D09]/40";
+  "w-full bg-white border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40";

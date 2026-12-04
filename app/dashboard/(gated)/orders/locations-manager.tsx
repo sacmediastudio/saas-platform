@@ -119,54 +119,54 @@ export default function LocationsManager({ initialLocations }: { initialLocation
         {editingId === null && (
           <button
             onClick={startCreate}
-            className="flex items-center gap-1.5 text-xs font-semibold px-3 h-8 rounded-lg bg-[#E7FF00] text-[#002D09] hover:brightness-105"
+            className="flex items-center gap-1.5 text-xs font-semibold px-3 h-8 rounded-lg bg-highlight text-brand hover:brightness-105"
           >
             <Plus size={14} aria-hidden /> {t.orders.locations.add}
           </button>
         )}
       </div>
-      <p className="text-sm text-[#343233]/70 mb-4">{t.orders.locations.subtitle}</p>
+      <p className="text-sm text-ink/70 mb-4">{t.orders.locations.subtitle}</p>
 
       {locations.length === 0 && editingId === null && (
-        <p className="text-sm text-[#343233]/70">{t.orders.locations.empty}</p>
+        <p className="text-sm text-ink/70">{t.orders.locations.empty}</p>
       )}
 
       {locations.length > 0 && (
         <div className="flex flex-col gap-3">
           {locations.map((loc) => (
-            <div key={loc.id} className="border border-[#002D09]/10 rounded-lg p-4 flex items-start justify-between gap-3">
+            <div key={loc.id} className="border border-brand/10 rounded-lg p-4 flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-semibold flex items-center gap-2 flex-wrap">
                   {loc.name}
                   {!loc.isActive && (
-                    <span className="text-xs px-2 py-0.5 rounded-lg bg-[#F7F8F4] text-[#343233]/70">
+                    <span className="text-xs px-2 py-0.5 rounded-lg bg-surface text-ink/70">
                       {t.orders.locations.inactive}
                     </span>
                   )}
                 </p>
-                {loc.address && <p className="text-xs text-[#343233]/70 mt-0.5">{loc.address}</p>}
-                <p className="text-xs text-[#343233]/70 mt-1">
+                {loc.address && <p className="text-xs text-ink/70 mt-0.5">{loc.address}</p>}
+                <p className="text-xs text-ink/70 mt-1">
                   {[loc.pickupEnabled && t.orders.pickupShort, loc.deliveryEnabled && t.orders.delivery].filter(Boolean).join(" · ")}
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   onClick={() => toggleActive(loc)}
-                  className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4]"
+                  className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/15 hover:bg-surface"
                 >
                   {loc.isActive ? t.orders.locations.deactivate : t.orders.locations.activate}
                 </button>
                 <button
                   onClick={() => startEdit(loc)}
                   aria-label={t.orders.locations.edit}
-                  className="p-1.5 rounded-lg hover:bg-[#F7F8F4]"
+                  className="p-1.5 rounded-lg hover:bg-surface"
                 >
                   <Pencil size={15} aria-hidden />
                 </button>
                 <button
                   onClick={() => handleDelete(loc)}
                   aria-label={t.orders.locations.delete}
-                  className="p-1.5 rounded-lg hover:bg-[#F7F8F4] text-red-600"
+                  className="p-1.5 rounded-lg hover:bg-surface text-danger-600"
                 >
                   <Trash2 size={15} aria-hidden />
                 </button>
@@ -177,24 +177,24 @@ export default function LocationsManager({ initialLocations }: { initialLocation
       )}
 
       {editingId !== null && (
-        <div className="mt-4 border border-[#002D09]/10 rounded-lg p-4 flex flex-col gap-3">
+        <div className="mt-4 border border-brand/10 rounded-lg p-4 flex flex-col gap-3">
           <input
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder={t.orders.locations.namePlaceholder}
-            className="w-full bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none"
+            className="w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
           />
           <input
             value={form.address}
             onChange={(e) => setForm({ ...form, address: e.target.value })}
             placeholder={t.orders.locations.addressPlaceholder}
-            className="w-full bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none"
+            className="w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
           />
           <input
             value={form.contactPhone}
             onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
             placeholder={t.orders.locations.phonePlaceholder}
-            className="w-full bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none"
+            className="w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
           />
           <div className="flex flex-col gap-2">
             <label className="flex items-center gap-2 text-sm">
@@ -202,7 +202,7 @@ export default function LocationsManager({ initialLocations }: { initialLocation
                 type="checkbox"
                 checked={form.pickupEnabled}
                 onChange={(e) => setForm({ ...form, pickupEnabled: e.target.checked })}
-                className="w-4 h-4 accent-[#E7FF00]"
+                className="w-4 h-4 accent-highlight"
               />
               {t.orders.pickup}
             </label>
@@ -211,7 +211,7 @@ export default function LocationsManager({ initialLocations }: { initialLocation
                 type="checkbox"
                 checked={form.deliveryEnabled}
                 onChange={(e) => setForm({ ...form, deliveryEnabled: e.target.checked })}
-                className="w-4 h-4 accent-[#E7FF00]"
+                className="w-4 h-4 accent-highlight"
               />
               {t.orders.delivery}
             </label>
@@ -219,7 +219,7 @@ export default function LocationsManager({ initialLocations }: { initialLocation
           {form.deliveryEnabled && (
             <div className="flex flex-wrap gap-4">
               <label className="flex items-center gap-2">
-                <span className="text-sm text-[#343233]/70">{t.orders.deliveryFee}</span>
+                <span className="text-sm text-ink/70">{t.orders.deliveryFee}</span>
                 <input
                   type="number"
                   min="0"
@@ -227,11 +227,11 @@ export default function LocationsManager({ initialLocations }: { initialLocation
                   value={form.deliveryFee}
                   onChange={(e) => setForm({ ...form, deliveryFee: e.target.value })}
                   placeholder="0"
-                  className="w-24 bg-white border border-[#002D09]/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
+                  className="w-24 bg-white border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
                 />
               </label>
               <label className="flex items-center gap-2">
-                <span className="text-sm text-[#343233]/70">{t.orders.minOrder}</span>
+                <span className="text-sm text-ink/70">{t.orders.minOrder}</span>
                 <input
                   type="number"
                   min="0"
@@ -239,7 +239,7 @@ export default function LocationsManager({ initialLocations }: { initialLocation
                   value={form.minDeliveryAmount}
                   onChange={(e) => setForm({ ...form, minDeliveryAmount: e.target.value })}
                   placeholder={t.orders.noMinimum}
-                  className="w-28 bg-white border border-[#002D09]/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
+                  className="w-28 bg-white border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
                 />
               </label>
             </div>
@@ -248,13 +248,13 @@ export default function LocationsManager({ initialLocations }: { initialLocation
             <button
               onClick={handleSave}
               disabled={saving || !form.name.trim()}
-              className="text-sm font-semibold px-4 h-9 rounded-lg bg-[#E7FF00] text-[#002D09] hover:brightness-105 disabled:opacity-50"
+              className="text-sm font-semibold px-4 h-9 rounded-lg bg-highlight text-brand hover:brightness-105 disabled:opacity-50"
             >
               {saving ? t.orders.saving : t.orders.save}
             </button>
             <button
               onClick={() => setEditingId(null)}
-              className="text-sm font-medium px-4 h-9 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4]"
+              className="text-sm font-medium px-4 h-9 rounded-lg border border-brand/15 hover:bg-surface"
             >
               {t.orders.cancel}
             </button>

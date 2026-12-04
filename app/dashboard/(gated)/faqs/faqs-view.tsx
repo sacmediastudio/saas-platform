@@ -71,7 +71,7 @@ export default function FaqsView({ initialFaqs }: { initialFaqs: Faq[] }) {
         actions={
           <button
             onClick={() => setModal({ mode: "create" })}
-            className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105"
+            className="flex items-center gap-1.5 text-sm font-medium bg-highlight text-brand px-3.5 h-9 rounded-lg hover:brightness-105"
           >
             <Plus size={16} aria-hidden />
             {t.faqs.addQuestion}
@@ -81,22 +81,22 @@ export default function FaqsView({ initialFaqs }: { initialFaqs: Faq[] }) {
 
       <DashboardCard>
 
-      {sorted.length === 0 && <p className="text-sm text-[#343233]/70">{t.faqs.empty}</p>}
+      {sorted.length === 0 && <p className="text-sm text-ink/70">{t.faqs.empty}</p>}
 
       <div className="flex flex-col gap-2">
         {sorted.map((faq, idx) => (
-          <div key={faq.id} className="border border-[#002D09]/10 rounded-lg px-4 py-3">
+          <div key={faq.id} className="border border-brand/10 rounded-lg px-4 py-3">
             <div className="flex items-start gap-3">
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold">{faq.question}</p>
-                <p className="text-sm text-[#343233]/70 mt-1">{faq.answer}</p>
+                <p className="text-sm text-ink/70 mt-1">{faq.answer}</p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   onClick={() => move(faq, -1)}
                   disabled={idx === 0 || busy === faq.id}
                   aria-label={t.faqs.moveUp}
-                  className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
+                  className="text-ink/70 hover:text-brand disabled:opacity-30"
                 >
                   <ArrowUp size={14} aria-hidden />
                 </button>
@@ -104,14 +104,14 @@ export default function FaqsView({ initialFaqs }: { initialFaqs: Faq[] }) {
                   onClick={() => move(faq, 1)}
                   disabled={idx === sorted.length - 1 || busy === faq.id}
                   aria-label={t.faqs.moveDown}
-                  className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
+                  className="text-ink/70 hover:text-brand disabled:opacity-30"
                 >
                   <ArrowDown size={14} aria-hidden />
                 </button>
                 <button
                   onClick={() => setModal({ mode: "edit", faq })}
                   aria-label={t.faqs.edit}
-                  className="text-[#343233]/70 hover:text-[#002D09] ml-1"
+                  className="text-ink/70 hover:text-brand ml-1"
                 >
                   <Pencil size={14} aria-hidden />
                 </button>
@@ -119,7 +119,7 @@ export default function FaqsView({ initialFaqs }: { initialFaqs: Faq[] }) {
                   onClick={() => deleteFaq(faq)}
                   disabled={busy === faq.id}
                   aria-label={t.faqs.deleteLabel}
-                  className="text-[#343233]/70 hover:text-red-600"
+                  className="text-ink/70 hover:text-danger-600"
                 >
                   <Trash2 size={14} aria-hidden />
                 </button>
@@ -200,18 +200,18 @@ function FaqModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
-      <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
+      <div className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5">
         <DialogA11y onClose={onClose} label={mode === "create" ? t.faqs.addTitle : t.faqs.editTitle} />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{mode === "create" ? t.faqs.addTitle : t.faqs.editTitle}</h2>
-          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.cancel} className="text-ink/70 hover:text-brand">
             <X size={18} aria-hidden />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-[#343233]/70">{t.faqs.question}</span>
+            <span className="text-xs text-ink/70">{t.faqs.question}</span>
             <input
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
@@ -223,7 +223,7 @@ function FaqModal({
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-[#343233]/70">{t.faqs.answer}</span>
+            <span className="text-xs text-ink/70">{t.faqs.answer}</span>
             <textarea
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
@@ -235,20 +235,20 @@ function FaqModal({
             />
           </label>
 
-          {error && <p className="text-red-600 text-sm">{error}</p>}
+          {error && <p className="text-danger-600 text-sm">{error}</p>}
 
           <div className="flex gap-2 mt-1">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2 rounded-lg border border-[#002D09]/15 text-sm hover:bg-[#F7F8F4]"
+              className="flex-1 py-2 rounded-lg border border-brand/15 text-sm hover:bg-surface"
             >
               {t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-2 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-medium hover:brightness-105 disabled:opacity-50"
+              className="flex-1 py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105 disabled:opacity-50"
             >
               {saving ? t.faqs.saving : mode === "create" ? t.faqs.add : t.faqs.save}
             </button>
@@ -260,4 +260,4 @@ function FaqModal({
 }
 
 const inputClass =
-  "w-full bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#002D09]/40";
+  "w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40";

@@ -5,6 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { formatCurrency } from "@/lib/currency";
 import TrendStatCard from "@/components/trend-stat-card";
+import { chartGrid, palette } from "@/lib/colors";
 
 type Period = "day" | "week" | "month" | "year" | "custom";
 
@@ -80,13 +81,13 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="text-[15px] font-bold">{t.menu.orderStats.title}</h2>
-        <div className="flex w-full flex-wrap justify-between gap-0.5 bg-[#F7F8F4] rounded-xl p-0.5 sm:w-auto sm:gap-1 sm:rounded-full">
+        <div className="flex w-full flex-wrap justify-between gap-0.5 bg-surface rounded-xl p-0.5 sm:w-auto sm:gap-1 sm:rounded-full">
           {periods.map((p) => (
             <button
               key={p.value}
               onClick={() => setPeriod(p.value)}
               className={`text-xs font-semibold px-2 min-h-11 rounded-full transition-colors sm:px-3.5 ${
-                period === p.value ? "bg-white shadow-sm" : "text-[#343233]/70"
+                period === p.value ? "bg-white shadow-sm" : "text-ink/70"
               }`}
             >
               {p.label}
@@ -98,34 +99,34 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
       {period === "custom" && (
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-[#343233]/70">{t.menu.orderStats.customFrom}</span>
+            <span className="text-xs font-medium text-ink/70">{t.menu.orderStats.customFrom}</span>
             <input
               type="date"
               value={customStart}
               max={customEnd}
               onChange={(e) => setCustomStart(e.target.value)}
-              className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
+              className="bg-surface border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-[#343233]/70">{t.menu.orderStats.customTo}</span>
+            <span className="text-xs font-medium text-ink/70">{t.menu.orderStats.customTo}</span>
             <input
               type="date"
               value={customEnd}
               min={customStart}
               max={toDateInputValue(new Date())}
               onChange={(e) => setCustomEnd(e.target.value)}
-              className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
+              className="bg-surface border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
             />
           </label>
           {!customRangeValid && (
-            <span className="text-xs text-red-600 pb-1.5">{t.menu.orderStats.customRangeInvalid}</span>
+            <span className="text-xs text-danger-600 pb-1.5">{t.menu.orderStats.customRangeInvalid}</span>
           )}
         </div>
       )}
 
       {loading || !stats ? (
-        <div className="h-40 flex items-center justify-center text-sm text-[#343233]/70">
+        <div className="h-40 flex items-center justify-center text-sm text-ink/70">
           {t.menu.orderStats.loading}
         </div>
       ) : (
@@ -146,33 +147,33 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
           </div>
 
           {stats.totalOrders === 0 ? (
-            <p className="rounded-xl border border-dashed border-[#002D09]/25 px-4 py-6 text-center text-sm text-[#343233]/70">
+            <p className="rounded-xl border border-dashed border-brand/25 px-4 py-6 text-center text-sm text-ink/70">
               {t.menu.orderStats.empty}
             </p>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="min-w-0 bg-white rounded-xl border border-[#002D09]/10 p-4">
-                  <p className="text-xs font-semibold text-[#343233]/70 mb-3">{t.menu.orderStats.ordersChartTitle}</p>
+                <div className="min-w-0 bg-white rounded-xl border border-brand/10 p-4">
+                  <p className="text-xs font-semibold text-ink/70 mb-3">{t.menu.orderStats.ordersChartTitle}</p>
                   <ResponsiveContainer width="100%" height={160}>
                     <BarChart data={stats.buckets}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#0000000f" />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartGrid} />
                       <XAxis dataKey="label" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
                       <YAxis allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={24} />
                       <Tooltip />
-                      <Bar dataKey="orders" name={t.menu.orderStats.ordersSeries} fill="#002D09" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="orders" name={t.menu.orderStats.ordersSeries} fill={palette.brand} radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
 
-                <div className="min-w-0 bg-white rounded-xl border border-[#002D09]/10 p-4">
-                  <p className="text-xs font-semibold text-[#343233]/70 mb-3">{t.menu.orderStats.salesChartTitle}</p>
+                <div className="min-w-0 bg-white rounded-xl border border-brand/10 p-4">
+                  <p className="text-xs font-semibold text-ink/70 mb-3">{t.menu.orderStats.salesChartTitle}</p>
                   <ResponsiveContainer width="100%" height={160}>
                     <BarChart data={stats.buckets}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#0000000f" />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartGrid} />
                       <XAxis dataKey="label" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
                       <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={40} />
                       <Tooltip formatter={(v: number) => formatCurrency(v, currency)} />
-                      <Bar dataKey="sales" name={t.menu.orderStats.salesSeries} fill="#002D09" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="sales" name={t.menu.orderStats.salesSeries} fill={palette.brand} radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

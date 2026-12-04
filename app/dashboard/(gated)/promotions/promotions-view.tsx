@@ -57,7 +57,7 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
         actions={
           <button
             onClick={() => setModal({ mode: "create" })}
-            className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105"
+            className="flex items-center gap-1.5 text-sm font-medium bg-highlight text-brand px-3.5 h-9 rounded-lg hover:brightness-105"
           >
             <Plus size={16} aria-hidden />
             {t.promotions.addPromotion}
@@ -67,11 +67,11 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
 
       <DashboardCard>
 
-        {promotions.length === 0 && <p className="text-sm text-[#343233]/70">{t.promotions.empty}</p>}
+        {promotions.length === 0 && <p className="text-sm text-ink/70">{t.promotions.empty}</p>}
 
         <div className="flex flex-col gap-2">
           {promotions.map((promo) => (
-            <div key={promo.id} className="border border-[#002D09]/10 rounded-lg px-4 py-3">
+            <div key={promo.id} className="border border-brand/10 rounded-lg px-4 py-3">
               <div className="flex items-start gap-3">
                 {promo.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -81,7 +81,7 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full text-white ${
-                        promo.kind === "SPECIAL" ? "bg-[#E5352B]" : "bg-[#FF7A1A]"
+                        promo.kind === "SPECIAL" ? "bg-promo-special" : "bg-promo-offer"
                       }`}
                     >
                       {promo.kind === "SPECIAL" ? t.promotions.kindSpecial : t.promotions.kindPromo}
@@ -89,26 +89,26 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
                     <p className="text-sm font-semibold">{promo.title}</p>
                     <span
                       className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${
-                        promo.active ? "bg-[#E7FF00] text-[#002D09]" : "bg-[#F7F8F4] text-[#343233]/70"
+                        promo.active ? "bg-highlight text-brand" : "bg-surface text-ink/70"
                       }`}
                     >
                       {promo.active ? t.promotions.active : t.promotions.inactive}
                     </span>
                   </div>
-                  {promo.description && <p className="text-sm text-[#343233]/70 mt-1">{promo.description}</p>}
+                  {promo.description && <p className="text-sm text-ink/70 mt-1">{promo.description}</p>}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     onClick={() => toggleActive(promo)}
                     disabled={busy === promo.id}
-                    className="text-xs font-medium text-[#343233]/70 hover:text-[#002D09] disabled:opacity-40"
+                    className="text-xs font-medium text-ink/70 hover:text-brand disabled:opacity-40"
                   >
                     {promo.active ? t.promotions.deactivate : t.promotions.activate}
                   </button>
                   <button
                     onClick={() => setModal({ mode: "edit", promo })}
                     aria-label={t.promotions.edit}
-                    className="text-[#343233]/70 hover:text-[#002D09]"
+                    className="text-ink/70 hover:text-brand"
                   >
                     <Pencil size={14} aria-hidden />
                   </button>
@@ -116,7 +116,7 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
                     onClick={() => deletePromo(promo)}
                     disabled={busy === promo.id}
                     aria-label={t.promotions.deleteLabel}
-                    className="text-[#343233]/70 hover:text-red-600"
+                    className="text-ink/70 hover:text-danger-600"
                   >
                     <Trash2 size={14} aria-hidden />
                   </button>
@@ -218,28 +218,28 @@ function PromotionModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
-      <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
+      <div className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5">
         <DialogA11y onClose={onClose} label={mode === "create" ? t.promotions.addTitle : t.promotions.editTitle} />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">
             {mode === "create" ? t.promotions.addTitle : t.promotions.editTitle}
           </h2>
-          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.cancel} className="text-ink/70 hover:text-brand">
             <X size={18} aria-hidden />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-[#343233]/70">{t.promotions.kindLabel}</span>
+            <span className="text-xs text-ink/70">{t.promotions.kindLabel}</span>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setKind("PROMO")}
                 className={`flex-1 py-2 rounded-lg text-sm font-semibold border-2 ${
                   kind === "PROMO"
-                    ? "border-[#FF7A1A] bg-[#FF7A1A]/10 text-[#FF7A1A]"
-                    : "border-[#002D09]/15 text-[#343233]/70"
+                    ? "border-promo-offer bg-promo-offer/10 text-promo-offer"
+                    : "border-brand/15 text-ink/70"
                 }`}
               >
                 {t.promotions.kindPromo}
@@ -249,8 +249,8 @@ function PromotionModal({
                 onClick={() => setKind("SPECIAL")}
                 className={`flex-1 py-2 rounded-lg text-sm font-semibold border-2 ${
                   kind === "SPECIAL"
-                    ? "border-[#E5352B] bg-[#E5352B]/10 text-[#E5352B]"
-                    : "border-[#002D09]/15 text-[#343233]/70"
+                    ? "border-promo-special bg-promo-special/10 text-promo-special"
+                    : "border-brand/15 text-ink/70"
                 }`}
               >
                 {t.promotions.kindSpecial}
@@ -259,7 +259,7 @@ function PromotionModal({
           </div>
 
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-[#343233]/70">{t.promotions.promoTitle}</span>
+            <span className="text-xs text-ink/70">{t.promotions.promoTitle}</span>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -271,19 +271,19 @@ function PromotionModal({
           </label>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-[#343233]/70">{t.promotions.imageLabel}</span>
+            <span className="text-xs text-ink/70">{t.promotions.imageLabel}</span>
             <div className="flex gap-3 items-start">
               {imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={imageUrl} alt="" className="w-16 h-16 rounded-lg object-cover" />
               ) : (
-                <div className="w-16 h-16 rounded-lg bg-[#F7F8F4] flex items-center justify-center text-[#343233]/40">
+                <div className="w-16 h-16 rounded-lg bg-surface flex items-center justify-center text-ink/40">
                   <ImageIcon size={20} aria-hidden />
                 </div>
               )}
               <div className="flex flex-col gap-1.5">
                 <div className="flex gap-3">
-                  <label className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer w-fit">
+                  <label className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/15 hover:bg-surface cursor-pointer w-fit">
                     {uploading
                       ? t.promotions.imageProcessing
                       : imageUrl
@@ -303,19 +303,19 @@ function PromotionModal({
                     <button
                       type="button"
                       onClick={() => setImageUrl(null)}
-                      className="text-xs text-[#343233]/70 hover:text-red-600"
+                      className="text-xs text-ink/70 hover:text-danger-600"
                     >
                       {t.promotions.imageRemove}
                     </button>
                   )}
                 </div>
-                <span className="text-[11px] text-[#343233]/70 max-w-[220px]">{t.promotions.imageHint}</span>
+                <span className="text-[11px] text-ink/70 max-w-[220px]">{t.promotions.imageHint}</span>
               </div>
             </div>
           </div>
 
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-[#343233]/70">{t.promotions.description}</span>
+            <span className="text-xs text-ink/70">{t.promotions.description}</span>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -326,20 +326,20 @@ function PromotionModal({
             />
           </label>
 
-          {error && <p className="text-red-600 text-sm">{error}</p>}
+          {error && <p className="text-danger-600 text-sm">{error}</p>}
 
           <div className="flex gap-2 mt-1">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2 rounded-lg border border-[#002D09]/15 text-sm hover:bg-[#F7F8F4]"
+              className="flex-1 py-2 rounded-lg border border-brand/15 text-sm hover:bg-surface"
             >
               {t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={saving || uploading}
-              className="flex-1 py-2 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-medium hover:brightness-105 disabled:opacity-50"
+              className="flex-1 py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105 disabled:opacity-50"
             >
               {saving ? t.promotions.saving : mode === "create" ? t.promotions.add : t.promotions.save}
             </button>
@@ -351,4 +351,4 @@ function PromotionModal({
 }
 
 const inputClass =
-  "w-full bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#002D09]/40";
+  "w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40";

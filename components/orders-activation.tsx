@@ -113,14 +113,14 @@ export default function OrdersActivation({ lock, groupDiscount }: { lock: Orders
   }
 
   if (done) {
-    return <p className="text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2">{c.done}</p>;
+    return <p className="text-sm text-success-700 bg-success-50 rounded-lg px-3 py-2">{c.done}</p>;
   }
 
   return (
-    <div id="orders" className="border border-[#002D09]/10 rounded-lg p-5">
+    <div id="orders" className="border border-brand/10 rounded-lg p-5">
       <div className="flex items-center justify-between gap-3 mb-2">
         <span className="flex items-center gap-2 text-sm font-semibold">
-          <ShoppingBag size={15} className="text-[#002D09]" aria-hidden />
+          <ShoppingBag size={15} className="text-brand" aria-hidden />
           Zertoo Orders
         </span>
         <span className="text-sm font-medium whitespace-nowrap">
@@ -128,11 +128,11 @@ export default function OrdersActivation({ lock, groupDiscount }: { lock: Orders
           {lang === "en" ? "/mo" : "/mes"}
         </span>
       </div>
-      <p className="text-xs text-[#343233]/70 mb-4">{c.description}</p>
+      <p className="text-xs text-ink/70 mb-4">{c.description}</p>
 
       {lock ? (
         <>
-          <p className="flex items-start gap-1.5 text-xs text-[#343233]/70">
+          <p className="flex items-start gap-1.5 text-xs text-ink/70">
             <Lock size={13} className="shrink-0 mt-px" aria-hidden />
             {t.ordersLock[lock]}
           </p>
@@ -140,12 +140,12 @@ export default function OrdersActivation({ lock, groupDiscount }: { lock: Orders
         </>
       ) : preview ? (
         <>
-          <p className="text-sm bg-[#F7F8F4] rounded-lg px-3 py-2.5 mb-3">{explain(preview)}</p>
+          <p className="text-sm bg-surface rounded-lg px-3 py-2.5 mb-3">{explain(preview)}</p>
           <div className="flex gap-2">
             <button
               onClick={confirmActivation}
               disabled={busy}
-              className="flex-1 py-2.5 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-semibold hover:brightness-105 disabled:opacity-50"
+              className="flex-1 py-2.5 rounded-lg bg-highlight text-brand text-sm font-semibold hover:brightness-105 disabled:opacity-50"
             >
               {busy
                 ? c.loading
@@ -158,7 +158,7 @@ export default function OrdersActivation({ lock, groupDiscount }: { lock: Orders
             <button
               onClick={() => setPreview(null)}
               disabled={busy}
-              className="px-4 py-2.5 rounded-lg border border-[#002D09]/15 text-sm font-medium disabled:opacity-50"
+              className="px-4 py-2.5 rounded-lg border border-brand/15 text-sm font-medium disabled:opacity-50"
             >
               {c.cancel}
             </button>
@@ -168,13 +168,13 @@ export default function OrdersActivation({ lock, groupDiscount }: { lock: Orders
         <button
           onClick={start}
           disabled={busy}
-          className="w-full py-2.5 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-semibold hover:brightness-105 disabled:opacity-50"
+          className="w-full py-2.5 rounded-lg bg-highlight text-brand text-sm font-semibold hover:brightness-105 disabled:opacity-50"
         >
           {busy ? c.loading : c.activate}
         </button>
       )}
 
-      {error && <p className="text-red-600 text-sm mt-3">{error}</p>}
+      {error && <p className="text-danger-600 text-sm mt-3">{error}</p>}
     </div>
   );
 }

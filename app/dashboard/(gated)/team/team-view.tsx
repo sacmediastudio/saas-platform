@@ -59,7 +59,7 @@ export default function TeamView({
         actions={
           <button
             onClick={() => setModalOpen(true)}
-            className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105"
+            className="flex items-center gap-1.5 text-sm font-medium bg-highlight text-brand px-3.5 h-9 rounded-lg hover:brightness-105"
           >
             <Plus size={16} aria-hidden />
             {t.team.addMember}
@@ -71,18 +71,18 @@ export default function TeamView({
 
         <div className="flex flex-col gap-2">
           {staff.map((member) => (
-            <div key={member.id} className="border border-[#002D09]/10 rounded-lg px-4 py-3">
+            <div key={member.id} className="border border-brand/10 rounded-lg px-4 py-3">
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold">
                     {member.name}
-                    {member.id === currentUserId && <span className="text-[#343233]/70 font-normal"> {t.team.you}</span>}
+                    {member.id === currentUserId && <span className="text-ink/70 font-normal"> {t.team.you}</span>}
                   </p>
-                  <p className="text-sm text-[#343233]/70 mt-0.5 truncate">{member.email}</p>
+                  <p className="text-sm text-ink/70 mt-0.5 truncate">{member.email}</p>
                 </div>
                 <span
                   className={`shrink-0 text-xs font-semibold px-2 py-1 rounded-full ${
-                    member.role === "OWNER" ? "bg-[#002D09]/10 text-[#002D09]" : "bg-[#F7F8F4] text-[#343233]/70"
+                    member.role === "OWNER" ? "bg-brand/10 text-brand" : "bg-surface text-ink/70"
                   }`}
                 >
                   {member.role === "OWNER" ? t.team.roleOwner : t.team.roleStaff}
@@ -90,7 +90,7 @@ export default function TeamView({
                 <button
                   onClick={() => setEditingPin(member)}
                   aria-label={t.team.pinLabel}
-                  className={`shrink-0 ml-1 ${member.hasPin ? "text-[#002D09]" : "text-[#343233]/70"} hover:text-[#002D09]`}
+                  className={`shrink-0 ml-1 ${member.hasPin ? "text-brand" : "text-ink/70"} hover:text-brand`}
                   title={member.hasPin ? t.team.pinConfigured : t.team.pinNotConfigured}
                 >
                   <KeyRound size={14} aria-hidden />
@@ -100,7 +100,7 @@ export default function TeamView({
                     <button
                       onClick={() => setEditingPerms(member)}
                       aria-label={t.team.permissionsLabel}
-                      className="text-[#343233]/70 hover:text-[#002D09] shrink-0 ml-1"
+                      className="text-ink/70 hover:text-brand shrink-0 ml-1"
                     >
                       <Settings2 size={14} aria-hidden />
                     </button>
@@ -108,7 +108,7 @@ export default function TeamView({
                       onClick={() => removeStaff(member)}
                       disabled={busy === member.id}
                       aria-label={t.team.removeLabel}
-                      className="text-[#343233]/70 hover:text-red-600 shrink-0"
+                      className="text-ink/70 hover:text-danger-600 shrink-0"
                     >
                       <Trash2 size={14} aria-hidden />
                     </button>
@@ -207,15 +207,15 @@ function PinModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
-      <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
+      <div className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5">
         <DialogA11y onClose={onClose} label={t.team.pinTitle} />
         <div className="flex items-center justify-between mb-1">
           <h2 className="text-base font-semibold">{t.team.pinTitle}</h2>
-          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.cancel} className="text-ink/70 hover:text-brand">
             <X size={18} aria-hidden />
           </button>
         </div>
-        <p className="text-sm text-[#343233]/70 mb-4">{t.team.pinSubtitle(member.name)}</p>
+        <p className="text-sm text-ink/70 mb-4">{t.team.pinSubtitle(member.name)}</p>
 
         <input
           value={pin}
@@ -226,13 +226,13 @@ function PinModal({
           className={`${inputClass} text-center text-lg tracking-[0.5em]`}
         />
 
-        {error && <p className="text-red-600 text-sm mt-2">{error}</p>}
+        {error && <p className="text-danger-600 text-sm mt-2">{error}</p>}
 
         <div className="flex gap-2 mt-4">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-2 rounded-lg border border-[#002D09]/15 text-sm hover:bg-[#F7F8F4]"
+            className="flex-1 py-2 rounded-lg border border-brand/15 text-sm hover:bg-surface"
           >
             {t.common.cancel}
           </button>
@@ -240,7 +240,7 @@ function PinModal({
             type="button"
             onClick={handleSave}
             disabled={saving || pin.length !== 4}
-            className="flex-1 py-2 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-medium hover:brightness-105 disabled:opacity-50"
+            className="flex-1 py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105 disabled:opacity-50"
           >
             {saving ? t.common.saving : t.common.save}
           </button>
@@ -251,7 +251,7 @@ function PinModal({
             type="button"
             onClick={handleRemove}
             disabled={saving}
-            className="w-full mt-2 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+            className="w-full mt-2 py-2 rounded-lg text-sm text-danger-600 hover:bg-danger-50 disabled:opacity-50"
           >
             {t.team.pinRemove}
           </button>
@@ -307,18 +307,18 @@ function InviteModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
-      <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
+      <div className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5">
         <DialogA11y onClose={onClose} label={t.team.addTitle} />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{t.team.addTitle}</h2>
-          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.cancel} className="text-ink/70 hover:text-brand">
             <X size={18} aria-hidden />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-[#343233]/70">{t.team.name}</span>
+            <span className="text-xs text-ink/70">{t.team.name}</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -330,7 +330,7 @@ function InviteModal({
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-[#343233]/70">{t.team.email}</span>
+            <span className="text-xs text-ink/70">{t.team.email}</span>
             <input
               type="email"
               value={email}
@@ -341,22 +341,22 @@ function InviteModal({
             />
           </label>
 
-          {error && <p className="text-red-600 text-sm">{error}</p>}
+          {error && <p className="text-danger-600 text-sm">{error}</p>}
 
-          <p className="text-xs text-[#343233]/70">{t.team.addHint}</p>
+          <p className="text-xs text-ink/70">{t.team.addHint}</p>
 
           <div className="flex gap-2 mt-1">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2 rounded-lg border border-[#002D09]/15 text-sm hover:bg-[#F7F8F4]"
+              className="flex-1 py-2 rounded-lg border border-brand/15 text-sm hover:bg-surface"
             >
               {t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-2 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-medium hover:brightness-105 disabled:opacity-50"
+              className="flex-1 py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105 disabled:opacity-50"
             >
               {saving ? t.team.saving : t.team.add}
             </button>
@@ -381,27 +381,27 @@ function InviteLinkModal({ email, url, onClose }: { email: string; url: string; 
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
-      <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5">
+      <div className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5">
         <DialogA11y onClose={onClose} label={t.team.inviteSentTitle} />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{t.team.inviteSentTitle}</h2>
-          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.cancel} className="text-ink/70 hover:text-brand">
             <X size={18} aria-hidden />
           </button>
         </div>
 
-        <p className="text-sm text-[#343233]/70 mb-3">{t.team.inviteSentBody(email)}</p>
+        <p className="text-sm text-ink/70 mb-3">{t.team.inviteSentBody(email)}</p>
 
-        <div className="flex items-center gap-2 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2">
-          <span className="text-xs text-[#343233]/70 truncate flex-1">{url}</span>
-          <button onClick={copy} aria-label={t.team.copyLink} className="text-[#343233]/70 hover:text-[#002D09] shrink-0">
+        <div className="flex items-center gap-2 bg-surface border border-brand/15 rounded-lg px-3 py-2">
+          <span className="text-xs text-ink/70 truncate flex-1">{url}</span>
+          <button onClick={copy} aria-label={t.team.copyLink} className="text-ink/70 hover:text-brand shrink-0">
             {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
           </button>
         </div>
 
         <button
           onClick={onClose}
-          className="w-full mt-4 py-2 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-medium hover:brightness-105"
+          className="w-full mt-4 py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105"
         >
           {t.common.close}
         </button>
@@ -464,22 +464,22 @@ function PermissionsModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
-      <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5 max-h-[85vh] flex flex-col">
+      <div className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5 max-h-[85vh] flex flex-col">
         <DialogA11y onClose={onClose} label={t.team.permissionsTitle} />
         <div className="flex items-center justify-between mb-1 shrink-0">
           <h2 className="text-base font-semibold">{t.team.permissionsTitle}</h2>
-          <button onClick={onClose} aria-label={t.common.cancel} className="text-[#343233]/70 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.cancel} className="text-ink/70 hover:text-brand">
             <X size={18} aria-hidden />
           </button>
         </div>
-        <p className="text-sm text-[#343233]/70 mb-4 shrink-0">{t.team.permissionsSubtitle(member.name)}</p>
+        <p className="text-sm text-ink/70 mb-4 shrink-0">{t.team.permissionsSubtitle(member.name)}</p>
 
         <div className="flex flex-col gap-1 overflow-y-auto -mx-1 px-1">
           {visibleKeys.map((key) => {
             const active = selected.has(key);
             return (
-              <div key={key} className="flex items-center justify-between gap-3 py-2 border-b border-[#002D09]/[0.06] last:border-0">
-                <span className={`text-sm ${active ? "text-[#343233]" : "text-[#343233]/70"}`}>
+              <div key={key} className="flex items-center justify-between gap-3 py-2 border-b border-brand/[0.06] last:border-0">
+                <span className={`text-sm ${active ? "text-ink" : "text-ink/70"}`}>
                   {t.team.permissionLabels[key]}
                 </span>
                 <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -490,21 +490,21 @@ function PermissionsModal({
                     aria-label={t.team.permissionLabels[key]}
                     className="sr-only peer"
                   />
-                  <div className="w-10 h-6 bg-[#F7F8F4] border border-[#002D09]/15 rounded-full peer-checked:bg-[#E7FF00] transition-colors" />
-                  <div className="absolute left-1 top-1 w-4 h-4 bg-white border border-[#002D09]/15 rounded-full transition-transform peer-checked:translate-x-4" />
+                  <div className="w-10 h-6 bg-surface border border-brand/15 rounded-full peer-checked:bg-highlight transition-colors" />
+                  <div className="absolute left-1 top-1 w-4 h-4 bg-white border border-brand/15 rounded-full transition-transform peer-checked:translate-x-4" />
                 </label>
               </div>
             );
           })}
         </div>
 
-        {error && <p className="text-red-600 text-sm mt-2 shrink-0">{error}</p>}
+        {error && <p className="text-danger-600 text-sm mt-2 shrink-0">{error}</p>}
 
         <div className="flex gap-2 mt-4 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-2 rounded-lg border border-[#002D09]/15 text-sm hover:bg-[#F7F8F4]"
+            className="flex-1 py-2 rounded-lg border border-brand/15 text-sm hover:bg-surface"
           >
             {t.common.cancel}
           </button>
@@ -512,7 +512,7 @@ function PermissionsModal({
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="flex-1 py-2 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-medium hover:brightness-105 disabled:opacity-50"
+            className="flex-1 py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105 disabled:opacity-50"
           >
             {saving ? t.common.saving : t.common.save}
           </button>
@@ -523,4 +523,4 @@ function PermissionsModal({
 }
 
 const inputClass =
-  "w-full bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#002D09]/40";
+  "w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40";

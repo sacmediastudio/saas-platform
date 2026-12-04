@@ -43,7 +43,7 @@ function Avatar({ name, url, size = 44 }: { name: string; url: string | null; si
   ) : (
     <div
       style={{ width: size, height: size }}
-      className="rounded-full bg-[#F7F8F4] flex items-center justify-center shrink-0 text-sm font-bold text-[#343233]/70"
+      className="rounded-full bg-surface flex items-center justify-center shrink-0 text-sm font-bold text-ink/70"
     >
       {name.charAt(0).toUpperCase()}
     </div>
@@ -252,15 +252,15 @@ export default function WaiterReviewsView({
     <div className="flex flex-col gap-5">
       <PageHeader title={w.title} subtitle={w.subtitle} />
 
-      {error && <p className="text-red-600 text-sm mb-4" role="alert">{error}</p>}
+      {error && <p className="text-danger-600 text-sm mb-4" role="alert">{error}</p>}
 
       <DashboardCard className="mb-5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="font-semibold text-[#343233]">{w.enableTitle}</h2>
-            <p className="text-sm text-[#343233]/70 mt-1">{w.enableHint}</p>
+            <h2 className="font-semibold text-ink">{w.enableTitle}</h2>
+            <p className="text-sm text-ink/70 mt-1">{w.enableHint}</p>
             {!settings.enabled && !canEnable && (
-              <p className="text-xs text-amber-700 mt-2">{!hasPin ? w.needPin : w.needHours}</p>
+              <p className="text-xs text-warning-700 mt-2">{!hasPin ? w.needPin : w.needHours}</p>
             )}
           </div>
           <button
@@ -271,7 +271,7 @@ export default function WaiterReviewsView({
             disabled={!settings.enabled && !canEnable}
             onClick={() => patchSettings({ enabled: !settings.enabled })}
             className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-40 ${
-              settings.enabled ? "bg-[#002D09]" : "bg-[#343233]/25"
+              settings.enabled ? "bg-brand" : "bg-ink/25"
             }`}
           >
             <span
@@ -284,7 +284,7 @@ export default function WaiterReviewsView({
 
         <div className="grid sm:grid-cols-2 gap-4 mt-6">
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs text-[#343233]/70">{w.radiusLabel}</span>
+            <span className="text-xs text-ink/70">{w.radiusLabel}</span>
             <input
               type="number"
               inputMode="numeric"
@@ -294,16 +294,16 @@ export default function WaiterReviewsView({
               value={radiusDraft}
               onChange={(e) => setRadiusDraft(e.target.value)}
               onBlur={commitRadius}
-              className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none"
+              className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
             />
-            <span className="text-xs text-[#343233]/70">{w.radiusHint}</span>
+            <span className="text-xs text-ink/70">{w.radiusHint}</span>
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs text-[#343233]/70">{w.graceLabel}</span>
+            <span className="text-xs text-ink/70">{w.graceLabel}</span>
             <select
               value={settings.graceMinutes}
               onChange={(e) => patchSettings({ graceMinutes: Number(e.target.value) })}
-              className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none"
+              className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
             >
               {GRACE_OPTIONS.map((m) => (
                 <option key={m} value={m}>
@@ -316,11 +316,11 @@ export default function WaiterReviewsView({
       </DashboardCard>
 
       <DashboardCard className="mb-5">
-        <h2 className="font-semibold text-[#343233] flex items-center gap-2">
+        <h2 className="font-semibold text-ink flex items-center gap-2">
           <MapPin size={16} aria-hidden /> {w.locationTitle}
         </h2>
-        <p className="text-sm text-[#343233]/70 mt-1">{w.locationHint}</p>
-        <p className="text-sm mt-3 text-[#343233]">
+        <p className="text-sm text-ink/70 mt-1">{w.locationHint}</p>
+        <p className="text-sm mt-3 text-ink">
           {hasPin ? (
             <>
               <span className="font-mono">
@@ -330,13 +330,13 @@ export default function WaiterReviewsView({
                 href={`https://www.google.com/maps?q=${settings.latitude},${settings.longitude}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[#002D09] underline underline-offset-2 ml-2"
+                className="inline-flex items-center gap-1 text-brand underline underline-offset-2 ml-2"
               >
                 {w.viewOnMap} <ExternalLink size={12} aria-hidden />
               </a>
             </>
           ) : (
-            <span className="text-[#343233]/70">{w.locationNone}</span>
+            <span className="text-ink/70">{w.locationNone}</span>
           )}
         </p>
         <div className="flex flex-wrap gap-2 mt-4">
@@ -344,7 +344,7 @@ export default function WaiterReviewsView({
             type="button"
             onClick={useMyLocation}
             disabled={locating}
-            className="px-4 py-2 rounded-full bg-[#002D09] text-white text-sm font-semibold disabled:opacity-60"
+            className="px-4 py-2 rounded-full bg-brand text-white text-sm font-semibold disabled:opacity-60"
           >
             {locating ? w.gettingLocation : w.useMyLocation}
           </button>
@@ -352,7 +352,7 @@ export default function WaiterReviewsView({
             <button
               type="button"
               onClick={() => patchSettings({ geocodeAddress: true })}
-              className="px-4 py-2 rounded-full border border-[#002D09]/25 text-sm font-semibold text-[#002D09]"
+              className="px-4 py-2 rounded-full border border-brand/25 text-sm font-semibold text-brand"
             >
               {w.useAddress}
             </button>
@@ -361,33 +361,33 @@ export default function WaiterReviewsView({
       </DashboardCard>
 
       <DashboardCard className="mb-5">
-        <h2 className="font-semibold text-[#343233]">{w.hoursTitle}</h2>
-        <p className="text-sm text-[#343233]/70 mt-1 mb-4">{w.hoursHint}</p>
+        <h2 className="font-semibold text-ink">{w.hoursTitle}</h2>
+        <p className="text-sm text-ink/70 mt-1 mb-4">{w.hoursHint}</p>
         {hours.length === 0 ? (
-          <p className="text-sm text-amber-700">{w.hoursNotSet}</p>
+          <p className="text-sm text-warning-700">{w.hoursNotSet}</p>
         ) : (
-          <ul className="text-sm text-[#343233] flex flex-col gap-1">
+          <ul className="text-sm text-ink flex flex-col gap-1">
             {summarizeHours(hours, w.dayNames, w.hoursClosed).map((g) => (
               <li key={g.label} className="flex gap-3">
                 <span className="w-24 shrink-0 font-medium">{g.label}</span>
-                <span className={g.value === w.hoursClosed ? "text-[#343233]/70" : ""}>{g.value}</span>
+                <span className={g.value === w.hoursClosed ? "text-ink/70" : ""}>{g.value}</span>
               </li>
             ))}
           </ul>
         )}
         <Link
           href="/dashboard/settings"
-          className="inline-flex items-center gap-1 mt-4 text-sm font-semibold text-[#002D09] underline underline-offset-2"
+          className="inline-flex items-center gap-1 mt-4 text-sm font-semibold text-brand underline underline-offset-2"
         >
           {w.hoursEdit} <ExternalLink size={12} aria-hidden />
         </Link>
       </DashboardCard>
 
       <DashboardCard className="mb-5">
-        <h2 className="font-semibold text-[#343233]">{w.waitersTitle}</h2>
+        <h2 className="font-semibold text-ink">{w.waitersTitle}</h2>
 
         {waiters.length === 0 ? (
-          <p className="text-sm text-[#343233]/70 mt-3">{w.waitersEmpty}</p>
+          <p className="text-sm text-ink/70 mt-3">{w.waitersEmpty}</p>
         ) : (
           <ul className="mt-4 divide-y divide-black/[0.06]">
             {waiters.map((row, i) => (
@@ -408,8 +408,8 @@ export default function WaiterReviewsView({
                   </span>
                 </button>
                 <div className="min-w-0 flex-1">
-                  <p className={`font-medium truncate ${row.isActive ? "text-[#343233]" : "text-[#343233]/70"}`}>{row.name}</p>
-                  <p className="text-xs text-[#343233]/70">
+                  <p className={`font-medium truncate ${row.isActive ? "text-ink" : "text-ink/70"}`}>{row.name}</p>
+                  <p className="text-xs text-ink/70">
                     {row.isActive ? w.active : w.inactive}
                   </p>
                 </div>
@@ -420,7 +420,7 @@ export default function WaiterReviewsView({
                   aria-label={`${row.name}: ${row.isActive ? w.active : w.inactive}`}
                   onClick={() => updateWaiter(row.id, { isActive: !row.isActive })}
                   className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${
-                    row.isActive ? "bg-[#002D09]" : "bg-[#343233]/25"
+                    row.isActive ? "bg-brand" : "bg-ink/25"
                   }`}
                 >
                   <span
@@ -435,7 +435,7 @@ export default function WaiterReviewsView({
                 <button type="button" onClick={() => move(i, 1)} disabled={i === waiters.length - 1} aria-label={w.moveDown} className="p-1.5 rounded-lg hover:bg-black/5 disabled:opacity-30">
                   <ArrowDown size={16} aria-hidden />
                 </button>
-                <button type="button" onClick={() => removeWaiter(row)} aria-label={`${w.remove} ${row.name}`} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50">
+                <button type="button" onClick={() => removeWaiter(row)} aria-label={`${w.remove} ${row.name}`} className="p-1.5 rounded-lg text-danger-600 hover:bg-danger-50">
                   <Trash2 size={16} aria-hidden />
                 </button>
               </li>
@@ -469,7 +469,7 @@ export default function WaiterReviewsView({
             {newPhoto ? (
               <Avatar name={newName || "?"} url={newPhoto} size={48} />
             ) : (
-              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-[#002D09]/30 text-[#002D09]/60">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-brand/30 text-brand/60">
                 <Camera size={18} aria-hidden />
               </span>
             )}
@@ -488,7 +488,7 @@ export default function WaiterReviewsView({
             }}
           />
           <label className="flex flex-col gap-1.5 flex-1 min-w-[160px]">
-            <span className="text-xs text-[#343233]/70">{w.nameLabel}</span>
+            <span className="text-xs text-ink/70">{w.nameLabel}</span>
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -497,14 +497,14 @@ export default function WaiterReviewsView({
               onKeyDown={(e) => {
                 if (e.key === "Enter") addWaiter();
               }}
-              className="bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none"
+              className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
             />
           </label>
           <button
             type="button"
             onClick={addWaiter}
             disabled={adding || uploading || !newName.trim()}
-            className="px-5 py-2 rounded-full bg-[#002D09] text-white text-sm font-semibold disabled:opacity-50"
+            className="px-5 py-2 rounded-full bg-brand text-white text-sm font-semibold disabled:opacity-50"
           >
             {uploading ? w.uploading : w.add}
           </button>
@@ -512,9 +512,9 @@ export default function WaiterReviewsView({
       </DashboardCard>
 
       <DashboardCard>
-        <h2 className="font-semibold text-[#343233]">{w.resultsTitle}</h2>
+        <h2 className="font-semibold text-ink">{w.resultsTitle}</h2>
         {waiters.every((x) => x.count === 0) ? (
-          <p className="text-sm text-[#343233]/70 mt-3">{w.resultsEmpty}</p>
+          <p className="text-sm text-ink/70 mt-3">{w.resultsEmpty}</p>
         ) : (
           <ul className="mt-4 grid sm:grid-cols-2 gap-3">
             {waiters
@@ -523,14 +523,14 @@ export default function WaiterReviewsView({
                 <li key={x.id} className="rounded-xl border border-black/[0.06] p-4 flex items-center gap-3">
                   <Avatar name={x.name} url={x.photoUrl} />
                   <div className="min-w-0">
-                    <p className="font-medium text-[#343233] truncate">{x.name}</p>
-                    <p className="text-sm flex items-center gap-1 text-[#343233]">
-                      <Star size={13} className="fill-amber-400 text-amber-400" aria-hidden />
+                    <p className="font-medium text-ink truncate">{x.name}</p>
+                    <p className="text-sm flex items-center gap-1 text-ink">
+                      <Star size={13} className="fill-star text-star" aria-hidden />
                       <span className="font-semibold">{x.avg!.toFixed(1)}</span>
-                      <span className="text-[#343233]/70">· {w.reviewsCount(x.count)}</span>
+                      <span className="text-ink/70">· {w.reviewsCount(x.count)}</span>
                     </p>
                     {x.count30 > 0 && (
-                      <p className="text-xs text-[#343233]/70">
+                      <p className="text-xs text-ink/70">
                         {w.last30}: {x.avg30!.toFixed(1)} ({x.count30})
                       </p>
                     )}
@@ -542,26 +542,26 @@ export default function WaiterReviewsView({
 
         {recentReviews.length > 0 && (
           <>
-            <h3 className="font-semibold text-[#343233] mt-7">{w.recentTitle}</h3>
+            <h3 className="font-semibold text-ink mt-7">{w.recentTitle}</h3>
             <ul className="mt-3 divide-y divide-black/[0.06]">
               {recentReviews.map((r) => (
                 <li key={r.id} className="py-3 flex items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-[#343233]">
+                    <p className="text-sm text-ink">
                       <span className="font-medium">{r.waiterName}</span>
-                      <span className="mx-1.5 text-[#343233]/30">·</span>
+                      <span className="mx-1.5 text-ink/30">·</span>
                       <span className="inline-flex items-center gap-1">
-                        <Star size={12} className="fill-amber-400 text-amber-400" aria-hidden />
+                        <Star size={12} className="fill-star text-star" aria-hidden />
                         {r.rating.toFixed(1)}
                       </span>
-                      <span className="mx-1.5 text-[#343233]/30">·</span>
-                      <span className="text-xs text-[#343233]/70">{dateFmt.format(new Date(r.createdAt))}</span>
+                      <span className="mx-1.5 text-ink/30">·</span>
+                      <span className="text-xs text-ink/70">{dateFmt.format(new Date(r.createdAt))}</span>
                     </p>
-                    <p className={`text-sm mt-0.5 break-words ${r.note ? "text-[#343233]/80" : "text-[#343233]/70"}`}>
+                    <p className={`text-sm mt-0.5 break-words ${r.note ? "text-ink/80" : "text-ink/70"}`}>
                       {r.note ?? w.noNote}
                     </p>
                   </div>
-                  <button type="button" onClick={() => deleteReview(r.id)} aria-label={w.deleteReview} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 shrink-0">
+                  <button type="button" onClick={() => deleteReview(r.id)} aria-label={w.deleteReview} className="p-1.5 rounded-lg text-danger-600 hover:bg-danger-50 shrink-0">
                     <Trash2 size={15} aria-hidden />
                   </button>
                 </li>

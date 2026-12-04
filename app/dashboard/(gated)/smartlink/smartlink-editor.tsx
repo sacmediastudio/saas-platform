@@ -143,7 +143,7 @@ export default function SmartLinkEditor({
         title={t.smartlink.title}
         subtitle={<>
             {t.smartlink.editInSettingsBefore}
-            <Link href="/dashboard/settings" className="underline hover:text-[#002D09]">
+            <Link href="/dashboard/settings" className="underline hover:text-brand">
               {t.nav.settings}
             </Link>
             .
@@ -151,7 +151,7 @@ export default function SmartLinkEditor({
         actions={
           <button
             onClick={() => setModal({ mode: "create" })}
-            className="flex items-center gap-1.5 text-sm font-medium bg-[#E7FF00] text-[#002D09] px-3.5 h-9 rounded-lg hover:brightness-105"
+            className="flex items-center gap-1.5 text-sm font-medium bg-highlight text-brand px-3.5 h-9 rounded-lg hover:brightness-105"
           >
             <Plus size={16} aria-hidden />
             {t.smartlink.addLink}
@@ -160,9 +160,9 @@ export default function SmartLinkEditor({
       />
 
       <DashboardCard>
-      <div className="flex items-center gap-2 bg-[#F7F8F4] rounded-lg px-3 py-2 mb-7">
-        <span className="text-sm text-[#002D09] truncate flex-1">{publicUrl}</span>
-        <button onClick={copyLink} className="text-[#343233]/70 hover:text-[#002D09] shrink-0">
+      <div className="flex items-center gap-2 bg-surface rounded-lg px-3 py-2 mb-7">
+        <span className="text-sm text-brand truncate flex-1">{publicUrl}</span>
+        <button onClick={copyLink} className="text-ink/70 hover:text-brand shrink-0">
           {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
         </button>
         <LinkQrButton url={publicUrl} />
@@ -182,7 +182,7 @@ export default function SmartLinkEditor({
       {Object.keys(clicksByType).length > 0 && (
         <div className="mb-6">
           <h2 className="text-sm font-semibold mb-2">{t.smartlink.clicksByType}</h2>
-          <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10">
+          <div className="border border-brand/10 rounded-lg overflow-hidden divide-y divide-brand/10">
             {(Object.entries(clicksByType) as [LinkType, number][])
               .sort((a, b) => b[1] - a[1])
               .map(([type, count]) => {
@@ -190,7 +190,7 @@ export default function SmartLinkEditor({
                 const Icon = meta.icon;
                 return (
                   <div key={type} className="flex items-center gap-3 px-4 py-2.5">
-                    <Icon size={15} className="text-[#343233]/70 shrink-0" aria-hidden />
+                    <Icon size={15} className="text-ink/70 shrink-0" aria-hidden />
                     <span className="text-sm flex-1">{t.smartlinkTypes[type].label}</span>
                     <span className="text-sm font-semibold">
                       {count} {type === "VCARD" ? t.smartlink.downloads : t.smartlink.clicks}
@@ -203,7 +203,7 @@ export default function SmartLinkEditor({
       )}
 
       {sortedItems.length === 0 && (
-        <p className="text-sm text-[#343233]/70">{t.smartlink.empty}</p>
+        <p className="text-sm text-ink/70">{t.smartlink.empty}</p>
       )}
 
       <div className="flex flex-col gap-2">
@@ -213,17 +213,17 @@ export default function SmartLinkEditor({
           return (
             <div
               key={item.id}
-              className="flex flex-wrap items-center gap-x-3 gap-y-2 border border-[#002D09]/10 rounded-lg px-3.5 py-2.5"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 border border-brand/10 rounded-lg px-3.5 py-2.5"
             >
               <div className="flex items-center gap-3 flex-1 min-w-[140px]">
-                <Icon size={16} className="text-[#343233]/70 shrink-0" aria-hidden />
+                <Icon size={16} className="text-ink/70 shrink-0" aria-hidden />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{item.label}</p>
-                  <p className="text-xs text-[#343233]/70 truncate">{t.smartlinkTypes[item.type].label}</p>
+                  <p className="text-xs text-ink/70 truncate">{t.smartlinkTypes[item.type].label}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2 ml-auto">
-              <span className="flex items-center gap-1 text-xs text-[#343233]/70 shrink-0">
+              <span className="flex items-center gap-1 text-xs text-ink/70 shrink-0">
                 <MousePointerClick size={12} aria-hidden />
                 {item.clickCount}
               </span>
@@ -232,7 +232,7 @@ export default function SmartLinkEditor({
                   onClick={() => move(item, -1)}
                   disabled={idx === 0}
                   aria-label={t.common.moveUp}
-                  className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
+                  className="text-ink/70 hover:text-brand disabled:opacity-30"
                 >
                   <ArrowUp size={14} aria-hidden />
                 </button>
@@ -240,14 +240,14 @@ export default function SmartLinkEditor({
                   onClick={() => move(item, 1)}
                   disabled={idx === sortedItems.length - 1}
                   aria-label={t.common.moveDown}
-                  className="text-[#343233]/70 hover:text-[#002D09] disabled:opacity-30"
+                  className="text-ink/70 hover:text-brand disabled:opacity-30"
                 >
                   <ArrowDown size={14} aria-hidden />
                 </button>
                 <button
                   onClick={() => setModal({ mode: "edit", item })}
                   aria-label={t.smartlink.editLink(item.label)}
-                  className="text-[#343233]/70 hover:text-[#002D09] ml-1"
+                  className="text-ink/70 hover:text-brand ml-1"
                 >
                   <Pencil size={14} aria-hidden />
                 </button>
@@ -255,7 +255,7 @@ export default function SmartLinkEditor({
                   onClick={() => deleteItem(item)}
                   disabled={busy === item.id}
                   aria-label={t.smartlink.deleteLink(item.label)}
-                  className="text-[#343233]/70 hover:text-red-600"
+                  className="text-ink/70 hover:text-danger-600"
                 >
                   <Trash2 size={14} aria-hidden />
                 </button>
@@ -339,11 +339,11 @@ function LinkModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
-      <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto">
         <DialogA11y onClose={onClose} label={mode === "create" ? t.smartlinkModal.titleCreate : t.smartlinkModal.titleEdit} />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{mode === "create" ? t.smartlinkModal.titleCreate : t.smartlinkModal.titleEdit}</h2>
-          <button onClick={onClose} aria-label={t.common.close} className="text-[#343233]/70 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.close} className="text-ink/70 hover:text-brand">
             <X size={18} aria-hidden />
           </button>
         </div>
@@ -351,7 +351,7 @@ function LinkModal({
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           {mode === "create" && (
             <label className="flex flex-col gap-1">
-              <span className="text-xs text-[#343233]/70">{t.smartlinkModal.type}</span>
+              <span className="text-xs text-ink/70">{t.smartlinkModal.type}</span>
               <select
                 value={type}
                 onChange={(e) => {
@@ -371,12 +371,12 @@ function LinkModal({
           )}
 
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-[#343233]/70">{t.smartlinkModal.label}</span>
+            <span className="text-xs text-ink/70">{t.smartlinkModal.label}</span>
             <input value={label} onChange={(e) => setLabel(e.target.value)} required className={inputClass} />
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-[#343233]/70">{t.smartlinkTypes[type].helper}</span>
+            <span className="text-xs text-ink/70">{t.smartlinkTypes[type].helper}</span>
             {type !== "VCARD" && (
               <input
                 value={value}
@@ -388,20 +388,20 @@ function LinkModal({
             )}
           </label>
 
-          {error && <p className="text-red-600 text-sm">{error}</p>}
+          {error && <p className="text-danger-600 text-sm">{error}</p>}
 
           <div className="flex gap-2 mt-1">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2 rounded-lg border border-[#002D09]/15 text-sm hover:bg-[#F7F8F4]"
+              className="flex-1 py-2 rounded-lg border border-brand/15 text-sm hover:bg-surface"
             >
               {t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-2 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-medium hover:brightness-105 disabled:opacity-50"
+              className="flex-1 py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105 disabled:opacity-50"
             >
               {saving ? t.common.saving : mode === "create" ? t.common.add : t.common.save}
             </button>
@@ -413,4 +413,4 @@ function LinkModal({
 }
 
 const inputClass =
-  "w-full bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#002D09]/40";
+  "w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40";

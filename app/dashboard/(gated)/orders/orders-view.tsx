@@ -63,13 +63,13 @@ export default function OrdersView({
   const [etaError, setEtaError] = useState(false);
 
   const STATUS_META: Record<Order["status"], { label: string; className: string }> = {
-    NEW: { label: t.orders.statusPending, className: "bg-amber-50 text-amber-700" },
-    ACCEPTED: { label: t.orders.statusConfirmed, className: "bg-blue-50 text-blue-700" },
-    PREPARING: { label: t.orders.statusPreparing, className: "bg-blue-50 text-blue-700" },
-    READY: { label: t.orders.statusReady, className: "bg-green-50 text-green-700" },
-    REJECTED: { label: t.orders.statusRejected, className: "bg-red-50 text-red-700" },
-    COMPLETED: { label: t.orders.statusCompleted, className: "bg-[#F7F8F4] text-[#343233]" },
-    CANCELLED: { label: t.orders.statusCancelled, className: "bg-red-50 text-red-700" },
+    NEW: { label: t.orders.statusPending, className: "bg-warning-50 text-warning-700" },
+    ACCEPTED: { label: t.orders.statusConfirmed, className: "bg-info-50 text-info-700" },
+    PREPARING: { label: t.orders.statusPreparing, className: "bg-info-50 text-info-700" },
+    READY: { label: t.orders.statusReady, className: "bg-success-50 text-success-700" },
+    REJECTED: { label: t.orders.statusRejected, className: "bg-danger-50 text-danger-700" },
+    COMPLETED: { label: t.orders.statusCompleted, className: "bg-surface text-ink" },
+    CANCELLED: { label: t.orders.statusCancelled, className: "bg-danger-50 text-danger-700" },
   };
 
   // Esta vista (el dashboard "clásico" de Pedidos) todavía no ofrece
@@ -152,7 +152,7 @@ export default function OrdersView({
             type="checkbox"
             checked={settings.orderingEnabled}
             onChange={(e) => setSettings({ ...settings, orderingEnabled: e.target.checked })}
-            className="w-4 h-4 accent-[#E7FF00]"
+            className="w-4 h-4 accent-highlight"
           />
           <span className="text-sm font-medium">{t.orders.activate}</span>
         </label>
@@ -165,7 +165,7 @@ export default function OrdersView({
                   type="checkbox"
                   checked={settings.pickupEnabled}
                   onChange={(e) => setSettings({ ...settings, pickupEnabled: e.target.checked })}
-                  className="w-4 h-4 accent-[#E7FF00]"
+                  className="w-4 h-4 accent-highlight"
                 />
                 <Store size={15} aria-hidden />
                 <span className="text-sm">{t.orders.pickup}</span>
@@ -175,7 +175,7 @@ export default function OrdersView({
                   type="checkbox"
                   checked={settings.deliveryEnabled}
                   onChange={(e) => setSettings({ ...settings, deliveryEnabled: e.target.checked })}
-                  className="w-4 h-4 accent-[#E7FF00]"
+                  className="w-4 h-4 accent-highlight"
                 />
                 <Bike size={15} aria-hidden />
                 <span className="text-sm">{t.orders.delivery}</span>
@@ -185,7 +185,7 @@ export default function OrdersView({
             {settings.deliveryEnabled && (
               <div className="flex flex-wrap gap-4 mb-4">
                 <label className="flex items-center gap-2">
-                  <span className="text-sm text-[#343233]/70">{t.orders.deliveryFee}</span>
+                  <span className="text-sm text-ink/70">{t.orders.deliveryFee}</span>
                   <input
                     type="number"
                     min="0"
@@ -193,11 +193,11 @@ export default function OrdersView({
                     value={settings.deliveryFee ?? ""}
                     onChange={(e) => setSettings({ ...settings, deliveryFee: e.target.value ? Number(e.target.value) : null })}
                     placeholder="0"
-                    className="w-24 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
+                    className="w-24 bg-surface border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
                   />
                 </label>
                 <label className="flex items-center gap-2">
-                  <span className="text-sm text-[#343233]/70">{t.orders.minOrder}</span>
+                  <span className="text-sm text-ink/70">{t.orders.minOrder}</span>
                   <input
                     type="number"
                     min="0"
@@ -205,20 +205,20 @@ export default function OrdersView({
                     value={settings.minDeliveryAmount ?? ""}
                     onChange={(e) => setSettings({ ...settings, minDeliveryAmount: e.target.value ? Number(e.target.value) : null })}
                     placeholder={t.orders.noMinimum}
-                    className="w-28 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
+                    className="w-28 bg-surface border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
                   />
                 </label>
               </div>
             )}
 
-            <div className="flex flex-col gap-3 mb-4 pt-3 border-t border-[#002D09]/10">
+            <div className="flex flex-col gap-3 mb-4 pt-3 border-t border-brand/10">
               <label className={`flex items-center gap-3 ${!ordersModuleEnabled ? "opacity-50" : ""}`}>
                 <input
                   type="checkbox"
                   checked={settings.ordersAutoAccept}
                   disabled={!ordersModuleEnabled}
                   onChange={(e) => setSettings({ ...settings, ordersAutoAccept: e.target.checked })}
-                  className="w-4 h-4 accent-[#E7FF00]"
+                  className="w-4 h-4 accent-highlight"
                 />
                 <Zap size={15} aria-hidden />
                 <span className="text-sm">{t.orders.stationsPrinters.autoAccept}</span>
@@ -229,13 +229,13 @@ export default function OrdersView({
                   checked={settings.ordersAutoPrint}
                   disabled={!ordersModuleEnabled}
                   onChange={(e) => setSettings({ ...settings, ordersAutoPrint: e.target.checked })}
-                  className="w-4 h-4 accent-[#E7FF00]"
+                  className="w-4 h-4 accent-highlight"
                 />
                 <PrinterIcon size={15} aria-hidden />
                 <span className="text-sm">{t.orders.stationsPrinters.autoPrint}</span>
               </label>
               {!ordersModuleEnabled && (
-                <p className="text-xs text-[#343233]/70">{t.orders.stationsPrinters.autoTogglesLocked}</p>
+                <p className="text-xs text-ink/70">{t.orders.stationsPrinters.autoTogglesLocked}</p>
               )}
             </div>
           </>
@@ -245,12 +245,12 @@ export default function OrdersView({
           <button
             onClick={handleSave}
             disabled={saving}
-            className="text-sm font-semibold px-4 h-9 rounded-lg bg-[#E7FF00] text-[#002D09] hover:brightness-105 disabled:opacity-50"
+            className="text-sm font-semibold px-4 h-9 rounded-lg bg-highlight text-brand hover:brightness-105 disabled:opacity-50"
           >
             {saving ? t.orders.saving : t.orders.save}
           </button>
           {saved && (
-            <span className="flex items-center gap-1 text-sm text-green-700">
+            <span className="flex items-center gap-1 text-sm text-success-700">
               <Check size={14} aria-hidden /> {t.orders.saved}
             </span>
           )}
@@ -262,20 +262,20 @@ export default function OrdersView({
           <div className="flex gap-2 mb-4">
             <button
               onClick={() => setTab("active")}
-              className={`text-sm font-medium px-3.5 h-9 rounded-lg ${tab === "active" ? "bg-[#002D09] text-white" : "border border-[#002D09]/15"}`}
+              className={`text-sm font-medium px-3.5 h-9 rounded-lg ${tab === "active" ? "bg-brand text-white" : "border border-brand/15"}`}
             >
               {t.orders.active} ({activeOrders.length})
             </button>
             <button
               onClick={() => setTab("history")}
-              className={`text-sm font-medium px-3.5 h-9 rounded-lg ${tab === "history" ? "bg-[#002D09] text-white" : "border border-[#002D09]/15"}`}
+              className={`text-sm font-medium px-3.5 h-9 rounded-lg ${tab === "history" ? "bg-brand text-white" : "border border-brand/15"}`}
             >
               {t.orders.history}
             </button>
           </div>
 
           {shown.length === 0 && (
-            <p className="text-sm text-[#343233]/70">
+            <p className="text-sm text-ink/70">
               {tab === "active" ? t.orders.noActiveOrders : t.orders.noHistoryYet}
             </p>
           )}
@@ -288,11 +288,11 @@ export default function OrdersView({
               const pendingPayment = order.status === "READY";
               const action = pendingPayment ? undefined : NEXT_ACTION[order.status];
               return (
-                <div key={order.id} className="border border-[#002D09]/10 rounded-lg p-4">
+                <div key={order.id} className="border border-brand/10 rounded-lg p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                     <div>
                       <p className="text-sm font-semibold">{order.customerName}</p>
-                      <p className="text-xs text-[#343233]/70">
+                      <p className="text-xs text-ink/70">
                         {order.customerEmail} · {order.customerPhone}
                       </p>
                     </div>
@@ -300,13 +300,13 @@ export default function OrdersView({
                   </div>
 
                   {order.locationName && (
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-[#343233]/70 mb-2">
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-ink/70 mb-2">
                       <MapPin size={13} aria-hidden />
                       {order.locationName}
                     </div>
                   )}
 
-                  <div className="flex items-center gap-1.5 text-xs text-[#343233]/70 mb-2">
+                  <div className="flex items-center gap-1.5 text-xs text-ink/70 mb-2">
                     {order.fulfillment === "PICKUP" && (
                       <>
                         <Store size={13} aria-hidden /> {t.orders.pickupShort}
@@ -326,14 +326,14 @@ export default function OrdersView({
 
                   <div className="text-sm mb-2">
                     {order.items.map((i) => (
-                      <p key={i.id} className="text-[#343233]/80">
+                      <p key={i.id} className="text-ink/80">
                         {i.quantity}x {i.name}
                       </p>
                     ))}
                   </div>
 
                   {order.notes && (
-                    <p className="text-xs text-[#343233]/70 mb-2">
+                    <p className="text-xs text-ink/70 mb-2">
                       {t.orders.note}: {order.notes}
                     </p>
                   )}
@@ -342,11 +342,11 @@ export default function OrdersView({
 
                   {pendingPayment && (
                     <div className="flex gap-2 items-center">
-                      <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#E7FF00]/40 text-[#002D09]">{t.orders.paymentPending}</span>
+                      <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-highlight/40 text-brand">{t.orders.paymentPending}</span>
                       <button
                         onClick={() => updateStatus(order, "CANCELLED")}
                         disabled={busyId === order.id}
-                        className="text-xs px-3 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] disabled:opacity-50"
+                        className="text-xs px-3 py-1.5 rounded-lg border border-brand/15 hover:bg-surface disabled:opacity-50"
                       >
                         {t.orders.cancel}
                       </button>
@@ -358,14 +358,14 @@ export default function OrdersView({
                       <button
                         onClick={() => handleAction(order, action)}
                         disabled={busyId === order.id}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#E7FF00] text-[#002D09] hover:brightness-105 disabled:opacity-50"
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-highlight text-brand hover:brightness-105 disabled:opacity-50"
                       >
                         {action.label}
                       </button>
                       <button
                         onClick={() => updateStatus(order, "CANCELLED")}
                         disabled={busyId === order.id}
-                        className="text-xs px-3 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] disabled:opacity-50"
+                        className="text-xs px-3 py-1.5 rounded-lg border border-brand/15 hover:bg-surface disabled:opacity-50"
                       >
                         {t.orders.cancel}
                       </button>
@@ -386,7 +386,7 @@ export default function OrdersView({
           <div className="w-full max-w-sm rounded-xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <DialogA11y onClose={() => setEtaModalOrder(null)} label={t.orders.etaModalTitle} />
             <h3 className="text-sm font-semibold mb-1">{t.orders.etaModalTitle}</h3>
-            <p className="text-xs text-[#343233]/70 mb-4">{t.orders.etaModalSubtitle}</p>
+            <p className="text-xs text-ink/70 mb-4">{t.orders.etaModalSubtitle}</p>
             <label className="block text-xs font-medium mb-1">{t.orders.etaMinutesLabel}</label>
             <input
               type="number"
@@ -399,20 +399,20 @@ export default function OrdersView({
               }}
               placeholder={t.orders.etaPlaceholder}
               autoFocus
-              className="w-full bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none mb-1"
+              className="w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none mb-1"
             />
-            {etaError && <p className="text-xs text-red-600 mb-2">{t.orders.etaInvalid}</p>}
+            {etaError && <p className="text-xs text-danger-600 mb-2">{t.orders.etaInvalid}</p>}
             <div className="flex gap-2 mt-3">
               <button
                 onClick={confirmWithEta}
                 disabled={busyId === etaModalOrder.id}
-                className="flex-1 text-sm font-semibold px-4 h-9 rounded-lg bg-[#E7FF00] text-[#002D09] hover:brightness-105 disabled:opacity-50"
+                className="flex-1 text-sm font-semibold px-4 h-9 rounded-lg bg-highlight text-brand hover:brightness-105 disabled:opacity-50"
               >
                 {t.orders.etaSend}
               </button>
               <button
                 onClick={() => setEtaModalOrder(null)}
-                className="text-sm font-medium px-4 h-9 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4]"
+                className="text-sm font-medium px-4 h-9 rounded-lg border border-brand/15 hover:bg-surface"
               >
                 {t.orders.etaCancel}
               </button>

@@ -101,17 +101,17 @@ export default function AccountEmailSection({
 
   return (
     <div className="mb-7">
-      <h2 className="text-sm font-semibold text-[#002D09] mb-3">{t.settingsForm.accountSection}</h2>
+      <h2 className="text-sm font-semibold text-brand mb-3">{t.settingsForm.accountSection}</h2>
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 flex-1 min-w-0">
-          <span className="text-xs text-[#343233]/70">{t.settingsForm.currentEmailLabel}</span>
+          <span className="text-xs text-ink/70">{t.settingsForm.currentEmailLabel}</span>
           <span className="text-sm">{email}</span>
         </label>
 
         {step === "idle" && (
           <button
             onClick={() => setStep("editing")}
-            className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] w-fit"
+            className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/15 hover:bg-surface w-fit"
           >
             {t.settingsForm.changeEmailButton}
           </button>
@@ -120,7 +120,7 @@ export default function AccountEmailSection({
         {step === "editing" && (
           <div className="flex flex-col gap-3 max-w-sm">
             <label className="flex flex-col gap-1">
-              <span className="text-xs text-[#343233]/70">{t.settingsForm.newEmailLabel}</span>
+              <span className="text-xs text-ink/70">{t.settingsForm.newEmailLabel}</span>
               <input
                 type="email"
                 value={newEmail}
@@ -129,7 +129,7 @@ export default function AccountEmailSection({
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-xs text-[#343233]/70">{t.settingsForm.currentPasswordLabel}</span>
+              <span className="text-xs text-ink/70">{t.settingsForm.currentPasswordLabel}</span>
               <input
                 type="password"
                 value={currentPassword}
@@ -141,7 +141,7 @@ export default function AccountEmailSection({
               <button
                 onClick={handleRequestChange}
                 disabled={loading || !newEmail || !currentPassword}
-                className="text-xs px-3 py-1.5 rounded-lg bg-[#002D09] text-white hover:brightness-110 disabled:opacity-50 w-fit"
+                className="text-xs px-3 py-1.5 rounded-lg bg-brand text-white hover:brightness-110 disabled:opacity-50 w-fit"
               >
                 {loading ? "..." : t.settingsForm.sendCodeButton}
               </button>
@@ -152,7 +152,7 @@ export default function AccountEmailSection({
                   setCurrentPassword("");
                   setError(null);
                 }}
-                className="text-xs text-[#343233]/70 hover:text-red-600"
+                className="text-xs text-ink/70 hover:text-danger-600"
               >
                 {t.settingsForm.cancelButton}
               </button>
@@ -162,9 +162,9 @@ export default function AccountEmailSection({
 
         {step === "codeSent" && pendingEmail && (
           <div className="flex flex-col gap-3 max-w-sm">
-            <p className="text-xs text-[#343233]/70">{t.settingsForm.codeSentMessage(pendingEmail)}</p>
+            <p className="text-xs text-ink/70">{t.settingsForm.codeSentMessage(pendingEmail)}</p>
             <label className="flex flex-col gap-1">
-              <span className="text-xs text-[#343233]/70">{t.settingsForm.codeLabel}</span>
+              <span className="text-xs text-ink/70">{t.settingsForm.codeLabel}</span>
               <input
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -177,13 +177,13 @@ export default function AccountEmailSection({
               <button
                 onClick={handleConfirmCode}
                 disabled={loading || code.length !== 6}
-                className="text-xs px-3 py-1.5 rounded-lg bg-[#002D09] text-white hover:brightness-110 disabled:opacity-50 w-fit"
+                className="text-xs px-3 py-1.5 rounded-lg bg-brand text-white hover:brightness-110 disabled:opacity-50 w-fit"
               >
                 {loading ? "..." : t.settingsForm.confirmCodeButton}
               </button>
               <button
                 onClick={handleCancelPending}
-                className="text-xs text-[#343233]/70 hover:text-red-600"
+                className="text-xs text-ink/70 hover:text-danger-600"
               >
                 {t.settingsForm.cancelButton}
               </button>
@@ -191,12 +191,12 @@ export default function AccountEmailSection({
           </div>
         )}
 
-        {error && <p className="text-red-600 text-xs">{error}</p>}
-        {info && <p className="text-green-700 text-xs">{info}</p>}
+        {error && <p className="text-danger-600 text-xs">{error}</p>}
+        {info && <p className="text-success-700 text-xs">{info}</p>}
       </div>
     </div>
   );
 }
 
 const inputClass =
-  "w-full bg-white border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#002D09]/40";
+  "w-full bg-white border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40";

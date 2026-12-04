@@ -18,7 +18,7 @@ export default function LinkQrButton({ url, hint }: { url: string; hint?: string
         onClick={() => setOpen(true)}
         aria-label={t.qrCode.buttonLabel}
         title={t.qrCode.buttonLabel}
-        className="text-[#343233]/70 hover:text-[#002D09] shrink-0"
+        className="text-ink/70 hover:text-brand shrink-0"
       >
         <QrCode size={15} aria-hidden />
       </button>

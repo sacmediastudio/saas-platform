@@ -42,9 +42,9 @@ interface Category {
 }
 
 const statusStyles: Record<MenuItem["status"], { className: string }> = {
-  AVAILABLE: { className: "bg-green-50 text-green-700" },
-  SOLD_OUT: { className: "bg-red-50 text-red-700" },
-  SEASONAL: { className: "bg-amber-50 text-amber-700" },
+  AVAILABLE: { className: "bg-success-50 text-success-700" },
+  SOLD_OUT: { className: "bg-danger-50 text-danger-700" },
+  SEASONAL: { className: "bg-warning-50 text-warning-700" },
 };
 
 export default function MenuEditor({
@@ -209,14 +209,14 @@ export default function MenuEditor({
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
             <button
               onClick={() => setImportModalOpen(true)}
-              className="flex items-center justify-center gap-1.5 text-center text-sm font-semibold leading-tight border border-[#002D09]/20 px-3.5 py-1.5 min-h-11 rounded-lg hover:bg-[#F7F8F4]"
+              className="flex items-center justify-center gap-1.5 text-center text-sm font-semibold leading-tight border border-brand/20 px-3.5 py-1.5 min-h-11 rounded-lg hover:bg-surface"
             >
               <Upload size={16} aria-hidden />
               {t.menu.importFromExcel}
             </button>
             <button
               onClick={() => setCategoryModal({ mode: "create" })}
-              className="flex items-center justify-center gap-1.5 text-center text-sm font-semibold leading-tight border border-[#002D09]/20 px-3.5 py-1.5 min-h-11 rounded-lg hover:bg-[#F7F8F4]"
+              className="flex items-center justify-center gap-1.5 text-center text-sm font-semibold leading-tight border border-brand/20 px-3.5 py-1.5 min-h-11 rounded-lg hover:bg-surface"
             >
               <Plus size={16} aria-hidden />
               {t.menu.addCategory}
@@ -224,7 +224,7 @@ export default function MenuEditor({
             <button
               onClick={() => setDishModal({ mode: "create" })}
               disabled={categories.length === 0}
-              className="order-first col-span-2 sm:order-none flex items-center justify-center gap-1.5 text-sm font-semibold bg-[#E7FF00] text-[#002D09] px-4 min-h-11 rounded-lg hover:brightness-105 disabled:opacity-40"
+              className="order-first col-span-2 sm:order-none flex items-center justify-center gap-1.5 text-sm font-semibold bg-highlight text-brand px-4 min-h-11 rounded-lg hover:brightness-105 disabled:opacity-40"
             >
               <Plus size={16} aria-hidden />
               {t.menu.addDish}
@@ -236,14 +236,14 @@ export default function MenuEditor({
       <DashboardCard className="flex flex-col gap-5">
         <MenuLinkRow url={publicUrl} />
 
-        {reorderError && <p className="text-red-600 text-sm">{reorderError}</p>}
+        {reorderError && <p className="text-danger-600 text-sm">{reorderError}</p>}
 
         {categories.length === 0 && (
-          <div className="rounded-xl border-[1.5px] border-dashed border-[#002D09]/25 px-4 py-6 flex flex-col items-center gap-3 text-center">
-            <p className="text-sm text-[#343233]/70">{t.menu.noCategories}</p>
+          <div className="rounded-xl border-[1.5px] border-dashed border-brand/25 px-4 py-6 flex flex-col items-center gap-3 text-center">
+            <p className="text-sm text-ink/70">{t.menu.noCategories}</p>
             <button
               onClick={() => setCategoryModal({ mode: "create" })}
-              className="flex items-center gap-1.5 text-sm font-semibold border border-[#002D09]/20 px-4 min-h-11 rounded-lg hover:bg-[#F7F8F4]"
+              className="flex items-center gap-1.5 text-sm font-semibold border border-brand/20 px-4 min-h-11 rounded-lg hover:bg-surface"
             >
               <Plus size={16} aria-hidden />
               {t.menu.addCategory}
@@ -254,7 +254,7 @@ export default function MenuEditor({
         {sortedCategories.map((cat, catIdx) => {
           const catItems = items.filter((i) => i.categoryId === cat.id).sort((a, b) => a.sortOrder - b.sortOrder);
           return (
-            <section key={cat.id} className="border border-[#002D09]/10 rounded-xl">
+            <section key={cat.id} className="border border-brand/10 rounded-xl">
               <div className="flex items-center justify-between gap-2 pl-3.5 pr-2 py-1">
                 <h2 className="text-base font-extrabold min-w-0 break-words">{cat.name}</h2>
                 <RowMenu
@@ -269,11 +269,11 @@ export default function MenuEditor({
               </div>
 
               {catItems.length === 0 ? (
-                <div className="mx-3 mb-3 rounded-lg border-[1.5px] border-dashed border-[#002D09]/25 p-4 flex flex-col items-center gap-2.5">
-                  <p className="text-[13px] text-[#343233]/70">{t.menu.emptyCategory}</p>
+                <div className="mx-3 mb-3 rounded-lg border-[1.5px] border-dashed border-brand/25 p-4 flex flex-col items-center gap-2.5">
+                  <p className="text-[13px] text-ink/70">{t.menu.emptyCategory}</p>
                   <button
                     onClick={() => setDishModal({ mode: "create", categoryId: cat.id })}
-                    className="flex items-center gap-1.5 text-sm font-semibold border border-[#002D09]/20 px-4 min-h-11 rounded-lg hover:bg-[#F7F8F4]"
+                    className="flex items-center gap-1.5 text-sm font-semibold border border-brand/20 px-4 min-h-11 rounded-lg hover:bg-surface"
                   >
                     <Plus size={16} aria-hidden />
                     {t.menu.addDish}
@@ -286,7 +286,7 @@ export default function MenuEditor({
                     return (
                       <li
                         key={item.id}
-                        className="relative flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-[#002D09]/10 py-2.5 pl-3.5 pr-2"
+                        className="relative flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-brand/10 py-2.5 pl-3.5 pr-2"
                       >
                         {/* En celular el precio y el estado bajan a una
                             segunda línea y el "⋯" queda arriba a la derecha. */}
@@ -295,19 +295,19 @@ export default function MenuEditor({
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={item.imageUrl} alt="" className="w-12 h-12 rounded-lg object-cover shrink-0" />
                           ) : (
-                            <div className="w-12 h-12 rounded-lg bg-[#F7F8F4] shrink-0" />
+                            <div className="w-12 h-12 rounded-lg bg-surface shrink-0" />
                           )}
                           <div className="flex-1 min-w-0">
                             <p className="font-bold text-sm flex items-center gap-1.5 flex-wrap">
                               {item.name}
                               {item.featured && (
-                                <span className="text-[11px] px-1.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 font-medium">
+                                <span className="text-[11px] px-1.5 py-0.5 rounded-lg bg-warning-50 text-warning-800 font-medium">
                                   ★ {t.dishModal.featuredBadge}
                                 </span>
                               )}
                             </p>
                             {item.description && (
-                              <p className="text-xs leading-snug text-[#343233]/70 mt-0.5">{item.description}</p>
+                              <p className="text-xs leading-snug text-ink/70 mt-0.5">{item.description}</p>
                             )}
                           </div>
                         </div>
@@ -505,12 +505,12 @@ function DishModal({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={form.imageUrl} alt="" className="w-[74px] h-14 rounded-lg object-cover shrink-0" />
             ) : (
-              <div className="w-[74px] h-14 rounded-lg bg-[#F7F8F4] flex items-center justify-center shrink-0 text-[#343233]/40">
+              <div className="w-[74px] h-14 rounded-lg bg-surface flex items-center justify-center shrink-0 text-ink/40">
                 <ImageIcon size={20} aria-hidden />
               </div>
             )}
             <div className="flex flex-col gap-1">
-              <label className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer w-fit">
+              <label className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/15 hover:bg-surface cursor-pointer w-fit">
                 {processingImage ? t.common.uploading : t.common.uploadPhoto}
                 <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
               </label>
@@ -518,14 +518,14 @@ function DishModal({
                 <button
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, imageUrl: null }))}
-                  className="text-xs text-[#343233]/70 hover:text-red-600 text-left"
+                  className="text-xs text-ink/70 hover:text-danger-600 text-left"
                 >
                   {t.common.removePhoto}
                 </button>
               )}
             </div>
           </div>
-          <p className="mt-1.5 text-[11px] text-[#343233]/70">{t.dishModal.photoHint}</p>
+          <p className="mt-1.5 text-[11px] text-ink/70">{t.dishModal.photoHint}</p>
         </Field>
 
         <Field label={t.dishModal.nameEn}>
@@ -581,7 +581,7 @@ function DishModal({
             type="checkbox"
             checked={form.variablePrice}
             onChange={(e) => setForm({ ...form, variablePrice: e.target.checked })}
-            className="w-4 h-4 accent-[#E7FF00]"
+            className="w-4 h-4 accent-highlight"
           />
           <span>
             Precio variable (ej. por peso) — en el menú público se muestra{" "}
@@ -589,7 +589,7 @@ function DishModal({
           </span>
         </label>
         {form.variablePrice && (
-          <p className="text-xs text-[#343233]/70 -mt-3">
+          <p className="text-xs text-ink/70 -mt-3">
             Este plato no se va a poder agregar al carrito de pedidos online — el cliente tiene que
             preguntar el precio en el local, como con cualquier plato de precio variable.
           </p>
@@ -626,7 +626,7 @@ function DishModal({
         </Field>
 
         <div>
-          <p className="text-xs text-[#343233]/70 mb-1.5">{t.dishModal.addOnsLabel}</p>
+          <p className="text-xs text-ink/70 mb-1.5">{t.dishModal.addOnsLabel}</p>
           <div className="flex flex-col gap-2">
             {addOns.map((addOn, i) => (
               <div key={i} className="flex items-center gap-2">
@@ -636,7 +636,7 @@ function DishModal({
                     setAddOns((prev) => prev.map((a, j) => (j === i ? { ...a, name: e.target.value } : a)))
                   }
                   placeholder={t.dishModal.addOnNamePlaceholder}
-                  className="flex-1 min-w-0 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#002D09]/40"
+                  className="flex-1 min-w-0 bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40"
                 />
                 <input
                   type="number"
@@ -649,13 +649,13 @@ function DishModal({
                     )
                   }
                   placeholder="0"
-                  className="w-20 shrink-0 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#002D09]/40"
+                  className="w-20 shrink-0 bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40"
                 />
                 <button
                   type="button"
                   onClick={() => setAddOns((prev) => prev.filter((_, j) => j !== i))}
                   aria-label={t.dishModal.addOnRemove}
-                  className="text-[#343233]/70 hover:text-red-600 shrink-0"
+                  className="text-ink/70 hover:text-danger-600 shrink-0"
                 >
                   <X size={16} aria-hidden />
                 </button>
@@ -665,14 +665,14 @@ function DishModal({
           <button
             type="button"
             onClick={() => setAddOns((prev) => [...prev, { name: "", price: 0 }])}
-            className="flex items-center gap-1 text-xs font-medium mt-2 text-[#343233]/70 hover:text-[#002D09]"
+            className="flex items-center gap-1 text-xs font-medium mt-2 text-ink/70 hover:text-brand"
           >
             <Plus size={13} aria-hidden />
             {t.dishModal.addOnAdd}
           </button>
         </div>
 
-        {error && <p className="text-red-600 text-sm">{error}</p>}
+        {error && <p className="text-danger-600 text-sm">{error}</p>}
 
         <ModalActions
           saving={saving || processingImage}
@@ -773,7 +773,7 @@ function CategoryModal({
             className={inputClass}
           />
         </Field>
-        {error && <p className="text-red-600 text-sm">{error}</p>}
+        {error && <p className="text-danger-600 text-sm">{error}</p>}
         <ModalActions saving={saving} onClose={onClose} submitLabel={mode === "create" ? t.common.create : t.common.save} />
       </form>
     </ModalShell>
@@ -781,12 +781,12 @@ function CategoryModal({
 }
 
 const inputClass =
-  "w-full bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#002D09]/40";
+  "w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-xs text-[#343233]/70">{label}</span>
+      <span className="text-xs text-ink/70">{label}</span>
       {children}
     </label>
   );
@@ -807,14 +807,14 @@ function ModalActions({
       <button
         type="button"
         onClick={onClose}
-        className="flex-1 py-2 rounded-lg border border-[#002D09]/15 text-sm hover:bg-[#F7F8F4]"
+        className="flex-1 py-2 rounded-lg border border-brand/15 text-sm hover:bg-surface"
       >
         {t.common.cancel}
       </button>
       <button
         type="submit"
         disabled={saving}
-        className="flex-1 py-2 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-medium hover:brightness-105 disabled:opacity-50"
+        className="flex-1 py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105 disabled:opacity-50"
       >
         {saving ? t.common.saving : submitLabel}
       </button>
@@ -834,11 +834,11 @@ function ModalShell({
   const { t } = useDashboardLang();
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
-      <div className="bg-white border border-[#002D09]/10 rounded-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto">
         <DialogA11y onClose={onClose} label={title} />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold">{title}</h2>
-          <button onClick={onClose} aria-label={t.common.close} className="text-[#343233]/70 hover:text-[#002D09]">
+          <button onClick={onClose} aria-label={t.common.close} className="text-ink/70 hover:text-brand">
             <X size={18} aria-hidden />
           </button>
         </div>
@@ -932,36 +932,36 @@ function ImportModal({ onClose }: { onClose: () => void }) {
     <ModalShell title={t.menu.importModalTitle} onClose={onClose}>
       {step === "upload" && (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-[#343233]/70">{t.menu.importIntro}</p>
+          <p className="text-sm text-ink/70">{t.menu.importIntro}</p>
           <a
             href="/api/menu-items/template"
-            className="flex items-center justify-center gap-1.5 text-sm font-medium border border-[#002D09]/15 h-9 rounded-lg hover:bg-[#F7F8F4]"
+            className="flex items-center justify-center gap-1.5 text-sm font-medium border border-brand/15 h-9 rounded-lg hover:bg-surface"
           >
             {t.menu.downloadTemplate}
           </a>
-          <label className="flex items-center justify-center gap-1.5 text-sm font-semibold h-10 rounded-lg bg-[#E7FF00] text-[#002D09] hover:brightness-105 cursor-pointer">
+          <label className="flex items-center justify-center gap-1.5 text-sm font-semibold h-10 rounded-lg bg-highlight text-brand hover:brightness-105 cursor-pointer">
             <Upload size={15} aria-hidden />
             {loading ? t.menu.reading : t.menu.uploadFilledFile}
             <input type="file" accept=".xlsx,.xls" onChange={handleFileChange} disabled={loading} className="hidden" />
           </label>
-          <p className="text-xs text-[#343233]/70 text-center -mt-2">{t.menu.fileLimits}</p>
-          {error && <p className="text-red-600 text-sm">{error}</p>}
+          <p className="text-xs text-ink/70 text-center -mt-2">{t.menu.fileLimits}</p>
+          {error && <p className="text-danger-600 text-sm">{error}</p>}
         </div>
       )}
 
       {step === "preview" && (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-[#343233]/70">
+          <p className="text-sm text-ink/70">
             {t.menu.readyToImport(validRows.length)}
             {invalidRows.length > 0 ? t.menu.importErrorsSummary(invalidRows.length) : ""}.
           </p>
 
           {validRows.length > 0 && (
-            <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10 max-h-52 overflow-y-auto">
+            <div className="border border-brand/10 rounded-lg overflow-hidden divide-y divide-brand/10 max-h-52 overflow-y-auto">
               {validRows.map((r) => (
                 <div key={r.rowNumber} className="px-3 py-2 text-sm">
                   <span className="font-medium">{r.nombre}</span>
-                  <span className="text-[#343233]/70">
+                  <span className="text-ink/70">
                     {" "}
                     — {r.categoria} — {r.variablePrice ? t.menu.variablePriceLabel : `$${r.precio?.toFixed(2)}`}
                   </span>
@@ -971,29 +971,29 @@ function ImportModal({ onClose }: { onClose: () => void }) {
           )}
 
           {invalidRows.length > 0 && (
-            <div className="border border-red-200 bg-red-50 rounded-lg overflow-hidden divide-y divide-red-200 max-h-40 overflow-y-auto">
+            <div className="border border-danger-200 bg-danger-50 rounded-lg overflow-hidden divide-y divide-danger-200 max-h-40 overflow-y-auto">
               {invalidRows.map((r) => (
                 <div key={r.rowNumber} className="px-3 py-2 text-sm">
                   <span className="font-medium">{t.menu.row(r.rowNumber)}</span>
-                  <span className="text-red-700"> — {r.errors.join(", ")}</span>
+                  <span className="text-danger-700"> — {r.errors.join(", ")}</span>
                 </div>
               ))}
             </div>
           )}
 
-          {error && <p className="text-red-600 text-sm">{error}</p>}
+          {error && <p className="text-danger-600 text-sm">{error}</p>}
 
           <div className="flex gap-2">
             <button
               onClick={() => setStep("upload")}
-              className="flex-1 py-2 rounded-lg border border-[#002D09]/15 text-sm hover:bg-[#F7F8F4]"
+              className="flex-1 py-2 rounded-lg border border-brand/15 text-sm hover:bg-surface"
             >
               {t.menu.back}
             </button>
             <button
               onClick={handleConfirm}
               disabled={loading || validRows.length === 0}
-              className="flex-1 py-2 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-medium hover:brightness-105 disabled:opacity-50"
+              className="flex-1 py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105 disabled:opacity-50"
             >
               {loading ? t.menu.importing : t.menu.importConfirm(validRows.length)}
             </button>
@@ -1003,7 +1003,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
 
       {step === "done" && result && (
         <div className="flex flex-col gap-4 items-center text-center py-2">
-          <p className="text-sm text-[#343233]/80">
+          <p className="text-sm text-ink/80">
             {t.menu.importDonePrefix}
             <strong>{result.created}</strong>
             {t.menu.importDoneSuffix}
@@ -1011,7 +1011,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
           </p>
           <button
             onClick={() => window.location.reload()}
-            className="w-full py-2.5 rounded-lg bg-[#E7FF00] text-[#002D09] text-sm font-semibold hover:brightness-105"
+            className="w-full py-2.5 rounded-lg bg-highlight text-brand text-sm font-semibold hover:brightness-105"
           >
             {t.menu.viewUpdatedMenu}
           </button>

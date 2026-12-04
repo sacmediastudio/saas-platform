@@ -1525,7 +1525,7 @@ export const dashboardTranslations = {
       editTitle: "Editar promoción",
       kindLabel: "Tipo",
       kindPromo: "Promo",
-      kindSpecial: "Special",
+      kindSpecial: "Especial",
       promoTitle: "Título",
       promoTitlePlaceholder: "2x1 los martes",
       description: "Descripción",

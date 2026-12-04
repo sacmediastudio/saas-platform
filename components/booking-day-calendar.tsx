@@ -29,10 +29,10 @@ interface DayBlock {
 }
 
 const statusStyles: Record<DayBooking["status"], { className: string }> = {
-  PENDING: { className: "bg-amber-50 text-amber-700" },
-  CONFIRMED: { className: "bg-green-50 text-green-700" },
-  CANCELLED: { className: "bg-red-50 text-red-700" },
-  COMPLETED: { className: "bg-[#F7F8F4] text-[#343233]/70" },
+  PENDING: { className: "bg-warning-50 text-warning-700" },
+  CONFIRMED: { className: "bg-success-50 text-success-700" },
+  CANCELLED: { className: "bg-danger-50 text-danger-700" },
+  COMPLETED: { className: "bg-surface text-ink/70" },
 };
 
 function toDateParam(d: Date) {
@@ -159,7 +159,7 @@ export default function BookingDayCalendar({
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <button onClick={() => shiftDay(-1)} aria-label="Día anterior" className="p-1.5 hover:bg-[#F7F8F4] rounded-lg">
+        <button onClick={() => shiftDay(-1)} aria-label="Día anterior" className="p-1.5 hover:bg-surface rounded-lg">
           <ChevronLeft size={18} aria-hidden />
         </button>
         <div className="text-center">
@@ -167,34 +167,34 @@ export default function BookingDayCalendar({
             {hydrated ? date.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" }) : "\u00a0"}
           </p>
           {!isToday && (
-            <button onClick={() => setDate(new Date())} className="text-xs text-[#343233]/70 underline">
+            <button onClick={() => setDate(new Date())} className="text-xs text-ink/70 underline">
               {t.calendar.backToToday}
             </button>
           )}
         </div>
-        <button onClick={() => shiftDay(1)} aria-label="Día siguiente" className="p-1.5 hover:bg-[#F7F8F4] rounded-lg">
+        <button onClick={() => shiftDay(1)} aria-label="Día siguiente" className="p-1.5 hover:bg-surface rounded-lg">
           <ChevronRight size={18} aria-hidden />
         </button>
       </div>
 
       {loading ? (
-        <p className="text-sm text-[#343233]/70">{t.calendar.loading}</p>
+        <p className="text-sm text-ink/70">{t.calendar.loading}</p>
       ) : !dayHours?.isOpen ? (
-        <p className="text-sm text-[#343233]/70 py-6 text-center border border-[#002D09]/10 rounded-lg">
+        <p className="text-sm text-ink/70 py-6 text-center border border-brand/10 rounded-lg">
           {t.calendar.closedDay}
         </p>
       ) : (
-        <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10">
+        <div className="border border-brand/10 rounded-lg overflow-hidden divide-y divide-brand/10">
           {rows.map((row) => {
             if (row.kind === "booking-continues") {
-              return <div key={row.minute} className="h-2 bg-[#F7F8F4]" />;
+              return <div key={row.minute} className="h-2 bg-surface" />;
             }
             if (row.kind === "block") {
               return (
-                <div key={row.minute} className="flex items-center gap-2.5 px-3.5 py-2 bg-red-50/60">
-                  <span className="text-xs text-[#343233]/70 w-16 shrink-0">{minutesToLabel(row.minute)}</span>
-                  <Lock size={13} className="text-red-500 shrink-0" aria-hidden />
-                  <span className="text-xs text-red-700">{row.block?.reason || t.calendar.blockedFallback}</span>
+                <div key={row.minute} className="flex items-center gap-2.5 px-3.5 py-2 bg-danger-50/60">
+                  <span className="text-xs text-ink/70 w-16 shrink-0">{minutesToLabel(row.minute)}</span>
+                  <Lock size={13} className="text-danger-500 shrink-0" aria-hidden />
+                  <span className="text-xs text-danger-700">{row.block?.reason || t.calendar.blockedFallback}</span>
                 </div>
               );
             }
@@ -203,10 +203,10 @@ export default function BookingDayCalendar({
               const s = statusStyles[b.status];
               return (
                 <div key={row.minute} className="flex flex-wrap items-start gap-2.5 px-3.5 py-2.5">
-                  <span className="text-xs text-[#343233]/70 w-16 shrink-0 pt-0.5">{minutesToLabel(row.minute)}</span>
+                  <span className="text-xs text-ink/70 w-16 shrink-0 pt-0.5">{minutesToLabel(row.minute)}</span>
                   <div className="flex-1 min-w-[160px]">
                     <p className="text-sm font-medium">{b.serviceName}</p>
-                    <p className="text-xs text-[#343233]/70">
+                    <p className="text-xs text-ink/70">
                       {b.customerName}
                       {b.staffName ? ` · ${lang === "en" ? "with" : "con"} ${b.staffName}` : ""} · {b.durationMinutes} min
                     </p>
@@ -214,7 +214,7 @@ export default function BookingDayCalendar({
                       {b.customerPhone && (
                         <a
                           href={`tel:${b.customerPhone.replace(/\s+/g, "")}`}
-                          className="flex items-center gap-1 text-xs text-[#343233]/70 hover:text-[#002D09] underline"
+                          className="flex items-center gap-1 text-xs text-ink/70 hover:text-brand underline"
                         >
                           <Phone size={11} aria-hidden />
                           {b.customerPhone}
@@ -222,7 +222,7 @@ export default function BookingDayCalendar({
                       )}
                       <a
                         href={`mailto:${b.customerEmail}`}
-                        className="flex items-center gap-1 text-xs text-[#343233]/70 hover:text-[#002D09] underline"
+                        className="flex items-center gap-1 text-xs text-ink/70 hover:text-brand underline"
                       >
                         <Mail size={11} aria-hidden />
                         {b.customerEmail}
@@ -237,7 +237,7 @@ export default function BookingDayCalendar({
                       <button
                         onClick={() => handleUpdateStatus(b.id, "CONFIRMED")}
                         disabled={updating === b.id}
-                        className="text-xs px-2 py-1 rounded-lg border border-[#002D09]/15 hover:bg-white"
+                        className="text-xs px-2 py-1 rounded-lg border border-brand/15 hover:bg-white"
                       >
                         {t.calendar.confirm}
                       </button>
@@ -246,7 +246,7 @@ export default function BookingDayCalendar({
                       <button
                         onClick={() => handleUpdateStatus(b.id, "CANCELLED")}
                         disabled={updating === b.id}
-                        className="text-xs px-2 py-1 rounded-lg border border-[#002D09]/15 hover:bg-white"
+                        className="text-xs px-2 py-1 rounded-lg border border-brand/15 hover:bg-white"
                       >
                         {t.calendar.cancel}
                       </button>
@@ -260,10 +260,10 @@ export default function BookingDayCalendar({
               <button
                 key={row.minute}
                 onClick={() => onCreateBooking(dateParam, `${String(Math.floor(row.minute / 60)).padStart(2, "0")}:${String(row.minute % 60).padStart(2, "0")}`)}
-                className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-[#F7F8F4] text-left group"
+                className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-surface text-left group"
               >
-                <span className="text-xs text-[#343233]/70 w-16 shrink-0">{minutesToLabel(row.minute)}</span>
-                <span className="text-xs text-[#343233]/70 group-hover:text-[#002D09] flex items-center gap-1">
+                <span className="text-xs text-ink/70 w-16 shrink-0">{minutesToLabel(row.minute)}</span>
+                <span className="text-xs text-ink/70 group-hover:text-brand flex items-center gap-1">
                   <Plus size={12} aria-hidden />
                   {t.calendar.freeSlot}
                 </span>
@@ -271,7 +271,7 @@ export default function BookingDayCalendar({
             );
           })}
           {rows.length === 0 && (
-            <p className="px-3.5 py-4 text-sm text-[#343233]/70">Sin horario configurado para este día.</p>
+            <p className="px-3.5 py-4 text-sm text-ink/70">Sin horario configurado para este día.</p>
           )}
         </div>
       )}

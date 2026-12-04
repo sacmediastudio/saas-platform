@@ -97,7 +97,7 @@ export default function LoyaltyView({
             type="checkbox"
             checked={enabled}
             onChange={(e) => setEnabled(e.target.checked)}
-            className="w-4 h-4 accent-[#E7FF00]"
+            className="w-4 h-4 accent-highlight"
           />
           <span className="text-sm font-medium">{t.loyalty.activate}</span>
         </label>
@@ -112,7 +112,7 @@ export default function LoyaltyView({
                 max="50"
                 value={visitsNeeded}
                 onChange={(e) => setVisitsNeeded(Number(e.target.value))}
-                className="w-20 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
+                className="w-20 bg-surface border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
               />
             </label>
             <label className="flex items-start gap-3 mb-4">
@@ -121,7 +121,7 @@ export default function LoyaltyView({
                 value={reward}
                 onChange={(e) => setReward(e.target.value)}
                 placeholder={t.loyalty.rewardPlaceholder}
-                className="flex-1 bg-[#F7F8F4] border border-[#002D09]/15 rounded-lg px-3 py-1.5 text-sm outline-none"
+                className="flex-1 bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
               />
             </label>
 
@@ -129,16 +129,13 @@ export default function LoyaltyView({
               <span className="text-sm w-40 shrink-0 pt-1.5">{t.loyalty.walletLogo}</span>
               <div className="flex-1 flex items-center gap-3">
                 {walletLogoUrl && (
-                  <div
-                    className="w-14 h-14 rounded-lg flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: "#e5e5e5" }}
-                  >
+                  <div className="w-14 h-14 rounded-lg flex items-center justify-center shrink-0 bg-neutral-200">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={walletLogoUrl} alt="" className="max-w-full max-h-full object-contain" />
                   </div>
                 )}
                 <div>
-                  <label className="text-xs px-2.5 py-1.5 rounded-lg border border-[#002D09]/15 hover:bg-[#F7F8F4] cursor-pointer inline-block">
+                  <label className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/15 hover:bg-surface cursor-pointer inline-block">
                     {uploadingLogo ? t.loyalty.uploadingLogo : t.loyalty.uploadWalletLogo}
                     <input
                       type="file"
@@ -150,23 +147,23 @@ export default function LoyaltyView({
                       }}
                     />
                   </label>
-                  <p className="text-xs text-[#343233]/70 mt-1 max-w-xs">{t.loyalty.walletLogoHint}</p>
+                  <p className="text-xs text-ink/70 mt-1 max-w-xs">{t.loyalty.walletLogoHint}</p>
                 </div>
               </div>
             </div>
 
             <p className="text-sm font-medium mb-1.5">{t.loyalty.registerLinkLabel}</p>
-            <div className="flex items-center gap-2 bg-[#F7F8F4] rounded-lg px-3 py-2 mb-2">
-              <span className="text-sm text-[#002D09] truncate flex-1">{registerUrl}</span>
+            <div className="flex items-center gap-2 bg-surface rounded-lg px-3 py-2 mb-2">
+              <span className="text-sm text-brand truncate flex-1">{registerUrl}</span>
               <LinkQrButton url={registerUrl} hint={t.loyalty.registerQrHint} />
             </div>
-            <p className="text-xs text-[#343233]/70 mb-5">{t.loyalty.registerLinkHint}</p>
+            <p className="text-xs text-ink/70 mb-5">{t.loyalty.registerLinkHint}</p>
 
             <p className="text-sm font-medium mb-1.5">{t.loyalty.lookupLinkLabel}</p>
-            <div className="flex items-center gap-2 bg-[#F7F8F4] rounded-lg px-3 py-2 mb-2">
-              <span className="text-sm text-[#002D09] truncate flex-1">{publicUrl}</span>
+            <div className="flex items-center gap-2 bg-surface rounded-lg px-3 py-2 mb-2">
+              <span className="text-sm text-brand truncate flex-1">{publicUrl}</span>
             </div>
-            <p className="text-xs text-[#343233]/70 mb-4">{t.loyalty.shareLinkHint}</p>
+            <p className="text-xs text-ink/70 mb-4">{t.loyalty.shareLinkHint}</p>
           </>
         )}
 
@@ -174,12 +171,12 @@ export default function LoyaltyView({
           <button
             onClick={handleSave}
             disabled={saving}
-            className="text-sm font-semibold px-4 h-9 rounded-lg bg-[#E7FF00] text-[#002D09] hover:brightness-105 disabled:opacity-50"
+            className="text-sm font-semibold px-4 h-9 rounded-lg bg-highlight text-brand hover:brightness-105 disabled:opacity-50"
           >
             {saving ? t.loyalty.saving : t.loyalty.save}
           </button>
           {saved && (
-            <span className="flex items-center gap-1 text-sm text-green-700">
+            <span className="flex items-center gap-1 text-sm text-success-700">
               <Check size={14} aria-hidden /> {t.loyalty.saved}
             </span>
           )}
@@ -190,16 +187,16 @@ export default function LoyaltyView({
         <DashboardCard>
           <h2 className="text-sm font-semibold mb-3">{t.loyalty.customersWithStamps}</h2>
 
-          {cards.length === 0 && <p className="text-sm text-[#343233]/70">{t.loyalty.noCustomersYet}</p>}
+          {cards.length === 0 && <p className="text-sm text-ink/70">{t.loyalty.noCustomersYet}</p>}
 
-          <div className="border border-[#002D09]/10 rounded-lg overflow-hidden divide-y divide-[#002D09]/10">
+          <div className="border border-brand/10 rounded-lg overflow-hidden divide-y divide-brand/10">
             {cards.map((c) => {
               const hasReward = c.stamps >= visitsNeeded;
               return (
                 <div key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
                   <div className="flex-1 min-w-[160px]">
                     <p className="text-sm font-medium">{c.customerName ?? c.customerEmail}</p>
-                    <p className="text-xs text-[#343233]/70">{c.customerEmail}</p>
+                    <p className="text-xs text-ink/70">{c.customerEmail}</p>
                   </div>
                   <span className="text-sm font-semibold shrink-0">
                     {c.stamps} / {visitsNeeded} {t.loyalty.stamps}
@@ -208,13 +205,13 @@ export default function LoyaltyView({
                     <button
                       onClick={() => handleRedeem(c)}
                       disabled={redeeming === c.id}
-                      className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-[#E7FF00] text-[#002D09] font-medium hover:brightness-105 shrink-0"
+                      className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-highlight text-brand font-medium hover:brightness-105 shrink-0"
                     >
                       <Gift size={13} aria-hidden />
                       {t.loyalty.markRedeemed}
                     </button>
                   ) : (
-                    <span className="text-xs text-[#343233]/70 shrink-0">{t.loyalty.notYet}</span>
+                    <span className="text-xs text-ink/70 shrink-0">{t.loyalty.notYet}</span>
                   )}
                 </div>
               );
