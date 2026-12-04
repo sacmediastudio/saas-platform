@@ -22,6 +22,24 @@ export async function getLiveSubscription(tenantId: string): Promise<Stripe.Subs
   }
 }
 
+const OPEN_STATUSES: Stripe.Subscription.Status[] = ["active", "trialing", "past_due", "unpaid", "paused"];
+
+/**
+ * ¿Este cliente ya tiene una suscripción en Stripe? Se pregunta antes de abrir
+ * la página de pago: si el aviso de Stripe (webhook) se demora, nuestra base
+ * todavía no la conoce y se terminaría cobrando dos veces.
+ */
+export async function hasOpenSubscription(customerId: string): Promise<boolean> {
+  try {
+    const list = await getStripe().subscriptions.list({ customer: customerId, status: "all", limit: 20 });
+    return list.data.some((s) => OPEN_STATUSES.includes(s.status));
+  } catch (err: any) {
+    // ID viejo de otro ambiente de Stripe (test ↔ live): ahí no hay nada.
+    if (err?.code === "resource_missing") return false;
+    throw err;
+  }
+}
+
 /**
  * ¿La suscripción ya cobra este módulo? Cuenta el precio normal y el
  * multi-restaurante, para no sumar el mismo módulo dos veces.

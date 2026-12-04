@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
 import { requireTenant } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getEnabledModules } from "@/lib/modules";
+import { getBillableModules, getEnabledModules, MODULE_ORDER } from "@/lib/modules";
 import { ensureTrialEndsAt, getBillingStatus } from "@/lib/billing-status";
 import { getOrdersLock } from "@/lib/orders-lock";
 import BillingView from "./billing-view";
 
-export default async function BillingPage() {
+export default async function BillingPage({ searchParams }: { searchParams: { checkout?: string } }) {
   const session = await requireTenant();
 
   const [tenant, subscription, user] = await Promise.all([
@@ -17,34 +17,42 @@ export default async function BillingPage() {
   if (!tenant) redirect("/login");
 
   const trialEndsAt = await ensureTrialEndsAt(db, tenant);
+  const status = getBillingStatus({ trialEndsAt }, subscription);
+  // Si alguna vez tuvo una suscripción pero ya la canceló, el ID queda
+  // guardado igual: por eso hay que mirar también el estado.
+  const subscribed = Boolean(subscription?.stripeSubscriptionId) && subscription?.status !== "canceled";
+
+  const can = (permission: "BILLING" | "SETTINGS") =>
+    session.role === "OWNER" || Boolean(user?.permissions.includes(permission));
+
+  const enabled = getEnabledModules(tenant);
+  const billable = getBillableModules(enabled);
+  const billed = subscription?.items.map((i) => i.module) ?? [];
+  const currentPeriodEnd = subscription?.currentPeriodEnd ?? null;
+
   const ordersLock = getOrdersLock({
-    hasMenu: getEnabledModules(tenant).includes("RESTAURANT"),
+    hasMenu: enabled.includes("RESTAURANT"),
     eatsActive: tenant.nowEnabled,
-    canEditSettings: session.role === "OWNER" || Boolean(user?.permissions.includes("SETTINGS")),
-    trialExpired: getBillingStatus({ trialEndsAt }, subscription) === "trial_expired",
+    canEditSettings: can("SETTINGS"),
+    trialExpired: status === "trial_expired",
   });
 
   return (
     <BillingView
-      enabledModules={getEnabledModules(tenant)}
+      // Una suscripción que en Stripe está en prueba no está vencida,
+      // aunque la prueba gratis de la app ya haya terminado.
+      state={subscribed && subscription?.status === "trialing" ? "stripe_trial" : status}
+      subscribed={subscribed}
+      trialEndsAt={trialEndsAt.toISOString()}
+      currentPeriodEnd={currentPeriodEnd?.toISOString() ?? null}
+      periodEnded={Boolean(currentPeriodEnd && currentPeriodEnd.getTime() < Date.now())}
+      // Lo que se cobra, más lo que Stripe ya esté cobrando.
+      modules={MODULE_ORDER.filter((m) => enabled.includes(m) && (billable.includes(m) || billed.includes(m)))}
+      hasOrders={enabled.includes("ORDERS")}
       groupDiscount={tenant.groupDiscount}
       ordersLock={ordersLock}
-      subscription={
-        subscription
-          ? {
-              status: subscription.status,
-              currentPeriodEnd: subscription.currentPeriodEnd?.toISOString() ?? null,
-              // Si alguna vez tuvo una suscripción pero ya la canceló,
-              // el ID queda guardado igual (no lo borramos) — por eso
-              // hay que mirar el ESTADO actual, no solo si existe el
-              // campo, o el botón se queda trabado en "Gestionar
-              // facturación" para siempre después de la primera vez,
-              // sin volver a ofrecer "Suscribirse".
-              hasStripeSubscription: subscription.status === "active" || subscription.status === "past_due",
-              billedModules: subscription.items.map((i) => i.module),
-            }
-          : null
-      }
+      canBill={can("BILLING")}
+      checkout={searchParams.checkout ?? null}
     />
   );
 }

@@ -57,6 +57,16 @@ export function getEnabledModules(tenant: {
 }
 
 /**
+ * Los módulos que se cobran. Smartlink es gratis con cualquier cuenta: si el
+ * negocio tiene otro módulo, no se suma al cobro. (Las cuentas antiguas que
+ * solo tienen Smartlink quedan como estaban.)
+ */
+export function getBillableModules(enabled: ModuleType[]): ModuleType[] {
+  const paid = enabled.filter((m) => m !== "SMARTLINK");
+  return paid.length > 0 ? paid : enabled;
+}
+
+/**
  * Igual que requirePermission() en lib/auth.ts, pero para el candado de
  * módulo pago en vez de un permiso de staff — evita que un negocio sin
  * Orders activo llegue a las rutas de Estaciones/Impresoras/Category

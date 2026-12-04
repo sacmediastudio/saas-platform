@@ -1,206 +1,237 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { Check } from "lucide-react";
-import { modulePrice, MODULE_ORDER, type ModuleType } from "@/lib/modules";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { modulePrice, type ModuleType } from "@/lib/modules";
 import { formatCurrency } from "@/lib/currency";
 import DashboardCard from "@/components/dashboard-card";
 import OrdersActivation from "@/components/orders-activation";
+import { Button, focusRing } from "@/components/button";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { useHydrated } from "@/lib/use-hydrated";
+import { serverErrorText } from "@/lib/server-error-text";
 import type { OrdersLock } from "@/lib/orders-lock";
+import type { BillingStatus } from "@/lib/billing-status";
 import PageHeader from "@/components/page-header";
 
-interface SubscriptionData {
-  status: string;
-  currentPeriodEnd: string | null;
-  hasStripeSubscription: boolean;
-  billedModules: ModuleType[];
-}
+type State = BillingStatus | "stripe_trial";
+type Action = "checkout" | "portal";
 
-// Reutiliza los mismos nombres de módulo que ya están traducidos en el
-// nav (t.nav.menu/bookings/smartlink), en vez de duplicarlos acá —
-// MODULE_LABELS (en lib/modules.ts) queda fijo en español a propósito,
-// porque también lo usa el panel de admin, que no es parte de esta
-// traducción.
-function moduleLabel(m: ModuleType, t: ReturnType<typeof useDashboardLang>["t"]): string {
-  if (m === "RESTAURANT") return t.nav.menu;
-  if (m === "SMALL_BUSINESS") return t.nav.bookings;
-  if (m === "ORDERS") return t.nav.orders;
-  return t.nav.smartlink;
-}
+// Cuántas veces se vuelve a consultar mientras llega el aviso de Stripe.
+const CONFIRM_TRIES = 5;
 
 export default function BillingView({
-  enabledModules,
-  subscription,
-  ordersLock,
+  state,
+  subscribed,
+  trialEndsAt,
+  currentPeriodEnd,
+  periodEnded,
+  modules,
+  hasOrders,
   groupDiscount,
+  ordersLock,
+  canBill,
+  checkout,
 }: {
-  enabledModules: ModuleType[];
+  state: State;
+  subscribed: boolean;
+  trialEndsAt: string;
+  currentPeriodEnd: string | null;
+  periodEnded: boolean;
+  modules: ModuleType[];
+  hasOrders: boolean;
   groupDiscount: boolean;
-  subscription: SubscriptionData | null;
   ordersLock: OrdersLock | null;
+  canBill: boolean;
+  checkout: string | null;
 }) {
   const { t, lang } = useDashboardLang();
+  const b = t.billing;
+  const router = useRouter();
   const hydrated = useHydrated();
-  const [loading, setLoading] = useState<"checkout" | "portal" | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Si Stripe responde que la situación es otra, se ofrece el botón que corresponde.
+  const [override, setOverride] = useState<Action | null>(null);
+  const [ordersActivated, setOrdersActivated] = useState(false);
+  const [tries, setTries] = useState(0);
 
-  const STATUS_LABELS: Record<string, { label: string; className: string }> = {
-    trialing: { label: t.billing.statusTrialing, className: "bg-warning-50 text-warning-700" },
-    active: { label: t.billing.statusActive, className: "bg-success-50 text-success-700" },
-    past_due: { label: t.billing.statusPastDue, className: "bg-danger-50 text-danger-700" },
-    canceled: { label: t.billing.statusCanceled, className: "bg-surface text-ink/70" },
+  // Al volver de pagar, el aviso de Stripe puede tardar unos segundos.
+  const confirming = checkout === "success" && !subscribed;
+  const waiting = confirming && tries < CONFIRM_TRIES;
+
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => {
+      router.refresh();
+      setTries((n) => n + 1);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [waiting, tries, router]);
+
+  // Las fechas dependen de la zona horaria de quien mira: se escriben ya en el navegador.
+  const date = (iso: string) =>
+    new Date(iso).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" });
+  const withDate = (text: string, iso: string) => (hydrated ? text.replace("{date}", date(iso)) : " ");
+
+  function explanation(): string {
+    if (state === "trialing") return withDate(b.explainTrial, trialEndsAt);
+    if (state === "trial_expired") return withDate(b.explainTrialExpired, trialEndsAt);
+    if (state === "past_due") return b.explainPastDue;
+    if (state === "stripe_trial") {
+      return currentPeriodEnd ? withDate(b.explainStripeTrial, currentPeriodEnd) : b.explainStripeTrialNoDate;
+    }
+    if (state === "active") {
+      return currentPeriodEnd ? withDate(b.explainActive, currentPeriodEnd) : b.explainActiveNoDate;
+    }
+    if (!currentPeriodEnd) return b.explainCanceled;
+    return withDate(periodEnded ? b.explainCanceledPast : b.explainCanceledFuture, currentPeriodEnd);
+  }
+
+  const BADGES: Record<State, { label: string; className: string }> = {
+    trialing: { label: b.statusTrialing, className: "bg-warning-50 text-warning-700" },
+    stripe_trial: { label: b.statusTrialing, className: "bg-warning-50 text-warning-700" },
+    trial_expired: { label: b.statusTrialExpired, className: "bg-danger-50 text-danger-700" },
+    active: { label: b.statusActive, className: "bg-success-50 text-success-700" },
+    past_due: { label: b.statusPastDue, className: "bg-danger-50 text-danger-700" },
+    canceled: { label: b.statusCanceled, className: "bg-surface text-ink/70" },
   };
 
-  const status = subscription?.status ?? "trialing";
-  const statusMeta = STATUS_LABELS[status] ?? STATUS_LABELS.trialing;
+  const price = (amount: number) => `${formatCurrency(amount, "USD")}${b.perMonth}`;
+  const total = modules.reduce((sum, m) => sum + modulePrice(m, groupDiscount), 0);
 
-  const total = enabledModules.reduce((sum, m) => sum + modulePrice(m, groupDiscount), 0);
+  // Mismos nombres que en el menú lateral.
+  const moduleName = (m: ModuleType) =>
+    ({ RESTAURANT: t.nav.menu, SMALL_BUSINESS: t.nav.bookings, ORDERS: t.nav.orders, SMARTLINK: t.nav.smartlink })[m];
 
-  async function handleCheckout() {
-    setLoading("checkout");
+  const action: Action | null = override ?? (subscribed ? "portal" : modules.length > 0 ? "checkout" : null);
+
+  async function openStripe(kind: Action) {
+    setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/billing/checkout", { method: "POST" });
-      const body = await res.json();
+      const res = await fetch(`/api/billing/${kind}`, { method: "POST" });
       if (!res.ok) {
-        setError(body?.error ?? t.billing.checkoutError);
-        setLoading(null);
+        const code = await res
+          .clone()
+          .json()
+          .then((body) => body.code)
+          .catch(() => null);
+        if (code === "alreadySubscribed") setOverride("portal");
+        if (code === "noSubscription") setOverride("checkout");
+        setError(await serverErrorText(res, t.serverErrors, kind === "checkout" ? b.checkoutError : b.portalError));
+        setLoading(false);
         return;
       }
+      const body = await res.json();
       window.location.href = body.url;
     } catch {
-      setError(t.billing.genericError);
-      setLoading(null);
+      setError(b.genericError);
+      setLoading(false);
     }
   }
 
-  async function handlePortal() {
-    setLoading("portal");
-    setError(null);
-    try {
-      const res = await fetch("/api/billing/portal", { method: "POST" });
-      const body = await res.json();
-      if (!res.ok) {
-        setError(body?.error ?? t.billing.portalError);
-        setLoading(null);
-        return;
-      }
-      window.location.href = body.url;
-    } catch {
-      setError(t.billing.genericError);
-      setLoading(null);
-    }
-  }
+  const banner =
+    checkout === "cancelled"
+      ? { text: b.checkoutCancelled, className: "bg-white border border-brand/10 text-ink/70" }
+      : checkout === "success" && (state === "active" || state === "stripe_trial")
+        ? { text: b.checkoutSuccess, className: "bg-success-50 text-success-700" }
+        : confirming
+          ? { text: waiting ? b.checkoutConfirming : b.checkoutPending, className: "bg-warning-50 text-warning-700" }
+          : null;
+
+  const showOrders = !hasOrders && canBill && !waiting;
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={t.billing.title} subtitle={t.billing.subtitle} />
+      <PageHeader title={b.title} subtitle={b.subtitle} />
 
-      <DashboardCard>
-      <Suspense fallback={null}>
-        <CheckoutBanner />
-      </Suspense>
+      {banner && (
+        <p role="status" className={`text-sm rounded-lg px-3 py-2.5 ${banner.className}`}>
+          {banner.text}
+        </p>
+      )}
+      {ordersActivated && (
+        <p role="status" className="text-sm rounded-lg px-3 py-2.5 bg-success-50 text-success-700">
+          {t.ordersActivation.done}
+        </p>
+      )}
 
       <div className="grid gap-5 items-start lg:grid-cols-2">
-      <div className="border border-brand/10 rounded-lg p-5">
-        <div className="flex items-center justify-between mb-4">
-          <span className="text-sm font-semibold">{t.billing.subscriptionStatus}</span>
-          <span className={`text-xs px-2.5 py-1 rounded-lg font-medium ${statusMeta.className}`}>
-            {statusMeta.label}
-          </span>
-        </div>
+        <DashboardCard>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-brand">{b.yourSubscription}</h2>
+            <span className={`text-xs font-semibold px-2 py-0.5 rounded-md ${BADGES[state].className}`}>
+              {BADGES[state].label}
+            </span>
+          </div>
+          <p className="text-sm text-ink/70 mt-2">{explanation()}</p>
 
-        <div className="flex flex-col gap-2 mb-4">
-          {MODULE_ORDER.filter((m) => enabledModules.includes(m)).map((m) => (
-            <div key={m} className="flex items-center justify-between text-sm">
-              <span className="flex items-center gap-2">
-                <Check size={14} className="text-brand" aria-hidden />
-                {moduleLabel(m, t)}
-              </span>
-              <span className="font-medium">
-                {formatCurrency(modulePrice(m, groupDiscount), "USD")}
-                {t.billing.perMonth}
-              </span>
-            </div>
-          ))}
-        </div>
+          {modules.length > 0 ? (
+            <ul className="mt-4 border border-brand/10 rounded-lg divide-y divide-brand/10">
+              {modules.map((m) => (
+                <li key={m} className="flex items-center justify-between gap-4 px-3 sm:px-4 py-3 text-sm">
+                  <span className="min-w-0 break-words">{moduleName(m)}</span>
+                  <span className="whitespace-nowrap">{price(modulePrice(m, groupDiscount))}</span>
+                </li>
+              ))}
+              <li className="flex flex-wrap items-center justify-between gap-x-4 px-3 sm:px-4 py-3 bg-surface rounded-b-lg">
+                <span className="text-sm font-semibold">{b.monthlyTotal}</span>
+                <span className="text-lg font-bold whitespace-nowrap">{price(total)}</span>
+              </li>
+            </ul>
+          ) : (
+            <p className="mt-4 text-sm text-ink/70">{b.noPaidModules}</p>
+          )}
 
-        <div className="flex items-center justify-between pt-3 border-t border-brand/10 mb-5">
-          <span className="text-sm font-semibold">{t.billing.monthlyTotal}</span>
-          <span className="text-lg font-bold">
-            {formatCurrency(total, "USD")}
-            {t.billing.perMonth}
-          </span>
-        </div>
+          {!canBill ? (
+            <p className="mt-4 text-sm text-ink/70">{b.noPermission}</p>
+          ) : (
+            action &&
+            !waiting && (
+              <div className="mt-4 flex flex-col gap-3">
+                {error && (
+                  <p role="alert" className="text-sm text-danger-700">
+                    {error}
+                  </p>
+                )}
+                <Button className="w-full sm:w-auto sm:self-start" disabled={loading} onClick={() => openStripe(action)}>
+                  {action === "checkout"
+                    ? loading
+                      ? b.redirecting
+                      : b.subscribe
+                    : loading
+                      ? b.opening
+                      : state === "past_due"
+                        ? b.updatePayment
+                        : b.manageBilling}
+                </Button>
+              </div>
+            )
+          )}
+        </DashboardCard>
 
-        {subscription?.currentPeriodEnd && (
-          <p className="text-xs text-ink/70 mb-4">
-            {status === "canceled" ? t.billing.ends : t.billing.renews}{" "}
-            {hydrated &&
-              new Date(subscription.currentPeriodEnd).toLocaleDateString(lang, {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-          </p>
+        {showOrders && (
+          <OrdersActivation
+            lock={ordersLock}
+            pastDue={state === "past_due"}
+            groupDiscount={groupDiscount}
+            onActivated={() => setOrdersActivated(true)}
+          />
         )}
-
-        {error && <p className="text-danger-600 text-sm mb-3">{error}</p>}
-
-        {subscription?.hasStripeSubscription ? (
-          <button
-            onClick={handlePortal}
-            disabled={loading !== null}
-            className="w-full py-2.5 rounded-lg bg-highlight text-brand text-sm font-semibold hover:brightness-105 disabled:opacity-50"
-          >
-            {loading === "portal" ? t.billing.opening : t.billing.manageBilling}
-          </button>
-        ) : (
-          <button
-            onClick={handleCheckout}
-            disabled={loading !== null}
-            className="w-full py-2.5 rounded-lg bg-highlight text-brand text-sm font-semibold hover:brightness-105 disabled:opacity-50"
-          >
-            {loading === "checkout" ? t.billing.redirecting : t.billing.subscribe}
-          </button>
-        )}
       </div>
 
-      <div className="flex flex-col gap-4 min-w-0">
-      {!enabledModules.includes("ORDERS") && <OrdersActivation lock={ordersLock} groupDiscount={groupDiscount} />}
-
-      <p className="text-xs text-ink/70">
-        {t.billing.footerBefore}
-        <a href="/dashboard/modules" className="underline hover:text-brand">
-          {t.nav.modules}
-        </a>
-        {t.billing.footerAfter}
-      </p>
-      </div>
-      </div>
-      </DashboardCard>
+      {/* Con la prueba vencida, Módulos está bloqueado: no se enlaza. */}
+      {canBill && state !== "trial_expired" && (
+        <p className="text-sm text-ink/70">
+          {b.footerBefore}
+          <Link href="/dashboard/modules" className={`underline rounded-sm hover:text-brand ${focusRing}`}>
+            {t.nav.modules}
+          </Link>
+          {state === "active" ? b.footerActive : subscribed ? b.footerPlain : b.footerNotSubscribed}
+        </p>
+      )}
     </div>
   );
-}
-
-function CheckoutBanner() {
-  const { t } = useDashboardLang();
-  const searchParams = useSearchParams();
-  const checkout = searchParams.get("checkout");
-  if (checkout === "success") {
-    return (
-      <p className="text-sm text-success-700 bg-success-50 rounded-lg px-3 py-2 mb-4">{t.billing.checkoutSuccess}</p>
-    );
-  }
-  if (checkout === "cancelled") {
-    return (
-      <p className="text-sm text-ink/70 bg-surface rounded-lg px-3 py-2 mb-4">
-        {t.billing.checkoutCancelled}
-      </p>
-    );
-  }
-  return null;
 }

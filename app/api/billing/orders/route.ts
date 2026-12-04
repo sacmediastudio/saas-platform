@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
-import { getEnabledModules, modulePrice } from "@/lib/modules";
+import { getBillableModules, getEnabledModules, modulePrice } from "@/lib/modules";
 import { getStripe, getOrCreateStripeCustomer, isStripeConfigured, priceIdFor, isMissingGroupPrice } from "@/lib/stripe";
-import { addItemChargingNow, enableModule, getLiveSubscription, hasModule } from "@/lib/billing-modules";
+import {
+  addItemChargingNow,
+  enableModule,
+  getLiveSubscription,
+  hasModule,
+  hasOpenSubscription,
+} from "@/lib/billing-modules";
 
 // Activación self-service de Zertoo Orders desde Facturación.
 //   GET  -> qué va a pasar y cuánto se cobra (para confirmarlo antes)
@@ -27,21 +33,35 @@ async function loadContext() {
   // Sin el Price de Orders NO se activa nada: antes que regalar el
   // módulo por una variable sin configurar, se avisa del error.
   if (!isStripeConfigured() || !priceId) {
-    return { error: "La facturación de Orders todavía no está configurada.", status: 503 } as const;
+    return { error: "La facturación de Orders todavía no está configurada.", code: "ordersBillingNotConfigured", status: 503 } as const;
   }
 
   const enabled = getEnabledModules(tenant as any);
-  if (enabled.includes("ORDERS")) return { error: "Zertoo Orders ya está activo.", status: 400 } as const;
+  if (enabled.includes("ORDERS")) {
+    return { error: "Zertoo Orders ya está activo.", code: "ordersAlreadyActive", status: 400 } as const;
+  }
   if (!enabled.includes("RESTAURANT") || !tenant.nowEnabled) {
-    return { error: "Para activar Orders primero necesitas tener Menú y Zertoo Eats activos.", status: 400 } as const;
+    return {
+      error: "Para activar Orders primero necesitas tener Menú y Zertoo Eats activos.",
+      code: "ordersNeedsMenuEats",
+      status: 400,
+    } as const;
   }
 
   const sub = await getLiveSubscription(tenant.id);
   if (sub && sub.status !== "active" && sub.status !== "trialing") {
     return {
       error: "Tienes un pago pendiente. Actualiza tu tarjeta en \"Ver facturas y método de pago\" y vuelve a intentarlo.",
+      code: "paymentPending",
       status: 409,
     } as const;
+  }
+
+  if (!sub) {
+    const saved = await db.subscription.findUnique({ where: { tenantId: tenant.id } });
+    if (saved?.stripeCustomerId && (await hasOpenSubscription(saved.stripeCustomerId))) {
+      return { error: "Ya tienes una suscripción, así que no se creó otra.", code: "alreadySubscribed", status: 409 } as const;
+    }
   }
 
   const mode: "checkout" | "charge" | "included" = !sub
@@ -55,7 +75,7 @@ async function loadContext() {
 
 export async function GET() {
   const ctx = await loadContext();
-  if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+  if ("error" in ctx) return NextResponse.json({ error: ctx.error, code: ctx.code }, { status: ctx.status });
 
   let amountDueNow: number | null = null;
   if (ctx.mode === "charge" && ctx.sub) {
@@ -68,7 +88,7 @@ export async function GET() {
     });
     amountDueNow = preview.amount_due / 100;
   } else if (ctx.mode === "checkout") {
-    amountDueNow = [...ctx.enabled, "ORDERS" as const]
+    amountDueNow = [...getBillableModules(ctx.enabled), "ORDERS" as const]
       .filter((m) => priceIdFor(m, ctx.tenant.groupDiscount))
       .reduce((sum, m) => sum + modulePrice(m, ctx.tenant.groupDiscount), 0);
   }
@@ -84,7 +104,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const ctx = await loadContext();
-  if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+  if ("error" in ctx) return NextResponse.json({ error: ctx.error, code: ctx.code }, { status: ctx.status });
   const stripe = getStripe();
   const origin = req.headers.get("origin") || `https://${req.headers.get("host")}`;
 
@@ -92,11 +112,11 @@ export async function POST(req: NextRequest) {
     if (ctx.mode === "checkout") {
       if (isMissingGroupPrice(ctx.enabled, ctx.tenant.groupDiscount)) {
         return NextResponse.json(
-          { error: "Tu precio especial todavía no está configurado. Escríbenos para activarlo." },
+          { error: "Tu precio especial todavía no está configurado. Escríbenos para activarlo.", code: "groupPriceMissing" },
           { status: 503 }
         );
       }
-      const lineItems = [...ctx.enabled, "ORDERS" as const]
+      const lineItems = [...getBillableModules(ctx.enabled), "ORDERS" as const]
         .map((m) => priceIdFor(m, ctx.tenant.groupDiscount))
         .filter((id): id is string => Boolean(id))
         .map((price) => ({ price, quantity: 1 }));
@@ -144,13 +164,16 @@ export async function POST(req: NextRequest) {
     }
     if (result.paymentUrl) return NextResponse.json({ url: result.paymentUrl });
     return NextResponse.json(
-      { error: "No se pudo completar el cobro. Actualiza tu tarjeta e inténtalo de nuevo." },
+      { error: "No se pudo completar el cobro. Actualiza tu tarjeta e inténtalo de nuevo.", code: "paymentIncomplete" },
       { status: 402 }
     );
   } catch (err: any) {
     console.error("No se pudo activar Orders:", err);
     return NextResponse.json(
-      { error: "No se pudo procesar el pago. Revisa tu tarjeta en \"Ver facturas y método de pago\" o escríbenos." },
+      {
+        error: "No se pudo procesar el pago. Revisa tu tarjeta en \"Ver facturas y método de pago\" o escríbenos.",
+        code: "paymentError",
+      },
       { status: 502 }
     );
   }
