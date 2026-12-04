@@ -6,6 +6,7 @@ import { sendBookingConfirmationEmail, sendLoyaltyRewardEmail } from "@/lib/emai
 import { isSlotFree } from "@/lib/availability";
 import { addLoyaltyStamp } from "@/lib/loyalty";
 import { upsertCustomer } from "@/lib/customers";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({
   serviceId: z.string(),
@@ -21,7 +22,7 @@ const schema = z.object({
 // sesión de dashboard y crea la cita ya CONFIRMED: el dueño la está
 // registrando él mismo (una llamada telefónica, alguien que llegó sin
 // reservar, etc.), no necesita pasar por el estado PENDING.
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requirePermission("BOOKINGS");
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
@@ -100,4 +101,4 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ booking }, { status: 201 });
-}
+});

@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { requireModuleEnabled } from "@/lib/modules";
 import { buildStationTickets } from "@/lib/print-routing";
+import { authRoute } from "@/lib/api-route";
 
 // El tablero en vivo (orders.zertoo.app) llama a esto cross-origin
 // para mostrar a qué estación va cada línea — mismo criterio de CORS
@@ -22,7 +23,7 @@ export async function OPTIONS() {
 // un pedido ya aceptado, listo para que el Print Bridge (ítem 5,
 // todavía no construido) lo consuma. Por ahora también sirve para que
 // el tablero en vivo muestre a qué estación va cada línea.
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export const GET = authRoute(async function GET(_req: Request, { params }: { params: { id: string } }) {
   const session = await requirePermission("ORDERS");
   await requireModuleEnabled(session.tenantId, "ORDERS");
 
@@ -40,4 +41,4 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
   const tickets = buildStationTickets(order.items, stationNamesById);
   return NextResponse.json({ tickets }, { headers: CORS_HEADERS });
-}
+}, CORS_HEADERS);

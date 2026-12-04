@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireTenant } from "@/lib/auth";
 import { sendVerificationEmail, generateVerificationCode } from "@/lib/email";
+import { authRoute } from "@/lib/api-route";
 
 const COOLDOWN_MS = 30_000; // 30s entre reenvíos, para no facilitar spam/abuso
 
-export async function POST() {
+export const POST = authRoute(async function POST() {
   const session = await requireTenant();
   const user = await db.user.findUnique({
     where: { id: session.userId },
@@ -44,4 +45,4 @@ export async function POST() {
   );
 
   return NextResponse.json({ ok: true });
-}
+});

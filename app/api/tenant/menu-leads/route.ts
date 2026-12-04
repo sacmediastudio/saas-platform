@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requirePermission("MENU_LEADS");
 
   const [tenant, leads] = await Promise.all([
@@ -26,7 +27,7 @@ export async function GET() {
     dailyLimit: tenant?.menuLeadDailyLimit ?? 20,
     leads,
   });
-}
+});
 
 const schema = z.object({
   enabled: z.boolean(),
@@ -35,7 +36,7 @@ const schema = z.object({
   dailyLimit: z.number().int().min(1).max(1000),
 });
 
-export async function PUT(req: NextRequest) {
+export const PUT = authRoute(async function PUT(req: NextRequest) {
   const session = await requirePermission("MENU_LEADS");
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
@@ -53,4 +54,4 @@ export async function PUT(req: NextRequest) {
   });
 
   return NextResponse.json({ ok: true });
-}
+});

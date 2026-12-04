@@ -6,6 +6,7 @@ import { logAdminActivity } from "@/lib/admin-log";
 import { getEnabledModules, MODULE_LABELS, type ModuleType } from "@/lib/modules";
 import { getStripe, isStripeConfigured, priceIdFor } from "@/lib/stripe";
 import { getLiveSubscription, hasModule, planPriceSwap } from "@/lib/billing-modules";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({ enabled: z.boolean() });
 
@@ -19,7 +20,7 @@ const DISCOUNTABLE: ModuleType[] = ["RESTAURANT", "ORDERS"];
 // precio nuevo rige desde la próxima renovación. Primero Stripe y
 // después la base: si Stripe falla, no cambia nada y lo que ve el
 // cliente sigue igual a lo que se le cobra.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export const POST = authRoute(async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const admin = await requireAdmin();
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
@@ -97,4 +98,4 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   });
 
   return NextResponse.json({ groupDiscount: enabled, message });
-}
+});

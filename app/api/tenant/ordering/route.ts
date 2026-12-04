@@ -3,8 +3,9 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { getEnabledModules } from "@/lib/modules";
+import { authRoute } from "@/lib/api-route";
 
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requirePermission("ORDERS");
   const tenant = await db.tenant.findUnique({
     where: { id: session.tenantId },
@@ -27,7 +28,7 @@ export async function GET() {
     ordersAutoAccept: tenant?.ordersAutoAccept ?? false,
     ordersAutoPrint: tenant?.ordersAutoPrint ?? false,
   });
-}
+});
 
 const schema = z.object({
   orderingEnabled: z.boolean(),
@@ -39,7 +40,7 @@ const schema = z.object({
   ordersAutoPrint: z.boolean(),
 });
 
-export async function PUT(req: NextRequest) {
+export const PUT = authRoute(async function PUT(req: NextRequest) {
   const session = await requirePermission("ORDERS");
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
@@ -62,4 +63,4 @@ export async function PUT(req: NextRequest) {
 
   await db.tenant.update({ where: { id: session.tenantId }, data: parsed.data });
   return NextResponse.json({ ok: true });
-}
+});

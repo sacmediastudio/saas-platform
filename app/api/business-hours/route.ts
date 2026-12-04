@@ -3,15 +3,16 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { getBusinessHours } from "@/lib/availability";
+import { authRoute } from "@/lib/api-route";
 
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requirePermission("BOOKINGS");
   const [hours, tenant] = await Promise.all([
     getBusinessHours(session.tenantId),
     db.tenant.findUnique({ where: { id: session.tenantId }, select: { bufferMinutes: true } }),
   ]);
   return NextResponse.json({ hours, bufferMinutes: tenant?.bufferMinutes ?? 15 });
-}
+});
 
 const daySchema = z.object({
   dayOfWeek: z.number().int().min(0).max(6),
@@ -27,7 +28,7 @@ const putSchema = z.object({
 
 // PUT /api/business-hours — reemplaza el horario completo (las 7 filas)
 // y el buffer, en una sola operación.
-export async function PUT(req: NextRequest) {
+export const PUT = authRoute(async function PUT(req: NextRequest) {
   const session = await requirePermission("BOOKINGS");
   const parsed = putSchema.safeParse(await req.json());
   if (!parsed.success) {
@@ -58,4 +59,4 @@ export async function PUT(req: NextRequest) {
   ]);
 
   return NextResponse.json({ ok: true });
-}
+});

@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { sendStaffInviteEmail } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
+import { authRoute } from "@/lib/api-route";
 
 const createSchema = z.object({
   name: z.string().min(1).max(100),
@@ -13,7 +14,7 @@ const createSchema = z.object({
 });
 
 // GET /api/tenant/staff — solo el dueño ve y administra el equipo.
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requireOwner();
   const staff = await db.user.findMany({
     where: { tenantId: session.tenantId },
@@ -21,7 +22,7 @@ export async function GET() {
     orderBy: { createdAt: "asc" },
   });
   return NextResponse.json({ staff });
-}
+});
 
 // POST /api/tenant/staff — el dueño agrega una cuenta de staff. No le
 // asigna una contraseña él mismo: genera un hash inutilizable (el
@@ -29,7 +30,7 @@ export async function GET() {
 // contraseña" que ya usa "Olvidé mi contraseña", para no duplicar ese
 // flujo — el link llega por correo y, si Resend no está configurado,
 // se devuelve en la respuesta para que el dueño se lo pase a mano.
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requireOwner();
 
   const { allowed, retryAfterSeconds } = rateLimit(`staff-invite:${session.tenantId}`, 20, 60 * 60_000);
@@ -89,4 +90,4 @@ export async function POST(req: NextRequest) {
   }).catch((err) => console.error("No se pudo enviar la invitación de staff:", err));
 
   return NextResponse.json({ staff: staffUser, setPasswordUrl }, { status: 201 });
-}
+});

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
 const addOnSchema = z.object({ name: z.string().min(1).max(60), price: z.number().min(0).max(10000) });
 
@@ -27,7 +28,7 @@ async function findOwnedItem(tenantId: string, id: string) {
   return db.menuItem.findFirst({ where: { id, tenantId } });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("MENU");
   const existing = await findOwnedItem(session.tenantId, params.id);
   if (!existing) {
@@ -82,9 +83,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   });
 
   return NextResponse.json({ item });
-}
+});
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export const DELETE = authRoute(async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("MENU");
   const existing = await findOwnedItem(session.tenantId, params.id);
   if (!existing) {
@@ -93,4 +94,4 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
 
   await db.menuItem.delete({ where: { id: params.id } });
   return NextResponse.json({ ok: true });
-}
+});

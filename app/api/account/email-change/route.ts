@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireTenant } from "@/lib/auth";
 import { sendEmailChangeVerification, generateVerificationCode } from "@/lib/email";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { authRoute } from "@/lib/api-route";
 
 const requestSchema = z.object({
   newEmail: z.string().email(),
@@ -14,7 +15,7 @@ const requestSchema = z.object({
 const COOLDOWN_MS = 30_000; // mismo criterio que el reenvío de verificación de correo
 
 // GET /api/account/email-change — estado actual (correo de acceso + si hay un cambio pendiente).
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requireTenant();
   const user = await db.user.findUnique({ where: { id: session.userId } });
   if (!user) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
@@ -23,11 +24,11 @@ export async function GET() {
     email: user.email,
     pendingEmail: user.pendingEmail,
   });
-}
+});
 
 // POST /api/account/email-change — pide el cambio: valida la contraseña actual,
 // que el correo nuevo no esté en uso, y manda un código de 6 dígitos al correo nuevo.
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requireTenant();
 
   const { allowed, retryAfterSeconds } = rateLimit(`email-change:${getClientIp(req)}`, 10, 60 * 60_000);
@@ -92,10 +93,10 @@ export async function POST(req: NextRequest) {
   );
 
   return NextResponse.json({ ok: true, pendingEmail: newEmail });
-}
+});
 
 // DELETE /api/account/email-change — cancela un cambio de correo pendiente.
-export async function DELETE() {
+export const DELETE = authRoute(async function DELETE() {
   const session = await requireTenant();
   await db.user.update({
     where: { id: session.userId },
@@ -106,4 +107,4 @@ export async function DELETE() {
     },
   });
   return NextResponse.json({ ok: true });
-}
+});

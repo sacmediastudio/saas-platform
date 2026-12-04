@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requirePermission("BOOKINGS");
 
   const [services, staff] = await Promise.all([
@@ -14,7 +15,7 @@ export async function GET() {
   const serializedServices = services.map((s) => ({ ...s, price: Number(s.price) }));
 
   return NextResponse.json({ services: serializedServices, staff });
-}
+});
 
 const createSchema = z.object({
   name: z.string().min(1),
@@ -26,7 +27,7 @@ const createSchema = z.object({
 });
 
 // POST /api/services — crea un servicio nuevo para el negocio.
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requirePermission("BOOKINGS");
   const parsed = createSchema.safeParse(await req.json());
   if (!parsed.success) {
@@ -38,4 +39,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ service: { ...service, price: Number(service.price) } }, { status: 201 });
-}
+});

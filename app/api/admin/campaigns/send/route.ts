@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import { sendCampaignEmail } from "@/lib/email";
 import { sendMarketingMessage, isWhatsAppConfigured } from "@/lib/whatsapp";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({
   channel: z.enum(["email", "whatsapp"]),
@@ -22,7 +23,7 @@ const schema = z.object({
 // segundo plano en vez de una sola petición HTTP síncrona.
 const MAX_RECIPIENTS = 500;
 
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const admin = await requireAdmin();
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
@@ -94,4 +95,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ recipientCount: customers.length, sent, failed });
-}
+});

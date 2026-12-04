@@ -3,13 +3,14 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { requireModuleEnabled } from "@/lib/modules";
+import { authRoute } from "@/lib/api-route";
 
 const createSchema = z.object({
   name: z.string().min(1).max(60),
 });
 
 // GET /api/tenant/order-stations
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requirePermission("ORDERS");
   await requireModuleEnabled(session.tenantId, "ORDERS");
   const stations = await db.preparationStation.findMany({
@@ -17,10 +18,10 @@ export async function GET() {
     orderBy: { name: "asc" },
   });
   return NextResponse.json({ stations });
-}
+});
 
 // POST /api/tenant/order-stations — crea una estación de cocina/barra/caja.
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requirePermission("ORDERS");
   await requireModuleEnabled(session.tenantId, "ORDERS");
   const parsed = createSchema.safeParse(await req.json());
@@ -33,4 +34,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ station }, { status: 201 });
-}
+});

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
 const updateSchema = z.object({
   name: z.string().min(1),
@@ -12,7 +13,7 @@ async function findOwnedCategory(tenantId: string, id: string) {
   return db.menuCategory.findFirst({ where: { id, tenantId } });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("MENU");
   const existing = await findOwnedCategory(session.tenantId, params.id);
   if (!existing) {
@@ -29,9 +30,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     data: { name: parsed.data.name, nameEn: parsed.data.nameEn || null },
   });
   return NextResponse.json({ category });
-}
+});
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export const DELETE = authRoute(async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("MENU");
   const existing = await findOwnedCategory(session.tenantId, params.id);
   if (!existing) {
@@ -51,4 +52,4 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
 
   await db.menuCategory.delete({ where: { id: params.id } });
   return NextResponse.json({ ok: true });
-}
+});

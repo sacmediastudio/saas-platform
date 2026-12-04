@@ -44,7 +44,10 @@ export default function CampaignsView({
   useEffect(() => {
     const params = new URLSearchParams({ channel, ...(tenantId ? { tenantId } : {}) });
     fetch(`/api/admin/campaigns/preview?${params}`)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
       .then((data) => setPreviewCount(data.count))
       .catch(() => setPreviewCount(null));
   }, [channel, tenantId]);

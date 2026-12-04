@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
 interface ParsedRow {
   rowNumber: number; // número de fila real en el Excel, para que el negocio la ubique fácil
@@ -80,7 +81,7 @@ const DESTACADO_ALIASES = ["Destacado (Sí/No)", "Destacado (Si/No)", "Featured 
 // sin parche disponible en npm, justo en la función de LEER un archivo
 // — que es exactamente lo que hacemos acá con un archivo subido por
 // el usuario. exceljs es una librería activa y sin ese problema.
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   await requirePermission("MENU");
 
   const formData = await req.formData();
@@ -179,4 +180,4 @@ export async function POST(req: NextRequest) {
   const invalidRows = rows.filter((r) => r.errors.length > 0);
 
   return NextResponse.json({ validRows, invalidRows, total: rows.length });
-}
+});

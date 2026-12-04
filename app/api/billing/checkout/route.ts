@@ -4,12 +4,13 @@ import { requirePermission } from "@/lib/auth";
 import { getStripe, getOrCreateStripeCustomer, isStripeConfigured, priceIdFor, isMissingGroupPrice } from "@/lib/stripe";
 import { getBillableModules, getEnabledModules } from "@/lib/modules";
 import { hasOpenSubscription } from "@/lib/billing-modules";
+import { authRoute } from "@/lib/api-route";
 
 // POST /api/billing/checkout — arma el checkout con un line item por
 // cada módulo que el negocio tiene activo AHORA MISMO (Menú, Citas,
 // Smartlink, o cualquier combinación) y redirige a la página de pago
 // alojada por Stripe.
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requirePermission("BILLING");
 
   if (!isStripeConfigured()) {
@@ -72,4 +73,4 @@ export async function POST(req: NextRequest) {
       { status: 502 }
     );
   }
-}
+});

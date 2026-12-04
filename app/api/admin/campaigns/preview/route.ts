@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
+import { authRoute } from "@/lib/api-route";
 
-export async function GET(req: NextRequest) {
+export const GET = authRoute(async function GET(req: NextRequest) {
   await requireAdmin();
   const { searchParams } = new URL(req.url);
   const channel = searchParams.get("channel");
@@ -17,4 +18,4 @@ export async function GET(req: NextRequest) {
   });
 
   return NextResponse.json({ count });
-}
+});

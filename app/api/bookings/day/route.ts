@@ -3,11 +3,12 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { getBusinessHours } from "@/lib/availability";
 import { getDayBoundsInTz, getDayOfWeekInTz } from "@/lib/timezone";
+import { authRoute } from "@/lib/api-route";
 
 // GET /api/bookings/day?date=YYYY-MM-DD — todo lo necesario para pintar
 // la vista de calendario de un día: horario de atención ese día de la
 // semana, citas, y bloqueos.
-export async function GET(req: NextRequest) {
+export const GET = authRoute(async function GET(req: NextRequest) {
   const session = await requirePermission("BOOKINGS");
   const { searchParams } = new URL(req.url);
   const dateParam = searchParams.get("date");
@@ -70,4 +71,4 @@ export async function GET(req: NextRequest) {
       reason: b.reason,
     })),
   });
-}
+});

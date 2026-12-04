@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission, requireTenant } from "@/lib/auth";
 import { getEnabledModules, type ModuleType } from "@/lib/modules";
+import { authRoute } from "@/lib/api-route";
 
 // Citas y Smartlink ya no son módulos solicitables: Citas se dejó de
 // vender, y Smartlink pasó a ser gratis e incluido para todos — no
@@ -12,18 +13,18 @@ const schema = z.object({ module: z.enum(["RESTAURANT", "ORDERS"]) });
 // GET /api/tenant/modules/request — solicitudes del negocio, para
 // saber en el dashboard cuáles ya están pendientes (y no dejar pedir
 // el mismo módulo dos veces).
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requireTenant();
   const requests = await db.moduleActivationRequest.findMany({
     where: { tenantId: session.tenantId, status: "pending" },
   });
   return NextResponse.json({ requests });
-}
+});
 
 // POST /api/tenant/modules/request — deja una solicitud para que un
 // admin de Zertoo la revise y active a mano (ver /api/tenant/modules
 // para el porqué de este cambio).
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requirePermission("MODULES");
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
@@ -58,4 +59,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ request, alreadyPending: false }, { status: 201 });
-}
+});

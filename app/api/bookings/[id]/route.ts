@@ -4,12 +4,13 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { sendBookingConfirmationEmail, sendLoyaltyRewardEmail } from "@/lib/email";
 import { addLoyaltyStamp } from "@/lib/loyalty";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({
   status: z.enum(["PENDING", "CONFIRMED", "CANCELLED", "COMPLETED"]),
 });
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("BOOKINGS");
 
   const existing = await db.booking.findFirst({
@@ -61,4 +62,4 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 
   return NextResponse.json({ booking });
-}
+});

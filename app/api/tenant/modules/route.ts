@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { getEnabledModules, type ModuleType } from "@/lib/modules";
 import { removeModuleFromSubscription } from "@/lib/billing-modules";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({
   module: z.enum(["RESTAURANT", "SMALL_BUSINESS", "SMARTLINK", "ORDERS"]),
@@ -16,7 +17,7 @@ const schema = z.object({
 // aprueba un admin a mano desde /admin/module-requests. Ver README
 // para el porqué de este cambio (evitar altas impulsivas que después
 // complican una baja parcial y arriesgan perder al cliente entero).
-export async function PATCH(req: NextRequest) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest) {
   const session = await requirePermission("MODULES");
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
@@ -77,4 +78,4 @@ export async function PATCH(req: NextRequest) {
   });
 
   return NextResponse.json({ enabledModules: getEnabledModules(updated as any) });
-}
+});

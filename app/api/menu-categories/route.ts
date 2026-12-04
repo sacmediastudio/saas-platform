@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
 const createSchema = z.object({
   name: z.string().min(1),
   nameEn: z.string().nullable().optional(),
 });
 
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requirePermission("MENU");
   const parsed = createSchema.safeParse(await req.json());
   if (!parsed.success) {
@@ -29,4 +30,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ category }, { status: 201 });
-}
+});

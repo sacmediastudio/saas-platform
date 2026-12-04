@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import { verifyTwoFactorToken } from "@/lib/two-factor";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({ secret: z.string().min(1), token: z.string().min(6).max(6) });
 
@@ -11,7 +12,7 @@ const schema = z.object({ secret: z.string().min(1), token: z.string().min(6).ma
 // confirmamos que el admin sí escaneó el QR correctamente antes de
 // activar la protección (si guardáramos el secreto antes de esto, un
 // error de escaneo podría dejarlo bloqueado de su propia cuenta).
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const admin = await requireAdmin();
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
@@ -28,4 +29,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ ok: true });
-}
+});

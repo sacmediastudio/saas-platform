@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
+import { authRoute } from "@/lib/api-route";
 
-export async function GET() {
+export const GET = authRoute(async function GET() {
   await requireAdmin();
 
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
@@ -32,4 +33,4 @@ export async function GET() {
     suspendedCount,
     subscriptionsByStatus: Object.fromEntries(subscriptionsByStatus.map((s) => [s.status, s._count])),
   });
-}
+});

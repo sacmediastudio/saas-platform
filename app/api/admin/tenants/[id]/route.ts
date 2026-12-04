@@ -3,10 +3,11 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import { logAdminActivity } from "@/lib/admin-log";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({ suspended: z.boolean() });
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const admin = await requireAdmin();
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
@@ -26,12 +27,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   });
 
   return NextResponse.json({ tenant });
-}
+});
 
 // Borra el negocio y todo lo asociado (usuarios, platos, citas, links,
 // reseñas...) — todas las relaciones en el schema usan onDelete: Cascade
 // desde Tenant, así que un solo delete limpia todo.
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export const DELETE = authRoute(async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const admin = await requireAdmin();
 
   const tenant = await db.tenant.findUnique({ where: { id: params.id } });
@@ -48,4 +49,4 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   });
 
   return NextResponse.json({ ok: true });
-}
+});

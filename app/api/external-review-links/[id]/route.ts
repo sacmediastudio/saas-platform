@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { isWebAddress } from "@/lib/web-address";
+import { authRoute } from "@/lib/api-route";
 
 const PLATFORMS = ["GOOGLE", "TRIPADVISOR", "YELP", "FACEBOOK", "CUSTOM"] as const;
 
@@ -17,7 +18,7 @@ async function findOwnedLink(tenantId: string, id: string) {
   return db.externalReviewLink.findFirst({ where: { id, tenantId } });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("REVIEWS");
   const existing = await findOwnedLink(session.tenantId, params.id);
   if (!existing) {
@@ -31,9 +32,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   const link = await db.externalReviewLink.update({ where: { id: params.id }, data: parsed.data });
   return NextResponse.json({ link });
-}
+});
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export const DELETE = authRoute(async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("REVIEWS");
   const existing = await findOwnedLink(session.tenantId, params.id);
   if (!existing) {
@@ -42,4 +43,4 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
 
   await db.externalReviewLink.delete({ where: { id: params.id } });
   return NextResponse.json({ ok: true });
-}
+});

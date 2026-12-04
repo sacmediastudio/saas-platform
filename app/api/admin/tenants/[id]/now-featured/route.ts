@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
+import { authRoute } from "@/lib/api-route";
 
 // PATCH /api/admin/tenants/[id]/now-featured — el negocio no puede
 // activarse esto solo (a diferencia de nowEnabled, que sí decide él
 // mismo desde su dashboard) — "Destacado" lo cura el admin de Zertoo
 // a mano, tiene un valor especial.
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export const PATCH = authRoute(async function PATCH(req: Request, { params }: { params: { id: string } }) {
   await requireAdmin();
   const { nowFeatured } = await req.json();
 
@@ -19,4 +20,4 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   });
 
   return NextResponse.json({ tenant: updated });
-}
+});

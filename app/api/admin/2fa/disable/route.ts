@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import { verifyTwoFactorToken } from "@/lib/two-factor";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({ token: z.string().min(6).max(6) });
 
@@ -10,7 +11,7 @@ const schema = z.object({ token: z.string().min(6).max(6) });
 // para desactivar, a propósito — así, si alguien roba la sesión del
 // admin (pero no su teléfono), no puede bajar esta protección solo con
 // eso.
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const admin = await requireAdmin();
 
   if (!admin.twoFactorEnabled || !admin.twoFactorSecret) {
@@ -32,4 +33,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ ok: true });
-}
+});

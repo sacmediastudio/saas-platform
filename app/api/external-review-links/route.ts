@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { isWebAddress } from "@/lib/web-address";
+import { authRoute } from "@/lib/api-route";
 
 const PLATFORMS = ["GOOGLE", "TRIPADVISOR", "YELP", "FACEBOOK", "CUSTOM"] as const;
 
@@ -12,16 +13,16 @@ const createSchema = z.object({
   url: z.string().trim().refine(isWebAddress),
 });
 
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requirePermission("REVIEWS");
   const links = await db.externalReviewLink.findMany({
     where: { tenantId: session.tenantId },
     orderBy: { sortOrder: "asc" },
   });
   return NextResponse.json({ links });
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requirePermission("REVIEWS");
   const parsed = createSchema.safeParse(await req.json());
   if (!parsed.success) {
@@ -34,4 +35,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ link }, { status: 201 });
-}
+});

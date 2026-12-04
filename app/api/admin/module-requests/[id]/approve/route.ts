@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { getEnabledModules, MODULE_LABELS, type ModuleType } from "@/lib/modules";
 import { getStripe, isStripeConfigured, priceIdFor } from "@/lib/stripe";
 import { addItemChargingNow, getLiveSubscription, hasModule } from "@/lib/billing-modules";
+import { authRoute } from "@/lib/api-route";
 
 // POST /api/admin/module-requests/[id]/approve — activa el módulo de
 // verdad para ese negocio. (Orders ya se activa solo desde Facturación;
@@ -16,7 +17,7 @@ import { addItemChargingNow, getLiveSubscription, hasModule } from "@/lib/billin
 //
 // Si el negocio todavía está en trial (sin suscripción de Stripe), se
 // activa sin cobro y se factura cuando pase por checkout.
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export const POST = authRoute(async function POST(_req: Request, { params }: { params: { id: string } }) {
   await requireAdmin();
 
   const request = await db.moduleActivationRequest.findUnique({ where: { id: params.id } });
@@ -88,4 +89,4 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
   });
 
   return NextResponse.json({ request: updatedRequest });
-}
+});

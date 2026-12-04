@@ -3,13 +3,14 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import { logAdminActivity } from "@/lib/admin-log";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({
   plan: z.enum(["STARTER", "PRO", "BUSINESS"]),
   status: z.enum(["trialing", "active", "past_due", "canceled"]),
 });
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const admin = await requireAdmin();
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
@@ -39,4 +40,4 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   });
 
   return NextResponse.json({ subscription });
-}
+});

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { upsertCustomer } from "@/lib/customers";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { authRoute } from "@/lib/api-route";
 
 const createSchema = z.object({
   tenantSlug: z.string(),
@@ -16,14 +17,14 @@ const createSchema = z.object({
 
 // GET /api/reviews — reseñas del tenant autenticado, para el panel de
 // moderación del dashboard.
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requirePermission("REVIEWS");
   const reviews = await db.review.findMany({
     where: { tenantId: session.tenantId },
     orderBy: { createdAt: "desc" },
   });
   return NextResponse.json({ reviews });
-}
+});
 
 // POST /api/reviews — endpoint público: cualquier cliente final puede
 // dejar una reseña sin autenticarse, identificando el negocio por slug.

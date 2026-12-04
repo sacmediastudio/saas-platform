@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
 const createSchema = z.object({
   name: z.string().min(1).max(100),
@@ -14,17 +15,17 @@ const createSchema = z.object({
 });
 
 // GET /api/tenant/locations
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requirePermission("ORDERS");
   const locations = await db.location.findMany({
     where: { tenantId: session.tenantId },
     orderBy: { sortOrder: "asc" },
   });
   return NextResponse.json({ locations });
-}
+});
 
 // POST /api/tenant/locations — el negocio agrega una sucursal más.
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requirePermission("ORDERS");
   const parsed = createSchema.safeParse(await req.json());
   if (!parsed.success) {
@@ -48,4 +49,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ location }, { status: 201 });
-}
+});

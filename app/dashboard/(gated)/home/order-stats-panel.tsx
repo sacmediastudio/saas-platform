@@ -39,6 +39,7 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
   const [customStart, setCustomStart] = useState(() => toDateInputValue(new Date(Date.now() - 6 * 24 * 60 * 60 * 1000)));
   const [customEnd, setCustomEnd] = useState(() => toDateInputValue(new Date()));
   const [stats, setStats] = useState<OrderStats | null>(null);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const customRangeValid = customStart !== "" && customEnd !== "" && customStart <= customEnd;
@@ -57,9 +58,17 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
       params.set("end", customEnd);
     }
     fetch(`/api/tenant/order-stats?${params.toString()}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json();
+      })
       .then((data) => {
-        if (!cancelled) setStats(data);
+        if (cancelled) return;
+        setStats(data);
+        setFailed(false);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -125,7 +134,11 @@ export default function OrderStatsPanel({ currency }: { currency: string }) {
         </div>
       )}
 
-      {loading || !stats ? (
+      {failed && !loading ? (
+        <p role="alert" className="h-40 flex items-center justify-center text-center text-sm text-danger-700">
+          {t.menu.orderStats.loadFailed}
+        </p>
+      ) : loading || !stats ? (
         <div className="h-40 flex items-center justify-center text-sm text-ink/70">
           {t.menu.orderStats.loading}
         </div>

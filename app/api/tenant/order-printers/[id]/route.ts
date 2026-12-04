@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { requireModuleEnabled } from "@/lib/modules";
+import { authRoute } from "@/lib/api-route";
 
 const updateSchema = z.object({
   name: z.string().min(1).max(60).optional(),
@@ -16,7 +17,7 @@ async function findOwnedPrinter(tenantId: string, id: string) {
   return db.printer.findFirst({ where: { id, tenantId } });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("ORDERS");
   await requireModuleEnabled(session.tenantId, "ORDERS");
   const existing = await findOwnedPrinter(session.tenantId, params.id);
@@ -43,9 +44,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     include: { station: { select: { id: true, name: true } } },
   });
   return NextResponse.json({ printer });
-}
+});
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export const DELETE = authRoute(async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("ORDERS");
   await requireModuleEnabled(session.tenantId, "ORDERS");
   const existing = await findOwnedPrinter(session.tenantId, params.id);
@@ -53,4 +54,4 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
 
   await db.printer.delete({ where: { id: params.id } });
   return NextResponse.json({ ok: true });
-}
+});

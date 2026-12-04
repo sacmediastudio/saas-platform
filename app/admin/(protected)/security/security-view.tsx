@@ -18,6 +18,7 @@ export default function SecurityView({ initialEnabled }: { initialEnabled: boole
     setError(null);
     try {
       const res = await fetch("/api/admin/2fa/setup/start", { method: "POST" });
+      if (!res.ok) throw new Error(String(res.status));
       const body = await res.json();
       setSecret(body.secret);
       setQrCodeDataUrl(body.qrCodeDataUrl);

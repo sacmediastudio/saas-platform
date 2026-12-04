@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
 const addOnSchema = z.object({ name: z.string().min(1).max(60), price: z.number().min(0).max(10000) });
 
@@ -27,7 +28,7 @@ const createSchema = z
 
 // GET /api/menu-items — lista los platos del tenant autenticado, agrupados
 // implícitamente por categoría (el frontend agrupa por categoryId).
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requirePermission("MENU");
 
   const items = await db.menuItem.findMany({
@@ -37,10 +38,10 @@ export async function GET() {
   });
 
   return NextResponse.json({ items });
-}
+});
 
 // POST /api/menu-items — crea un plato nuevo dentro del tenant actual.
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requirePermission("MENU");
   const body = await req.json();
   const parsed = createSchema.safeParse(body);
@@ -69,4 +70,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ item }, { status: 201 });
-}
+});

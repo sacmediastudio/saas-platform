@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
 const rowSchema = z
   .object({
@@ -23,7 +24,7 @@ const schema = z.object({ rows: z.array(rowSchema).min(1).max(500) });
 // POST /api/menu-items/import/confirm — recibe las filas YA validadas
 // por el preview (no vuelve a leer el archivo) y crea todo de verdad:
 // las categorías que no existan todavía, y los platos dentro de ellas.
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requirePermission("MENU");
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
@@ -87,4 +88,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ created, categoriesCreated: newCategoryNames.length });
-}
+});

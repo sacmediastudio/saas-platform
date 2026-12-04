@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({ status: z.enum(["PUBLISHED", "HIDDEN", "REPORTED"]) });
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("REVIEWS");
 
   const existing = await db.review.findFirst({ where: { id: params.id, tenantId: session.tenantId } });
@@ -20,4 +21,4 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   const review = await db.review.update({ where: { id: params.id }, data: { status: parsed.data.status } });
   return NextResponse.json({ review });
-}
+});

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { PERMISSION_KEYS } from "@/lib/permissions";
+import { authRoute } from "@/lib/api-route";
 
 const updateSchema = z.object({
   permissions: z.array(z.enum(PERMISSION_KEYS)),
@@ -12,7 +13,7 @@ const updateSchema = z.object({
 // dashboard tiene acceso ese staff puntual. Reemplaza la lista entera
 // (no un add/remove incremental) — más simple del lado del cliente,
 // que ya maneja el estado completo de los toggles.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requireOwner();
 
   const target = await db.user.findFirst({ where: { id: params.id, tenantId: session.tenantId } });
@@ -33,13 +34,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   });
 
   return NextResponse.json({ staff: updated });
-}
+});
 
 // DELETE /api/tenant/staff/[id] — el dueño quita una cuenta de staff.
 // A propósito solo puede borrar cuentas STAFF, nunca OWNER (ni la
 // suya propia ni la de otro dueño) — evita que alguien se quede sin
 // acceso a su propio negocio por error.
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export const DELETE = authRoute(async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requireOwner();
 
   const target = await db.user.findFirst({ where: { id: params.id, tenantId: session.tenantId } });
@@ -50,4 +51,4 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
 
   await db.user.delete({ where: { id: params.id } });
   return NextResponse.json({ ok: true });
-}
+});

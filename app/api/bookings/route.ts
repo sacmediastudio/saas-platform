@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/auth";
 import { isSlotFree } from "@/lib/availability";
 import { upsertCustomer } from "@/lib/customers";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { authRoute } from "@/lib/api-route";
 
 const createSchema = z.object({
   serviceId: z.string(),
@@ -17,7 +18,7 @@ const createSchema = z.object({
 });
 
 // GET /api/bookings?from=&to= — agenda del negocio en un rango de fechas.
-export async function GET(req: NextRequest) {
+export const GET = authRoute(async function GET(req: NextRequest) {
   const session = await requirePermission("BOOKINGS");
   const { searchParams } = new URL(req.url);
   const from = searchParams.get("from");
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
   });
 
   return NextResponse.json({ bookings });
-}
+});
 
 // POST /api/bookings — crea una reserva pública (usada por la página de
 // booking del cliente final, no requiere sesión de dashboard, pero sí

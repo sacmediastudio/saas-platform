@@ -3,10 +3,11 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireTenant } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({ code: z.string().length(6) });
 
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requireTenant();
 
   // Sin esto, el código de 6 dígitos (1 en 1,000,000) sería adivinable
@@ -58,4 +59,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ ok: true });
-}
+});

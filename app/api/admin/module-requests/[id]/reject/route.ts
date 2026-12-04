@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
+import { authRoute } from "@/lib/api-route";
 
 // POST /api/admin/module-requests/[id]/reject — no activa nada, solo
 // marca la solicitud como resuelta (para cuando el admin decide no
 // activarlo, ej. porque prefiere primero hablar con el negocio).
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export const POST = authRoute(async function POST(_req: Request, { params }: { params: { id: string } }) {
   await requireAdmin();
 
   const request = await db.moduleActivationRequest.findUnique({ where: { id: params.id } });
@@ -20,4 +21,4 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
   });
 
   return NextResponse.json({ request: updated });
-}
+});

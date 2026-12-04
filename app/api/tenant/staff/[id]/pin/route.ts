@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { hashPin } from "@/lib/pin";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({ pin: z.string().regex(/^\d{4}$/, "El PIN debe ser de 4 dígitos") });
 
@@ -10,7 +11,7 @@ const schema = z.object({ pin: z.string().regex(/^\d{4}$/, "El PIN debe ser de 4
 // de 4 dígitos que ese staff usa para "fichar" en la tablet de Zertoo
 // Waiter (Fase 2). Solo el dueño puede tocar esto, mismo criterio que
 // PATCH /api/tenant/staff/[id] para los permisos.
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
+export const PUT = authRoute(async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requireOwner();
   const target = await db.user.findFirst({ where: { id: params.id, tenantId: session.tenantId } });
   if (!target) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
@@ -30,14 +31,14 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
   await db.user.update({ where: { id: target.id }, data: { pinHash } });
   return NextResponse.json({ ok: true });
-}
+});
 
 // DELETE — le saca el PIN (deja de poder fichar hasta que se le asigne uno nuevo).
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export const DELETE = authRoute(async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requireOwner();
   const target = await db.user.findFirst({ where: { id: params.id, tenantId: session.tenantId } });
   if (!target) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
 
   await db.user.update({ where: { id: target.id }, data: { pinHash: null } });
   return NextResponse.json({ ok: true });
-}
+});

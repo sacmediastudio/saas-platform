@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { requireModuleEnabled } from "@/lib/modules";
+import { authRoute } from "@/lib/api-route";
 
 const updateSchema = z.object({
   categoryId: z.string().min(1),
@@ -11,7 +12,7 @@ const updateSchema = z.object({
 
 // GET /api/tenant/order-category-routing — categorías del menú con su
 // estación asignada (si tiene), para la tabla de Category Routing.
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requirePermission("ORDERS");
   await requireModuleEnabled(session.tenantId, "ORDERS");
   const categories = await db.menuCategory.findMany({
@@ -20,13 +21,13 @@ export async function GET() {
     orderBy: { sortOrder: "asc" },
   });
   return NextResponse.json({ categories });
-}
+});
 
 // PATCH /api/tenant/order-category-routing — asigna (o quita) la estación
 // de una categoría. Vive acá, gateado por ORDERS, en vez de en
 // /api/menu-categories (gateado por MENU) porque enrutar a una estación
 // es una decisión operativa de Orders, no una edición del menú en sí.
-export async function PATCH(req: NextRequest) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest) {
   const session = await requirePermission("ORDERS");
   await requireModuleEnabled(session.tenantId, "ORDERS");
   const parsed = updateSchema.safeParse(await req.json());
@@ -53,4 +54,4 @@ export async function PATCH(req: NextRequest) {
   });
 
   return NextResponse.json({ category: updated });
-}
+});

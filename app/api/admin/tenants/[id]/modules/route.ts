@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { logAdminActivity } from "@/lib/admin-log";
 import { getEnabledModules, MODULE_LABELS, type ModuleType } from "@/lib/modules";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({
   module: z.enum(["RESTAURANT", "SMALL_BUSINESS", "SMARTLINK", "ORDERS"]),
@@ -18,7 +19,7 @@ const schema = z.object({
 //
 // Activar un módulo no se hace acá: eso pasa por la solicitud de
 // activación (/admin/module-requests), que además cobra.
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export const DELETE = authRoute(async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
   const admin = await requireAdmin();
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
@@ -81,4 +82,4 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   });
 
   return NextResponse.json({ enabledModules: getEnabledModules(updated as any) });
-}
+});

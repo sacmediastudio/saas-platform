@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export const DELETE = authRoute(async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("BOOKINGS");
   const existing = await db.availabilityBlock.findFirst({
     where: { id: params.id, tenantId: session.tenantId },
@@ -12,4 +13,4 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   }
   await db.availabilityBlock.delete({ where: { id: params.id } });
   return NextResponse.json({ ok: true });
-}
+});

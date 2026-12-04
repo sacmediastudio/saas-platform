@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { invalidLink, linkProblem } from "@/lib/smartlink-links";
+import { authRoute } from "@/lib/api-route";
 
 const TYPES = [
   "WEBSITE",
@@ -27,16 +28,16 @@ const createSchema = z.object({
   value: z.string().trim().optional(),
 });
 
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requirePermission("SMARTLINK");
   const items = await db.smartLinkItem.findMany({
     where: { tenantId: session.tenantId },
     orderBy: { sortOrder: "asc" },
   });
   return NextResponse.json({ items });
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requirePermission("SMARTLINK");
   const parsed = createSchema.safeParse(await req.json());
   if (!parsed.success) {
@@ -57,4 +58,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ item }, { status: 201 });
-}
+});

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
 // Textos de la plantilla en cada idioma. Los encabezados tienen que estar
 // entre los que reconoce el importador (import/preview).
@@ -71,7 +72,7 @@ const TEMPLATES = {
 // columnas correctas y un par de filas de ejemplo, lista para llenar. No trae
 // fotos (esas se agregan plato por plato después, desde el dashboard —
 // no hay forma práctica de meter una imagen en una celda de Excel).
-export async function GET(req: NextRequest) {
+export const GET = authRoute(async function GET(req: NextRequest) {
   await requirePermission("MENU");
 
   const template = TEMPLATES[req.nextUrl.searchParams.get("lang") === "en" ? "en" : "es"];
@@ -91,4 +92,4 @@ export async function GET(req: NextRequest) {
       "Content-Disposition": `attachment; filename="${template.file}"`,
     },
   });
-}
+});

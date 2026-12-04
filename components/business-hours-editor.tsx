@@ -37,7 +37,11 @@ export default function BusinessHoursEditor({
 
   useEffect(() => {
     fetch("/api/business-hours")
-      .then((r) => r.json())
+      .then((r) => {
+        // Sin esto, un error se leería como "sin horarios" y se podrían guardar vacíos.
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
       .then((data) => {
         setDays(data.hours ?? []);
         setBufferMinutes(data.bufferMinutes ?? 15);

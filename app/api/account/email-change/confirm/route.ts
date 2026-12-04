@@ -4,12 +4,13 @@ import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireTenant } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
+import { authRoute } from "@/lib/api-route";
 
 const schema = z.object({ code: z.string().length(6) });
 
 // POST /api/account/email-change/confirm — confirma el código mandado al correo nuevo
 // y recién ahí reemplaza `email`. Hasta este punto el correo viejo sigue funcionando.
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requireTenant();
 
   // Mismo criterio que verify-email: sin límite de intentos, el código de
@@ -69,4 +70,4 @@ export async function POST(req: NextRequest) {
     }
     throw err;
   }
-}
+});

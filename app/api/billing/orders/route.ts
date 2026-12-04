@@ -10,6 +10,7 @@ import {
   hasModule,
   hasOpenSubscription,
 } from "@/lib/billing-modules";
+import { authRoute } from "@/lib/api-route";
 
 // Activación self-service de Zertoo Orders desde Facturación.
 //   GET  -> qué va a pasar y cuánto se cobra (para confirmarlo antes)
@@ -73,7 +74,7 @@ async function loadContext() {
   return { tenant, enabled, sub, priceId, mode } as const;
 }
 
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const ctx = await loadContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error, code: ctx.code }, { status: ctx.status });
 
@@ -100,9 +101,9 @@ export async function GET() {
     monthlyPrice: modulePrice("ORDERS", ctx.tenant.groupDiscount),
     renewsAt: typeof periodEnd === "number" ? new Date(periodEnd * 1000).toISOString() : null,
   });
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const ctx = await loadContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error, code: ctx.code }, { status: ctx.status });
   const stripe = getStripe();
@@ -177,4 +178,4 @@ export async function POST(req: NextRequest) {
       { status: 502 }
     );
   }
-}
+});

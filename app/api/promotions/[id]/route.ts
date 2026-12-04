@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
 const updateSchema = z.object({
   kind: z.enum(["PROMO", "SPECIAL"]).optional(),
@@ -17,7 +18,7 @@ async function findOwned(tenantId: string, id: string) {
   return db.promotion.findFirst({ where: { id, tenantId } });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("PROMOTIONS");
   const existing = await findOwned(session.tenantId, params.id);
   if (!existing) return NextResponse.json({ error: "No encontrada" }, { status: 404 });
@@ -37,13 +38,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     },
   });
   return NextResponse.json({ promotion });
-}
+});
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export const DELETE = authRoute(async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("PROMOTIONS");
   const existing = await findOwned(session.tenantId, params.id);
   if (!existing) return NextResponse.json({ error: "No encontrada" }, { status: 404 });
 
   await db.promotion.delete({ where: { id: params.id } });
   return NextResponse.json({ ok: true });
-}
+});

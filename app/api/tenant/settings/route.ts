@@ -5,6 +5,7 @@ import { requirePermission, requireTenant } from "@/lib/auth";
 import { TIMEZONES } from "@/lib/timezone";
 import { geocodeAddress, isGeocodingConfigured } from "@/lib/geocoding";
 import { getEnabledModules } from "@/lib/modules";
+import { authRoute } from "@/lib/api-route";
 
 const CURRENCIES = ["USD", "EUR", "MXN", "COP", "ARS", "CLP", "PEN", "BRL", "AWG"] as const;
 
@@ -135,14 +136,14 @@ function settingsErrorCode(field: unknown): string {
   return codes[field] ?? "invalidData";
 }
 
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requireTenant();
   const tenant = await db.tenant.findUnique({ where: { id: session.tenantId } });
   if (!tenant) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
   return NextResponse.json({ tenant });
-}
+});
 
-export async function PATCH(req: NextRequest) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest) {
   const session = await requirePermission("SETTINGS");
   const parsed = updateSchema.safeParse(await req.json());
   if (!parsed.success) {
@@ -199,4 +200,4 @@ export async function PATCH(req: NextRequest) {
 
   const tenant = await db.tenant.update({ where: { id: session.tenantId }, data });
   return NextResponse.json({ tenant });
-}
+});

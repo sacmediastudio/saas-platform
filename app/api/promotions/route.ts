@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
 const createSchema = z.object({
   kind: z.enum(["PROMO", "SPECIAL"]).default("PROMO"),
@@ -12,16 +13,16 @@ const createSchema = z.object({
   endsAt: z.string().datetime().optional(),
 });
 
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requirePermission("PROMOTIONS");
   const promotions = await db.promotion.findMany({
     where: { tenantId: session.tenantId },
     orderBy: { createdAt: "desc" },
   });
   return NextResponse.json({ promotions });
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requirePermission("PROMOTIONS");
   const parsed = createSchema.safeParse(await req.json());
   if (!parsed.success) {
@@ -39,4 +40,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ promotion }, { status: 201 });
-}
+});

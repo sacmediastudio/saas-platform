@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { authRoute } from "@/lib/api-route";
 
-export async function GET() {
+export const GET = authRoute(async function GET() {
   const session = await requirePermission("LOYALTY");
 
   const [tenant, cards] = await Promise.all([
@@ -24,7 +25,7 @@ export async function GET() {
     walletLogoUrl: tenant?.walletLogoUrl ?? null,
     cards,
   });
-}
+});
 
 const schema = z.object({
   enabled: z.boolean(),
@@ -33,7 +34,7 @@ const schema = z.object({
   walletLogoUrl: z.string().nullable().optional(),
 });
 
-export async function PUT(req: NextRequest) {
+export const PUT = authRoute(async function PUT(req: NextRequest) {
   const session = await requirePermission("LOYALTY");
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
@@ -51,4 +52,4 @@ export async function PUT(req: NextRequest) {
   });
 
   return NextResponse.json({ ok: true });
-}
+});

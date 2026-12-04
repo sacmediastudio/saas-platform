@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { requireModuleEnabled } from "@/lib/modules";
+import { authRoute } from "@/lib/api-route";
 
 const updateSchema = z.object({
   name: z.string().min(1).max(60),
@@ -12,7 +13,7 @@ async function findOwnedStation(tenantId: string, id: string) {
   return db.preparationStation.findFirst({ where: { id, tenantId } });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export const PATCH = authRoute(async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("ORDERS");
   await requireModuleEnabled(session.tenantId, "ORDERS");
   const existing = await findOwnedStation(session.tenantId, params.id);
@@ -28,12 +29,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     data: { name: parsed.data.name },
   });
   return NextResponse.json({ station });
-}
+});
 
 // Borrar una estación no está bloqueado por tener impresoras/categorías
 // apuntándole — onDelete: SetNull en el schema las deja sin asignar,
 // no las borra ni rompe nada.
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export const DELETE = authRoute(async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await requirePermission("ORDERS");
   await requireModuleEnabled(session.tenantId, "ORDERS");
   const existing = await findOwnedStation(session.tenantId, params.id);
@@ -41,4 +42,4 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
 
   await db.preparationStation.delete({ where: { id: params.id } });
   return NextResponse.json({ ok: true });
-}
+});

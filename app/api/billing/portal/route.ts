@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
+import { authRoute } from "@/lib/api-route";
 
 // POST /api/billing/portal — redirige al portal de facturación alojado
 // por Stripe, donde el negocio puede cambiar su tarjeta, ver facturas
 // pasadas, o cancelar su suscripción por su cuenta.
-export async function POST(req: NextRequest) {
+export const POST = authRoute(async function POST(req: NextRequest) {
   const session = await requirePermission("BILLING");
 
   if (!isStripeConfigured()) {
@@ -44,4 +45,4 @@ export async function POST(req: NextRequest) {
     }
     throw err;
   }
-}
+});

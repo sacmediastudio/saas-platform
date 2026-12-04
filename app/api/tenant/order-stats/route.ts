@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/auth";
 import { getOrderStats, type OrderPeriod, type CustomRange } from "@/lib/order-analytics";
+import { authRoute } from "@/lib/api-route";
 
 const VALID_PERIODS: OrderPeriod[] = ["day", "week", "month", "year", "custom"];
 const MAX_RANGE_DAYS = 366;
@@ -21,7 +22,7 @@ function parseLocalDate(value: string): Date | null {
 
 // GET /api/tenant/order-stats?period=week
 // GET /api/tenant/order-stats?period=custom&start=2026-09-01&end=2026-09-15
-export async function GET(req: NextRequest) {
+export const GET = authRoute(async function GET(req: NextRequest) {
   const session = await requirePermission("ORDERS");
 
   const periodParam = req.nextUrl.searchParams.get("period");
@@ -45,4 +46,4 @@ export async function GET(req: NextRequest) {
 
   const stats = await getOrderStats(session.tenantId, period, customRange);
   return NextResponse.json(stats);
-}
+});
