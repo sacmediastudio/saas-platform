@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { getStoredLang, setStoredLang, type Lang } from "@/lib/i18n-auth";
 
 const LAST_UPDATED: Record<Lang, string> = {
-  es: "19 de septiembre de 2026",
-  en: "September 19, 2026",
+  es: "4 de diciembre de 2026",
+  en: "December 4, 2026",
 };
 
 const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: React.ReactNode }[] }> = {
@@ -16,9 +16,9 @@ const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: 
         heading: "1. Quiénes somos",
         body: (
           <p>
-            Zertoo es una plataforma que ofrece herramientas digitales (menús, sistema de citas,
-            programas de lealtad y enlaces de contacto) a pequeños negocios y restaurantes. Zertoo es
-            un producto de Certucce Digital LLC.
+            Zertoo es una plataforma que ofrece herramientas digitales (menús, programas de lealtad y
+            enlaces de contacto) a pequeños negocios y restaurantes. Zertoo es un producto de Certucce
+            Digital LLC.
           </p>
         ),
       },
@@ -31,10 +31,9 @@ const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: 
               <li>Datos de contacto de negocios: nombre del negocio, correo, teléfono, dirección y datos de facturación.</li>
               <li>
                 Datos de los clientes finales de un negocio: nombre, teléfono y correo, cuando hacen un
-                pedido, reservan una cita, o se registran en un programa de lealtad a través de un
-                negocio que usa Zertoo.
+                pedido o se registran en un programa de lealtad a través de un negocio que usa Zertoo.
               </li>
-              <li>Información del pedido o la reserva: qué se pidió, cuándo, y cómo se entrega.</li>
+              <li>Información del pedido: qué se pidió, cuándo, y cómo se entrega.</li>
               <li>
                 Identificadores técnicos básicos guardados en el dispositivo (como un identificador
                 anónimo) para reconocer visitas repetidas y prevenir abuso de promociones.
@@ -47,7 +46,7 @@ const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: 
         heading: "3. Cómo usamos esta información",
         body: (
           <ul className="list-disc pl-6 space-y-1">
-            <li>Para procesar y confirmar pedidos y reservas.</li>
+            <li>Para procesar y confirmar pedidos.</li>
             <li>Para enviar confirmaciones y notificaciones por correo electrónico o WhatsApp.</li>
             <li>Para operar programas de lealtad, incluyendo tarjetas digitales para Apple Wallet y Google Wallet.</li>
             <li>Para prevenir el uso indebido de promociones y recompensas.</li>
@@ -85,11 +84,11 @@ const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: 
         heading: "6. Tus derechos",
         body: (
           <p>
-            Podés solicitar acceso, corrección o eliminación de tu información escribiéndonos a{" "}
+            Puedes solicitar acceso, corrección o eliminación de tu información escribiéndonos a{" "}
             <a href="mailto:privacidad@zertoo.app" className="text-forest underline">
               privacidad@zertoo.app
             </a>
-            . Si sos cliente de un negocio que usa Zertoo, también podés dirigir tu solicitud
+            . Si eres cliente de un negocio que usa Zertoo, también puedes dirigir tu solicitud
             directamente a ese negocio.
           </p>
         ),
@@ -122,12 +121,12 @@ const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: 
             </p>
             <ul className="list-disc pl-6 space-y-1">
               <li>
-                Ubicación del dispositivo, solo si activás "Cerca de mí" — se usa una sola vez por
+                Ubicación del dispositivo, solo si activas "Cerca de mí" — se usa una sola vez por
                 consulta para ordenar los resultados por distancia real, y no se guarda ni se rastrea
                 en segundo plano.
               </li>
               <li>
-                Token de notificaciones push (Expo), solo si activás los avisos de promociones y
+                Token de notificaciones push (Expo), solo si activas los avisos de promociones y
                 specials — se usa exclusivamente para enviarte esos avisos.
               </li>
               <li>
@@ -137,7 +136,7 @@ const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: 
               </li>
             </ul>
             <p>
-              Podés desactivar el permiso de ubicación o de notificaciones en cualquier momento desde
+              Puedes desactivar el permiso de ubicación o de notificaciones en cualquier momento desde
               los ajustes de tu dispositivo, o pedirnos que borremos tus datos escribiendo a{" "}
               <a href="mailto:privacidad@zertoo.app" className="text-forest underline">
                 privacidad@zertoo.app
@@ -151,7 +150,7 @@ const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: 
         heading: "10. Contacto",
         body: (
           <p>
-            Para preguntas sobre esta política, escribinos a{" "}
+            Para preguntas sobre esta política, escríbenos a{" "}
             <a href="mailto:privacidad@zertoo.app" className="text-forest underline">
               privacidad@zertoo.app
             </a>
@@ -168,9 +167,8 @@ const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: 
         heading: "1. Who we are",
         body: (
           <p>
-            Zertoo is a platform that provides digital tools (menus, a booking system, loyalty
-            programs, and link pages) to small businesses and restaurants. Zertoo is a product of
-            Certucce Digital LLC.
+            Zertoo is a platform that provides digital tools (menus, loyalty programs, and link pages)
+            to small businesses and restaurants. Zertoo is a product of Certucce Digital LLC.
           </p>
         ),
       },
@@ -182,10 +180,10 @@ const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: 
             <ul className="list-disc pl-6 space-y-1">
               <li>Business contact details: business name, email, phone, address, and billing information.</li>
               <li>
-                End-customer data: name, phone, and email, when a customer places an order, books an
-                appointment, or joins a loyalty program through a business that uses Zertoo.
+                End-customer data: name, phone, and email, when a customer places an order or joins a
+                loyalty program through a business that uses Zertoo.
               </li>
-              <li>Order or booking details: what was ordered, when, and how it's fulfilled.</li>
+              <li>Order details: what was ordered, when, and how it's fulfilled.</li>
               <li>
                 Basic technical identifiers stored on the device (such as an anonymous ID) to
                 recognize repeat visits and prevent promotion abuse.
@@ -198,7 +196,7 @@ const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: 
         heading: "3. How we use this information",
         body: (
           <ul className="list-disc pl-6 space-y-1">
-            <li>To process and confirm orders and bookings.</li>
+            <li>To process and confirm orders.</li>
             <li>To send confirmations and notifications by email or WhatsApp.</li>
             <li>To operate loyalty programs, including digital cards for Apple Wallet and Google Wallet.</li>
             <li>To prevent misuse of promotions and rewards.</li>
