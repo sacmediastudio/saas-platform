@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import PageHeader from "@/components/page-header";
+import { Button } from "@/components/button";
+import Field, { Checkbox, Input } from "@/components/field";
+import SaveBar from "@/components/save-bar";
 
 interface Lead {
   id: string;
@@ -32,47 +35,81 @@ export default function MenuLeadsView({
   const [enabled, setEnabled] = useState(initialEnabled);
   const [buttonLabel, setButtonLabel] = useState(initialButtonLabel);
   const [rewardText, setRewardText] = useState(initialRewardText);
-  const [dailyLimit, setDailyLimit] = useState(initialDailyLimit);
+  // Texto, para que el campo se pueda borrar mientras se escribe.
+  const [limit, setLimit] = useState(String(initialDailyLimit));
+  const [stored, setStored] = useState({
+    buttonLabel: initialButtonLabel,
+    rewardText: initialRewardText,
+    dailyLimit: initialDailyLimit,
+  });
   const [leads, setLeads] = useState(initialLeads);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const [codeInput, setCodeInput] = useState("");
   const [redeemMsg, setRedeemMsg] = useState<{ type: "ok" | "error"; text: string } | null>(null);
   const [redeeming, setRedeeming] = useState(false);
 
-  async function handleSave() {
-    setSaving(true);
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
     setSaved(false);
+    setSaveError(null);
+    const dailyLimit = Number(limit);
+    const valid =
+      !!buttonLabel.trim() && !!rewardText.trim() && Number.isInteger(dailyLimit) && dailyLimit >= 1 && dailyLimit <= 1000;
+    if (enabled && !valid) {
+      setSaveError(t.menuLeads.invalidSettings);
+      return;
+    }
+    // Al apagar el premio, un campo a medio escribir no debe impedir guardar.
+    const next = valid ? { buttonLabel: buttonLabel.trim(), rewardText: rewardText.trim(), dailyLimit } : stored;
+
+    setSaving(true);
     const res = await fetch("/api/tenant/menu-leads", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ enabled, buttonLabel, rewardText, dailyLimit }),
-    });
-    if (res.ok) {
+      body: JSON.stringify({ enabled, ...next }),
+    }).catch(() => null);
+    if (res?.ok) {
+      setStored(next);
+      setButtonLabel(next.buttonLabel);
+      setRewardText(next.rewardText);
+      setLimit(String(next.dailyLimit));
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
+    } else {
+      setSaveError(t.menuLeads.saveFailed);
     }
     setSaving(false);
   }
 
   async function handleRedeemByCode(e: React.FormEvent) {
     e.preventDefault();
+    const code = codeInput.trim();
+    if (!code || redeeming) return;
     setRedeeming(true);
     setRedeemMsg(null);
     try {
       const res = await fetch("/api/tenant/menu-leads/redeem-by-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: codeInput }),
+        body: JSON.stringify({ code }),
       });
-      const body = await res.json();
-      if (!res.ok) {
-        setRedeemMsg({ type: "error", text: body.error ?? t.menuLeads.redeemFailed });
-      } else {
-        setRedeemMsg({ type: "ok", text: t.menuLeads.redeemedWithName(body.lead.name) });
-        setLeads((prev) => prev.map((l) => (l.id === body.lead.id ? body.lead : l)));
+      if (res.ok) {
+        const { lead } = await res.json();
+        setRedeemMsg({ type: "ok", text: t.menuLeads.redeemedWithName(lead.name) });
+        setLeads((prev) => prev.map((l) => (l.id === lead.id ? lead : l)));
         setCodeInput("");
+      } else {
+        // El servidor responde en español: el texto se arma acá.
+        const text =
+          res.status === 404
+            ? t.menuLeads.codeNotFound
+            : res.status === 409
+              ? t.menuLeads.codeUsed(leads.find((l) => l.claimCode === code)?.name)
+              : t.menuLeads.redeemFailed;
+        setRedeemMsg({ type: "error", text });
       }
     } catch {
       setRedeemMsg({ type: "error", text: t.menuLeads.genericError });
@@ -85,118 +122,109 @@ export default function MenuLeadsView({
       <PageHeader title={t.menuLeads.title} subtitle={t.menuLeads.subtitle} />
 
       <DashboardCard>
-        <label className="flex items-center gap-3 mb-4">
-          <input
-            type="checkbox"
-            checked={enabled}
-            onChange={(e) => setEnabled(e.target.checked)}
-            className="w-4 h-4 accent-highlight"
-          />
-          <span className="text-sm font-medium">{t.menuLeads.activate}</span>
-        </label>
+        <form noValidate onSubmit={handleSave} className="flex flex-col gap-4">
+          <Checkbox checked={enabled} onChange={(e) => setEnabled(e.target.checked)}>
+            <span className="font-semibold">{t.menuLeads.activate}</span>
+          </Checkbox>
 
-        {enabled && (
-          <>
-            <label className="flex items-center gap-3 mb-3">
-              <span className="text-sm w-40 shrink-0">{t.menuLeads.buttonText}</span>
-              <input
-                value={buttonLabel}
-                onChange={(e) => setButtonLabel(e.target.value)}
-                placeholder={t.menuLeads.buttonPlaceholder}
-                className="flex-1 bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
-              />
-            </label>
-            <label className="flex items-start gap-3 mb-4">
-              <span className="text-sm w-40 shrink-0 pt-1.5">{t.menuLeads.rewardForMessage}</span>
-              <input
-                value={rewardText}
-                onChange={(e) => setRewardText(e.target.value)}
-                placeholder={t.menuLeads.rewardPlaceholder}
-                className="flex-1 bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
-              />
-            </label>
-            <label className="flex items-center gap-3 mb-4">
-              <span className="text-sm w-40 shrink-0">{t.menuLeads.dailyLimit}</span>
-              <input
-                type="number"
-                min={1}
-                value={dailyLimit}
-                onChange={(e) => setDailyLimit(Number(e.target.value))}
-                className="w-24 bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
-              />
-              <span className="text-xs text-ink/70">{t.menuLeads.dailyLimitHint}</span>
-            </label>
-          </>
-        )}
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="text-sm font-semibold px-4 h-9 rounded-lg bg-highlight text-brand hover:brightness-105 disabled:opacity-50"
-          >
-            {saving ? t.menuLeads.saving : t.menuLeads.save}
-          </button>
-          {saved && (
-            <span className="flex items-center gap-1 text-sm text-success-700">
-              <Check size={14} aria-hidden /> {t.menuLeads.saved}
-            </span>
+          {enabled && (
+            <>
+              <Field label={t.menuLeads.buttonText}>
+                <Input
+                  maxLength={60}
+                  value={buttonLabel}
+                  onChange={(e) => setButtonLabel(e.target.value)}
+                  placeholder={t.menuLeads.buttonPlaceholder}
+                />
+              </Field>
+              <Field label={t.menuLeads.rewardForMessage}>
+                <Input
+                  maxLength={200}
+                  value={rewardText}
+                  onChange={(e) => setRewardText(e.target.value)}
+                  placeholder={t.menuLeads.rewardPlaceholder}
+                />
+              </Field>
+              <Field label={t.menuLeads.dailyLimit} hint={t.menuLeads.dailyLimitHint}>
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max="1000"
+                  value={limit}
+                  onChange={(e) => setLimit(e.target.value)}
+                  className="!w-28"
+                />
+              </Field>
+            </>
           )}
-        </div>
+
+          <SaveBar saving={saving} saved={saved} error={saveError} labels={t.menuLeads} />
+        </form>
       </DashboardCard>
 
       {enabled && (
         <>
           <DashboardCard>
-            <h2 className="text-sm font-semibold mb-3">{t.menuLeads.redeemCode}</h2>
-            <form onSubmit={handleRedeemByCode} className="flex gap-2">
-              <input
+            <h2 className="text-base font-semibold text-brand mb-4">{t.menuLeads.redeemCode}</h2>
+            <form noValidate onSubmit={handleRedeemByCode} className="flex flex-wrap gap-2">
+              <Input
+                aria-label={t.menuLeads.codeLabel}
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
                 value={codeInput}
-                onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setCodeInput(e.target.value.toUpperCase());
+                  setRedeemMsg(null);
+                }}
                 placeholder={t.menuLeads.codePlaceholder}
-                className="flex-1 bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none uppercase tracking-wider"
+                className="!w-auto flex-1 min-w-[13rem] tracking-wider placeholder:tracking-normal"
               />
-              <button
-                type="submit"
-                disabled={redeeming || !codeInput}
-                className="flex items-center gap-1.5 text-sm font-medium px-4 rounded-lg bg-highlight text-brand hover:brightness-105 disabled:opacity-50"
-              >
-                <Search size={15} aria-hidden />
+              <Button type="submit" disabled={redeeming || !codeInput.trim()} className="flex-auto sm:flex-none sm:px-6">
+                <Search size={16} aria-hidden />
                 {t.menuLeads.redeem}
-              </button>
+              </Button>
             </form>
-            {redeemMsg && (
-              <p className={`text-sm mt-2 ${redeemMsg.type === "ok" ? "text-success-700" : "text-danger-600"}`}>
+            <div role="status">
+              {redeemMsg?.type === "ok" && <p className="text-sm mt-2 text-success-700">{redeemMsg.text}</p>}
+            </div>
+            {redeemMsg?.type === "error" && (
+              <p role="alert" className="text-sm mt-2 text-danger-700">
                 {redeemMsg.text}
               </p>
             )}
           </DashboardCard>
 
           <DashboardCard>
-            <h2 className="text-sm font-semibold mb-3">{t.menuLeads.allCodes(leads.length)}</h2>
-            {leads.length === 0 && <p className="text-sm text-ink/70">{t.menuLeads.noCodesYet}</p>}
-            <div className="border border-brand/10 rounded-lg overflow-hidden divide-y divide-brand/10">
-              {leads.map((l) => (
-                <div key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-                  <div className="flex-1 min-w-[160px]">
-                    <p className="text-sm font-medium">{l.name}</p>
-                    <p className="text-xs text-ink/70">
-                      {l.email} · {l.phone}
-                    </p>
-                  </div>
-                  <span className="text-xs font-mono font-bold tracking-wider bg-surface px-2 py-1 rounded-lg shrink-0">
-                    {l.claimCode}
-                  </span>
-                  <span
-                    className={`text-xs px-2 py-1 rounded-lg font-medium shrink-0 ${
-                      l.redeemedAt ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-700"
-                    }`}
-                  >
-                    {l.redeemedAt ? t.menuLeads.redeemed : t.menuLeads.pending}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <h2 className="text-base font-semibold text-brand mb-4">{t.menuLeads.allCodes(leads.length)}</h2>
+            {leads.length === 0 ? (
+              <p className="text-sm text-ink/70">{t.menuLeads.noCodesYet}</p>
+            ) : (
+              <ul className="border border-brand/10 rounded-lg divide-y divide-brand/10">
+                {leads.map((l) => (
+                  <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 sm:px-4 py-3">
+                    <div className="min-w-0 flex-1 basis-60 break-words">
+                      <p className="text-sm font-semibold">{l.name}</p>
+                      <p className="text-xs text-ink/70 break-all">{l.email}</p>
+                      <p className="text-xs text-ink/70">{l.phone}</p>
+                    </div>
+                    <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+                      <span className="text-sm font-mono font-bold tracking-wider bg-surface px-2 py-1 rounded-lg">
+                        {l.claimCode}
+                      </span>
+                      <span
+                        className={`text-xs px-2 py-1 rounded-lg font-medium sm:min-w-[5.5rem] text-center ${
+                          l.redeemedAt ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-800"
+                        }`}
+                      >
+                        {l.redeemedAt ? t.menuLeads.redeemed : t.menuLeads.pending}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </DashboardCard>
         </>
       )}

@@ -8,6 +8,9 @@ import { uploadImage } from "@/lib/upload-image";
 import DialogA11y from "@/components/use-dialog-a11y";
 import { useConfirm } from "@/components/confirm-dialog";
 import PageHeader from "@/components/page-header";
+import { Button, FileButton, IconButton, focusRing } from "@/components/button";
+import Field, { Input, Textarea } from "@/components/field";
+import Switch from "@/components/switch";
 
 interface Promotion {
   id: string;
@@ -26,27 +29,37 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
   const ask = useConfirm();
   const [promotions, setPromotions] = useState(initialPromotions);
   const [modal, setModal] = useState<{ mode: "create" | "edit"; promo?: Promotion } | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
 
+  // El cambio se ve enseguida; si el servidor no lo acepta, se deshace.
   async function toggleActive(promo: Promotion) {
-    setBusy(promo.id);
-    const prev = promotions;
-    setPromotions((list) => list.map((p) => (p.id === promo.id ? { ...p, active: !p.active } : p)));
+    const apply = (active: boolean) =>
+      setPromotions((list) => list.map((p) => (p.id === promo.id ? { ...p, active } : p)));
+    setFailedId(null);
+    apply(!promo.active);
     const res = await fetch(`/api/promotions/${promo.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ active: !promo.active }),
-    });
-    if (!res.ok) setPromotions(prev);
-    setBusy(null);
+    }).catch(() => null);
+    if (!res?.ok) {
+      apply(promo.active);
+      setFailedId(promo.id);
+    }
   }
 
   async function deletePromo(promo: Promotion) {
-    if (!(await ask({ title: t.promotions.confirmDelete(promo.title), action: t.dialog.delete, danger: true }))) return;
-    setBusy(promo.id);
-    const res = await fetch(`/api/promotions/${promo.id}`, { method: "DELETE" });
-    if (res.ok) setPromotions((list) => list.filter((p) => p.id !== promo.id));
-    setBusy(null);
+    const confirmed = await ask({
+      title: t.promotions.confirmDelete(promo.title),
+      detail: t.dialog.irreversible,
+      action: t.dialog.delete,
+      danger: true,
+    });
+    if (!confirmed) return;
+    setFailedId(null);
+    const res = await fetch(`/api/promotions/${promo.id}`, { method: "DELETE" }).catch(() => null);
+    if (res?.ok) setPromotions((list) => list.filter((p) => p.id !== promo.id));
+    else setFailedId(promo.id);
   }
 
   return (
@@ -55,76 +68,62 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
         title={t.promotions.title}
         subtitle={t.promotions.subtitle}
         actions={
-          <button
-            onClick={() => setModal({ mode: "create" })}
-            className="flex items-center gap-1.5 text-sm font-medium bg-highlight text-brand px-3.5 h-9 rounded-lg hover:brightness-105"
-          >
+          <Button onClick={() => setModal({ mode: "create" })} className="w-full sm:w-auto">
             <Plus size={16} aria-hidden />
             {t.promotions.addPromotion}
-          </button>
+          </Button>
         }
       />
 
       <DashboardCard>
-
-        {promotions.length === 0 && <p className="text-sm text-ink/70">{t.promotions.empty}</p>}
-
-        <div className="flex flex-col gap-2">
-          {promotions.map((promo) => (
-            <div key={promo.id} className="border border-brand/10 rounded-lg px-4 py-3">
-              <div className="flex items-start gap-3">
-                {promo.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={promo.imageUrl} alt="" className="w-12 h-12 rounded-lg object-cover shrink-0" />
-                ) : null}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
+        {promotions.length === 0 ? (
+          <p className="text-sm text-ink/70">{t.promotions.empty}</p>
+        ) : (
+          <ul className="border border-brand/10 rounded-lg divide-y divide-brand/10">
+            {promotions.map((promo) => (
+              <li key={promo.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 sm:px-4 py-3">
+                <div className="min-w-0 flex-1 basis-60 flex items-start gap-3">
+                  {promo.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={promo.imageUrl} alt="" className="w-14 h-14 rounded-lg object-cover shrink-0" />
+                  )}
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
                     <span
-                      className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full text-white ${
+                      className={`inline-block text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full text-white ${
                         promo.kind === "SPECIAL" ? "bg-promo-special" : "bg-promo-offer"
                       }`}
                     >
                       {promo.kind === "SPECIAL" ? t.promotions.kindSpecial : t.promotions.kindPromo}
                     </span>
-                    <p className="text-sm font-semibold">{promo.title}</p>
-                    <span
-                      className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${
-                        promo.active ? "bg-highlight text-brand" : "bg-surface text-ink/70"
-                      }`}
-                    >
-                      {promo.active ? t.promotions.active : t.promotions.inactive}
-                    </span>
+                    <p className="text-sm font-semibold mt-1">{promo.title}</p>
+                    {promo.description && <p className="text-sm text-ink/70 mt-0.5">{promo.description}</p>}
                   </div>
-                  {promo.description && <p className="text-sm text-ink/70 mt-1">{promo.description}</p>}
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    onClick={() => toggleActive(promo)}
-                    disabled={busy === promo.id}
-                    className="text-xs font-medium text-ink/70 hover:text-brand disabled:opacity-40"
-                  >
-                    {promo.active ? t.promotions.deactivate : t.promotions.activate}
-                  </button>
-                  <button
-                    onClick={() => setModal({ mode: "edit", promo })}
-                    aria-label={t.promotions.edit}
-                    className="text-ink/70 hover:text-brand"
-                  >
-                    <Pencil size={14} aria-hidden />
-                  </button>
-                  <button
-                    onClick={() => deletePromo(promo)}
-                    disabled={busy === promo.id}
-                    aria-label={t.promotions.deleteLabel}
-                    className="text-ink/70 hover:text-danger-600"
-                  >
-                    <Trash2 size={14} aria-hidden />
-                  </button>
+                <div className="flex items-center gap-1 w-full sm:w-auto">
+                  <div className="mr-auto sm:mr-3">
+                    <Switch
+                      label={t.promotions.active}
+                      ariaLabel={t.promotions.activeNamed(promo.title)}
+                      checked={promo.active}
+                      onChange={() => toggleActive(promo)}
+                    />
+                  </div>
+                  <IconButton onClick={() => setModal({ mode: "edit", promo })} label={t.promotions.editNamed(promo.title)}>
+                    <Pencil size={16} aria-hidden />
+                  </IconButton>
+                  <IconButton onClick={() => deletePromo(promo)} label={t.promotions.deleteNamed(promo.title)} tone="danger">
+                    <Trash2 size={16} aria-hidden />
+                  </IconButton>
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
+                {failedId === promo.id && (
+                  <p role="alert" className="w-full text-sm text-danger-700">
+                    {t.promotions.actionFailed}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </DashboardCard>
 
       {modal && (
@@ -166,10 +165,9 @@ function PromotionModal({
     setUploading(true);
     setError(null);
     try {
-      const publicUrl = await uploadImage(file, 1200);
-      setImageUrl(publicUrl);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t.promotions.genericError);
+      setImageUrl(await uploadImage(file, 1200));
+    } catch {
+      setError(t.promotions.imageFailed);
     } finally {
       setUploading(false);
     }
@@ -177,30 +175,28 @@ function PromotionModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (saving || uploading || !title.trim()) return;
     setError(null);
     setSaving(true);
 
     try {
       const path = mode === "create" ? "/api/promotions" : `/api/promotions/${promo!.id}`;
       const method = mode === "create" ? "POST" : "PATCH";
+      // Al editar, null borra lo que había; al crear, el campo no se envía.
+      const empty = mode === "edit" ? null : undefined;
       const res = await fetch(path, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           kind,
-          title,
-          description: description || undefined,
-          imageUrl: imageUrl ?? (mode === "edit" ? null : undefined),
+          title: title.trim(),
+          description: description.trim() || empty,
+          imageUrl: imageUrl ?? empty,
         }),
       });
 
       if (!res.ok) {
-        let message = t.promotions.saveFailed;
-        try {
-          const body = await res.json();
-          if (typeof body.error === "string") message = body.error;
-        } catch {}
-        setError(message);
+        setError(t.promotions.saveFailed);
         setSaving(false);
         return;
       }
@@ -216,139 +212,115 @@ function PromotionModal({
     }
   }
 
+  const heading = mode === "create" ? t.promotions.addTitle : t.promotions.editTitle;
+
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
-      <div className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5">
-        <DialogA11y onClose={onClose} label={mode === "create" ? t.promotions.addTitle : t.promotions.editTitle} />
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold">
-            {mode === "create" ? t.promotions.addTitle : t.promotions.editTitle}
-          </h2>
-          <button onClick={onClose} aria-label={t.common.cancel} className="text-ink/70 hover:text-brand">
+      <div className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto">
+        <DialogA11y onClose={onClose} label={heading} />
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <h2 className="text-base font-semibold text-brand">{heading}</h2>
+          <IconButton onClick={onClose} label={t.common.close} className="-mr-2">
             <X size={18} aria-hidden />
-          </button>
+          </IconButton>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-ink/70">{t.promotions.kindLabel}</span>
+        <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <fieldset>
+            <legend className="text-sm font-medium mb-1.5">{t.promotions.kindLabel}</legend>
             <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setKind("PROMO")}
-                className={`flex-1 py-2 rounded-lg text-sm font-semibold border-2 ${
-                  kind === "PROMO"
-                    ? "border-promo-offer bg-promo-offer/10 text-promo-offer"
-                    : "border-brand/15 text-ink/70"
-                }`}
-              >
-                {t.promotions.kindPromo}
-              </button>
-              <button
-                type="button"
-                onClick={() => setKind("SPECIAL")}
-                className={`flex-1 py-2 rounded-lg text-sm font-semibold border-2 ${
-                  kind === "SPECIAL"
-                    ? "border-promo-special bg-promo-special/10 text-promo-special"
-                    : "border-brand/15 text-ink/70"
-                }`}
-              >
-                {t.promotions.kindSpecial}
-              </button>
+              {(["PROMO", "SPECIAL"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={kind === value}
+                  onClick={() => setKind(value)}
+                  className={`flex-1 min-h-11 rounded-lg text-sm font-semibold border-2 ${focusRing} ${
+                    kind !== value
+                      ? "border-brand/25 text-ink/70"
+                      : value === "PROMO"
+                        ? "border-promo-offer bg-promo-offer/10 text-brand"
+                        : "border-promo-special bg-promo-special/10 text-brand"
+                  }`}
+                >
+                  {value === "PROMO" ? t.promotions.kindPromo : t.promotions.kindSpecial}
+                </button>
+              ))}
             </div>
-          </div>
+          </fieldset>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-xs text-ink/70">{t.promotions.promoTitle}</span>
-            <input
+          <Field label={t.promotions.promoTitle}>
+            <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              required
               maxLength={120}
               placeholder={t.promotions.promoTitlePlaceholder}
-              className={inputClass}
             />
-          </label>
+          </Field>
 
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-ink/70">{t.promotions.imageLabel}</span>
-            <div className="flex gap-3 items-start">
+          <div>
+            <p className="text-sm font-medium mb-1.5">{t.promotions.imageLabel}</p>
+            <div className="flex items-center gap-3">
               {imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={imageUrl} alt="" className="w-16 h-16 rounded-lg object-cover" />
+                <img src={imageUrl} alt="" className="w-16 h-16 rounded-lg object-cover shrink-0" />
               ) : (
-                <div className="w-16 h-16 rounded-lg bg-surface flex items-center justify-center text-ink/40">
+                <div className="w-16 h-16 rounded-lg bg-surface flex items-center justify-center text-ink/40 shrink-0">
                   <ImageIcon size={20} aria-hidden />
                 </div>
               )}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex gap-3">
-                  <label className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/15 hover:bg-surface cursor-pointer w-fit">
-                    {uploading
-                      ? t.promotions.imageProcessing
-                      : imageUrl
-                        ? t.promotions.imageChange
-                        : t.promotions.imageUpload}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleImageUpload(file);
-                      }}
-                    />
-                  </label>
-                  {imageUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setImageUrl(null)}
-                      className="text-xs text-ink/70 hover:text-danger-600"
-                    >
-                      {t.promotions.imageRemove}
-                    </button>
-                  )}
-                </div>
-                <span className="text-[11px] text-ink/70 max-w-[220px]">{t.promotions.imageHint}</span>
+              <div className="flex flex-wrap items-center gap-1">
+                <FileButton
+                  accept="image/*"
+                  disabled={uploading}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) handleImageUpload(file);
+                  }}
+                >
+                  {uploading
+                    ? t.promotions.imageProcessing
+                    : imageUrl
+                      ? t.promotions.imageChange
+                      : t.promotions.imageUpload}
+                </FileButton>
+                {imageUrl && (
+                  <Button variant="quietDanger" onClick={() => setImageUrl(null)}>
+                    {t.promotions.imageRemove}
+                  </Button>
+                )}
               </div>
             </div>
+            <p className="text-xs text-ink/70 mt-1.5">{t.promotions.imageHint}</p>
           </div>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-xs text-ink/70">{t.promotions.description}</span>
-            <textarea
+          <Field label={t.promotions.description}>
+            <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={500}
               rows={3}
               placeholder={t.promotions.descriptionPlaceholder}
-              className={`${inputClass} resize-none`}
             />
-          </label>
+          </Field>
 
-          {error && <p className="text-danger-600 text-sm">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-danger-700">
+              {error}
+            </p>
+          )}
 
-          <div className="flex gap-2 mt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2 rounded-lg border border-brand/15 text-sm hover:bg-surface"
-            >
+          <div className="flex flex-wrap gap-2 mt-1">
+            <Button variant="secondary" onClick={onClose} className="flex-auto">
               {t.common.cancel}
-            </button>
-            <button
-              type="submit"
-              disabled={saving || uploading}
-              className="flex-1 py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105 disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" disabled={saving || uploading || !title.trim()} className="flex-auto">
               {saving ? t.promotions.saving : mode === "create" ? t.promotions.add : t.promotions.save}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
     </div>
   );
 }
-
-const inputClass =
-  "w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40";

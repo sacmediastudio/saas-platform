@@ -24,11 +24,14 @@ export function POST(req: NextRequest) {
     }
     const parsed = schema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ error: "Formato no permitido (MP4 o MOV, hasta 50 MB)." }, { status: 400 });
+      return NextResponse.json({ error: "Formato no permitido (MP4 o MOV, hasta 50 MB).", code: "videoFormat" }, { status: 400 });
     }
     const count = await db.reel.count({ where: { tenantId: session.tenantId } });
     if (count >= REEL_MAX_PER_TENANT) {
-      return NextResponse.json({ error: `Ya tienes ${REEL_MAX_PER_TENANT} reels. Borra uno para subir otro.` }, { status: 400 });
+      return NextResponse.json(
+        { error: `Ya tienes ${REEL_MAX_PER_TENANT} reels. Borra uno para subir otro.`, code: "reelLimit" },
+        { status: 400 }
+      );
     }
     const { uploadUrl, publicUrl } = await createPresignedReelUpload({
       tenantId: session.tenantId,

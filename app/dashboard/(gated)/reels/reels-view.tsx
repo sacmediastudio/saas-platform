@@ -1,12 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Plus, Trash2, Heart, X } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import DialogA11y from "@/components/use-dialog-a11y";
 import { useConfirm } from "@/components/confirm-dialog";
 import PageHeader from "@/components/page-header";
+import { Button, FileButton, IconButton } from "@/components/button";
+import Field, { Input } from "@/components/field";
+import { serverErrorText } from "@/lib/server-error-text";
 import {
   REEL_ALLOWED_EXTENSIONS,
   REEL_ALLOWED_TYPES,
@@ -88,11 +91,11 @@ function putWithProgress(url: string, body: Blob, contentType: string, onProgres
   });
 }
 
-async function presign(path: string, payload: object): Promise<{ uploadUrl: string; publicUrl: string }> {
-  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(typeof body.error === "string" ? body.error : "presign");
-  return body;
+// Error cuyo texto ya está en el idioma del panel.
+class ShownError extends Error {}
+
+function postJson(path: string, payload: object) {
+  return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
 }
 
 export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }) {
@@ -108,7 +111,7 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
 
   const full = reels.length >= REEL_MAX_PER_TENANT;
 
@@ -122,17 +125,18 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
     setPhase("idle");
     setProgress(0);
     setError(null);
-    if (inputRef.current) inputRef.current.value = "";
   }
 
   async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const picked = e.target.files?.[0];
+    // Permite volver a elegir el mismo archivo.
+    e.target.value = "";
+    if (!picked) return;
     setError(null);
     setInfo(null);
     setFile(null);
     if (posterPreview) URL.revokeObjectURL(posterPreview);
     setPosterPreview(null);
-    if (!picked) return;
 
     const ext = picked.name.slice(picked.name.lastIndexOf(".")).toLowerCase();
     const typeOk =
@@ -161,32 +165,36 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
     setPhase("uploading");
     setProgress(0);
     setError(null);
+    async function request<T>(path: string, payload: object): Promise<T> {
+      const res = await postJson(path, payload);
+      if (!res.ok) throw new ShownError(await serverErrorText(res, t.serverErrors, t.reels.errors.generic));
+      return res.json();
+    }
+    type Upload = { uploadUrl: string; publicUrl: string };
     try {
       const videoType = file.type || "video/mp4";
-      const video = await presign("/api/tenant/reels/presign", { fileName: file.name, fileType: videoType, fileSize: file.size });
+      const video = await request<Upload>("/api/tenant/reels/presign", {
+        fileName: file.name,
+        fileType: videoType,
+        fileSize: file.size,
+      });
       await putWithProgress(video.uploadUrl, file, videoType, setProgress);
 
-      const poster = await presign("/api/uploads/presign", { fileName: "poster.jpg", fileType: "image/jpeg" });
+      const poster = await request<Upload>("/api/uploads/presign", { fileName: "poster.jpg", fileType: "image/jpeg" });
       await putWithProgress(poster.uploadUrl, info.poster, "image/jpeg", () => {});
 
-      const res = await fetch("/api/tenant/reels", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          videoUrl: video.publicUrl,
-          posterUrl: poster.publicUrl,
-          durationSec: info.duration,
-          width: info.width,
-          height: info.height,
-          caption: caption.trim() || undefined,
-        }),
+      const { reel } = await request<{ reel: ReelItem }>("/api/tenant/reels", {
+        videoUrl: video.publicUrl,
+        posterUrl: poster.publicUrl,
+        durationSec: info.duration,
+        width: info.width,
+        height: info.height,
+        caption: caption.trim() || undefined,
       });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(typeof body.error === "string" ? body.error : "create");
-      setReels((list) => [body.reel, ...list]);
+      setReels((list) => [reel, ...list]);
       reset();
     } catch (err) {
-      setError(err instanceof Error && err.message.length > 12 ? err.message : t.reels.errors.generic);
+      setError(err instanceof ShownError ? err.message : t.reels.errors.generic);
       setPhase("idle");
     }
   }
@@ -194,8 +202,10 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
   async function remove(reel: ReelItem) {
     if (!(await ask({ title: t.reels.confirmDelete, detail: t.dialog.irreversible, action: t.dialog.delete, danger: true }))) return;
     setBusyId(reel.id);
-    const res = await fetch(`/api/tenant/reels/${reel.id}`, { method: "DELETE" });
-    if (res.ok) setReels((list) => list.filter((r) => r.id !== reel.id));
+    setFailedId(null);
+    const res = await fetch(`/api/tenant/reels/${reel.id}`, { method: "DELETE" }).catch(() => null);
+    if (res?.ok) setReels((list) => list.filter((r) => r.id !== reel.id));
+    else setFailedId(reel.id);
     setBusyId(null);
   }
 
@@ -205,115 +215,138 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
         title={t.reels.title}
         subtitle={t.reels.subtitle}
         actions={
-          <button
-            onClick={() => setOpen(true)}
-            disabled={full}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-highlight text-brand disabled:opacity-40"
-          >
+          <Button onClick={() => setOpen(true)} disabled={full} className="w-full sm:w-auto">
             <Plus size={16} aria-hidden />
             {t.reels.add}
-          </button>
+          </Button>
         }
       />
 
       <DashboardCard>
-        <p className="text-xs font-semibold text-ink/70">
-          {t.reels.slotsUsed(reels.length, REEL_MAX_PER_TENANT)}
-          {full && <span className="font-normal"> — {t.reels.limitReached}</span>}
-        </p>
+        <h2 className="text-base font-semibold text-brand">{t.reels.slotsUsed(reels.length, REEL_MAX_PER_TENANT)}</h2>
+        {full && <p className="text-sm text-ink/70 mt-1">{t.reels.limitReached}</p>}
 
-        <div className="mt-4 rounded-xl bg-surface p-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-ink/70 mb-2">{t.reels.specsTitle}</p>
-          <ul className="list-disc pl-5 text-sm text-ink/80 space-y-1">
-            {t.reels.specs.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
+        {reels.length === 0 ? (
+          <p className="text-sm text-ink/70 mt-3">{t.reels.empty}</p>
+        ) : (
+          <ul className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-5 mt-4">
+            {reels.map((reel, index) => {
+              const name = reel.caption ? `"${reel.caption}"` : String(index + 1);
+              return (
+                <li key={reel.id} className="min-w-0">
+                  <div className="relative aspect-[9/16] w-full overflow-hidden rounded-xl bg-black">
+                    <video
+                      src={reel.videoUrl}
+                      poster={reel.posterUrl}
+                      aria-label={t.reels.videoNamed(name)}
+                      controls
+                      playsInline
+                      preload="none"
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="mt-1.5 flex items-start justify-between gap-1">
+                    <div className="min-w-0 pt-1 break-words">
+                      {reel.caption && <p className="text-sm font-semibold line-clamp-2">{reel.caption}</p>}
+                      <p className="text-xs text-ink/70 flex flex-wrap items-center gap-x-2 mt-0.5">
+                        <span>{t.reels.seconds(reel.durationSec)}</span>
+                        <span className="flex items-center gap-1">
+                          <Heart size={12} aria-hidden /> {t.reels.likes(reel.likesCount)}
+                        </span>
+                      </p>
+                    </div>
+                    <IconButton
+                      onClick={() => remove(reel)}
+                      disabled={busyId === reel.id}
+                      label={t.reels.deleteNamed(name)}
+                      tone="danger"
+                      className="-mr-2"
+                    >
+                      <Trash2 size={16} aria-hidden />
+                    </IconButton>
+                  </div>
+                  {failedId === reel.id && (
+                    <p role="alert" className="text-sm text-danger-700">
+                      {t.reels.actionFailed}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
           </ul>
-        </div>
+        )}
       </DashboardCard>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {reels.length === 0 && <p className="text-sm text-ink/70 sm:col-span-3">{t.reels.empty}</p>}
-        {reels.map((reel) => (
-          <DashboardCard key={reel.id}>
-            <div className="relative aspect-[9/16] w-full overflow-hidden rounded-xl bg-black">
-              <video
-                src={reel.videoUrl}
-                poster={reel.posterUrl}
-                controls
-                playsInline
-                preload="none"
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-            </div>
-            <div className="mt-3 flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                {reel.caption && <p className="text-sm font-medium truncate">{reel.caption}</p>}
-                <p className="text-xs text-ink/70 flex items-center gap-2 mt-0.5">
-                  <span>{t.reels.seconds(reel.durationSec)}</span>
-                  <span className="flex items-center gap-1">
-                    <Heart size={12} aria-hidden /> {t.reels.likes(reel.likesCount)}
-                  </span>
-                </p>
-              </div>
-              <button
-                onClick={() => remove(reel)}
-                disabled={busyId === reel.id}
-                aria-label={t.reels.deleteLabel}
-                className="shrink-0 p-2 rounded-lg text-danger-600 hover:bg-danger-50 disabled:opacity-40"
-              >
-                <Trash2 size={16} aria-hidden />
-              </button>
-            </div>
-          </DashboardCard>
-        ))}
-      </div>
+      <DashboardCard>
+        <h2 className="text-base font-semibold text-brand mb-2">{t.reels.specsTitle}</h2>
+        <ul className="list-disc pl-5 text-sm text-ink/80 space-y-1">
+          {t.reels.specs.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </DashboardCard>
 
       {open && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={phase === "uploading" ? undefined : reset}>
-          <div className="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4" onClick={phase === "uploading" ? undefined : reset}>
+          <div
+            className="bg-white border border-brand/10 rounded-xl p-5 w-full max-w-sm max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <DialogA11y onClose={phase === "uploading" ? () => {} : reset} label={t.reels.add} />
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold">{t.reels.add}</h2>
-              <button onClick={reset} disabled={phase === "uploading"} aria-label={t.reels.cancel} className="p-1 disabled:opacity-40">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="text-base font-semibold text-brand">{t.reels.add}</h2>
+              <IconButton onClick={reset} disabled={phase === "uploading"} label={t.common.close} className="-mr-2">
                 <X size={18} aria-hidden />
-              </button>
+              </IconButton>
             </div>
 
-            <input
-              ref={inputRef}
-              type="file"
+            <FileButton
               accept="video/mp4,video/quicktime,.mp4,.mov"
               onChange={onPick}
               disabled={phase !== "idle"}
-              className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-highlight file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand"
-            />
-            {phase === "checking" && <p className="mt-3 text-sm text-ink/70">{t.reels.processing}</p>}
+              className="w-full"
+            >
+              {file ? t.reels.changeVideo : t.reels.chooseVideo}
+            </FileButton>
+            <p role="status" className="text-sm text-ink/70">
+              {phase === "checking" && <span className="block mt-3">{t.reels.processing}</span>}
+            </p>
 
             {info && file && (
-              <div className="mt-4 flex gap-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={posterPreview ?? ""} alt="" className="w-24 aspect-[9/16] rounded-lg object-cover bg-black" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-ink/70 truncate">{file.name}</p>
-                  <p className="text-xs text-ink/70 mt-1">
-                    {t.reels.seconds(info.duration)} · {info.width}×{info.height} · {(file.size / 1024 / 1024).toFixed(1)} MB
-                  </p>
-                  <label className="block text-xs font-semibold mt-3 mb-1">{t.reels.captionLabel}</label>
-                  <input
-                    value={caption}
-                    onChange={(e) => setCaption(e.target.value.slice(0, REEL_CAPTION_MAX))}
-                    placeholder={t.reels.captionPlaceholder}
-                    className="w-full px-3 py-2 rounded-lg border border-ink/15 text-base"
-                  />
+              <div className="mt-3 flex flex-col gap-3">
+                <div className="flex gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={posterPreview ?? ""} alt="" className="w-20 aspect-[9/16] rounded-lg object-cover bg-black shrink-0" />
+                  <div className="min-w-0 break-all">
+                    <p className="text-sm font-medium">{file.name}</p>
+                    <p className="text-xs text-ink/70 mt-1">
+                      {t.reels.seconds(info.duration)} · {info.width}×{info.height} · {(file.size / 1024 / 1024).toFixed(1)} MB
+                    </p>
+                  </div>
                 </div>
+                <Field label={t.reels.captionLabel}>
+                  <Input
+                    value={caption}
+                    maxLength={REEL_CAPTION_MAX}
+                    onChange={(e) => setCaption(e.target.value)}
+                    disabled={phase === "uploading"}
+                    placeholder={t.reels.captionPlaceholder}
+                  />
+                </Field>
               </div>
             )}
 
             {phase === "uploading" && (
-              <div className="mt-4">
-                <div className="h-2 rounded-full bg-surface overflow-hidden">
-                  <div className="h-2 bg-highlight" style={{ width: `${progress}%` }} />
+              <div className="mt-3">
+                <div
+                  role="progressbar"
+                  aria-label={t.reels.uploading}
+                  aria-valuenow={progress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className="h-2 rounded-full bg-surface overflow-hidden"
+                >
+                  <div className="h-2 bg-brand" style={{ width: `${progress}%` }} />
                 </div>
                 <p className="mt-1 text-xs text-ink/70">
                   {t.reels.uploading} {progress}%
@@ -321,23 +354,19 @@ export default function ReelsView({ initialReels }: { initialReels: ReelItem[] }
               </div>
             )}
 
-            {error && <p className="mt-3 text-sm text-danger-600">{error}</p>}
+            {error && (
+              <p role="alert" className="mt-3 text-sm text-danger-700">
+                {error}
+              </p>
+            )}
 
-            <div className="mt-5 flex gap-2">
-              <button
-                onClick={reset}
-                disabled={phase === "uploading"}
-                className="flex-1 py-2.5 rounded-lg border border-ink/15 text-sm disabled:opacity-40"
-              >
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={reset} disabled={phase === "uploading"} className="flex-auto">
                 {t.reels.cancel}
-              </button>
-              <button
-                onClick={submit}
-                disabled={!info || phase !== "idle"}
-                className="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-highlight text-brand disabled:opacity-40"
-              >
+              </Button>
+              <Button onClick={submit} disabled={!info || phase !== "idle"} className="flex-auto">
                 {t.reels.upload}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

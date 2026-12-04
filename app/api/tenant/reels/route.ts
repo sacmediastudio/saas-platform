@@ -47,19 +47,19 @@ export function POST(req: NextRequest) {
     const posterKey = keyFromPublicUrl(data.posterUrl, prefix);
     if (!videoKey || !posterKey) return NextResponse.json({ error: "Archivo inválido" }, { status: 400 });
 
-    async function reject(message: string) {
+    async function reject(message: string, code: string) {
       await Promise.all([deleteObject(videoKey!), deleteObject(posterKey!)]);
-      return NextResponse.json({ error: message }, { status: 400 });
+      return NextResponse.json({ error: message, code }, { status: 400 });
     }
 
     const count = await db.reel.count({ where: { tenantId: session.tenantId } });
-    if (count >= REEL_MAX_PER_TENANT) return reject(`Ya tienes ${REEL_MAX_PER_TENANT} reels. Borra uno para subir otro.`);
+    if (count >= REEL_MAX_PER_TENANT) return reject(`Ya tienes ${REEL_MAX_PER_TENANT} reels. Borra uno para subir otro.`, "reelLimit");
 
     const head = await headObject(videoKey);
     if (!head) return NextResponse.json({ error: "No se encontró el video subido. Intenta de nuevo." }, { status: 400 });
-    if (head.size > REEL_MAX_SIZE_BYTES) return reject("El video pesa más de 50 MB.");
+    if (head.size > REEL_MAX_SIZE_BYTES) return reject("El video pesa más de 50 MB.", "videoTooBig");
     if (!head.contentType || !(REEL_ALLOWED_TYPES as readonly string[]).includes(head.contentType)) {
-      return reject("Formato de video no permitido (solo MP4 o MOV).");
+      return reject("Formato de video no permitido (solo MP4 o MOV).", "videoFormat");
     }
 
     // Duración real leyendo la cabecera del MP4/MOV (al inicio o al final
@@ -74,7 +74,7 @@ export function POST(req: NextRequest) {
       (startBuf && readMp4DurationSeconds(startBuf)) || (endBuf && readMp4DurationSeconds(endBuf)) || null;
     const duration = realDuration ?? data.durationSec;
     if (duration > REEL_MAX_DURATION_SEC + REEL_DURATION_TOLERANCE_SEC) {
-      return reject(`El video dura más de ${REEL_MAX_DURATION_SEC} segundos.`);
+      return reject(`El video dura más de ${REEL_MAX_DURATION_SEC} segundos.`, "videoTooLong");
     }
 
     const reel = await db.reel.create({
