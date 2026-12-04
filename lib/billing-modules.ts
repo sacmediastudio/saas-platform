@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import { db } from "./db";
-import { getStripe, moduleForPriceId, priceIdFor, GROUP_PRICE_ID_BY_MODULE } from "./stripe";
+import { getStripe, isStripeConfigured, moduleForPriceId, priceIdFor, GROUP_PRICE_ID_BY_MODULE } from "./stripe";
 import { getEnabledModules, type ModuleType } from "./modules";
 
 // Sumar un módulo de pago a un negocio. Lo usan la activación
@@ -78,6 +78,28 @@ export async function addItemChargingNow(sub: Stripe.Subscription, priceId: stri
 
   const invoice = updated.latest_invoice as Stripe.Invoice | null;
   return { applied: false, invoiceId: invoice?.id ?? null, paymentUrl: invoice?.hosted_invoice_url ?? null };
+}
+
+/**
+ * Quita un módulo de lo que Stripe cobra, sin crédito prorrateado: lo ya
+ * pagado no se devuelve y la próxima factura sale sin él. Si no hay una
+ * suscripción vigente no hace nada. Si Stripe falla, lanza el error para
+ * que no se desactive algo que se seguiría cobrando.
+ */
+export async function removeModuleFromSubscription(tenantId: string, module: ModuleType): Promise<void> {
+  if (!isStripeConfigured()) return;
+  const live = await getLiveSubscription(tenantId);
+  if (!live) return;
+
+  const saved = await db.subscription.findUnique({ where: { tenantId }, include: { items: true } });
+  const savedItemId = saved?.items.find((i) => i.module === module)?.stripeItemId;
+  const items = live.items.data.filter((i) => i.id === savedItemId || moduleForPriceId(i.price.id) === module);
+
+  // La tabla de ítems no se toca acá: el .del() dispara el webhook
+  // customer.subscription.updated, que la reconstruye desde Stripe.
+  for (const item of items) {
+    await getStripe().subscriptionItems.del(item.id, { proration_behavior: "none" });
+  }
 }
 
 /** Prende el módulo en el negocio (no toca Stripe). Se puede llamar varias veces sin efecto extra. */

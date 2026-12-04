@@ -111,7 +111,7 @@ function ConfirmDialog({ request, onAnswer }: { request: Request; onAnswer: (ok:
         <DialogA11y role="alertdialog" onClose={() => onAnswer(false)} label={request.title} />
         <p className="text-base font-bold text-brand break-words">{request.title}</p>
         {request.detail && (
-          <p id={detailId} className="text-sm text-ink/80 mt-2">
+          <p id={detailId} className="text-sm text-ink/80 mt-2 whitespace-pre-line">
             {request.detail}
           </p>
         )}

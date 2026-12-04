@@ -34,6 +34,10 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   if (!current.includes(target)) {
     return NextResponse.json({ error: "Ese módulo ya está desactivado." }, { status: 400 });
   }
+  // Orders no funciona sin el menú: se seguiría cobrando por nada.
+  if (target === "RESTAURANT" && current.includes("ORDERS")) {
+    return NextResponse.json({ error: "Para desactivar el Menú, primero desactiva Orders." }, { status: 400 });
+  }
   const next = current.filter((m) => m !== target);
   if (next.length === 0) {
     return NextResponse.json({ error: "El negocio necesita al menos un módulo activo." }, { status: 400 });
@@ -62,7 +66,11 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     }
   }
 
-  const updated = await db.tenant.update({ where: { id: tenant.id }, data: { enabledModules: next } });
+  const updated = await db.tenant.update({
+    where: { id: tenant.id },
+    // Sin menú no se puede estar en Zertoo Eats.
+    data: { enabledModules: next, ...(target === "RESTAURANT" ? { nowEnabled: false } : {}) },
+  });
 
   await logAdminActivity({
     adminEmail: admin.email,

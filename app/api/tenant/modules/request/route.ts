@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   if (!tenant) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
 
   if (getEnabledModules(tenant as any).includes(target)) {
-    return NextResponse.json({ error: "Ese módulo ya está activo." }, { status: 400 });
+    return NextResponse.json({ error: "Ese módulo ya está activo.", code: "moduleAlreadyActive" }, { status: 400 });
   }
 
   const existing = await db.moduleActivationRequest.findFirst({

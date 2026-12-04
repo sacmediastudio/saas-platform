@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { getEnabledModules, type ModuleType } from "@/lib/modules";
-import { getStripe, isStripeConfigured, PRICE_ID_BY_MODULE } from "@/lib/stripe";
+import { removeModuleFromSubscription } from "@/lib/billing-modules";
 
 const schema = z.object({
   module: z.enum(["RESTAURANT", "SMALL_BUSINESS", "SMARTLINK", "ORDERS"]),
@@ -42,51 +42,39 @@ export async function PATCH(req: NextRequest) {
   if (parsed.data.enabled) {
     next = current; // ya estaba activo, no-op
   } else {
+    // Orders no funciona sin el menú: se seguiría cobrando por nada.
+    if (target === "RESTAURANT" && current.includes("ORDERS")) {
+      return NextResponse.json(
+        { error: "Para desactivar el Menú, primero desactiva Zertoo Orders.", code: "menuNeededByOrders" },
+        { status: 400 }
+      );
+    }
     next = current.filter((m) => m !== target);
     if (next.length === 0) {
+      return NextResponse.json({ error: "Necesitas al menos un módulo activo.", code: "lastModule" }, { status: 400 });
+    }
+    // Primero el cobro y después la base: si Stripe falla, el módulo sigue
+    // activo y se avisa, en vez de quedar desactivado pero cobrándose.
+    try {
+      await removeModuleFromSubscription(tenant.id, target);
+    } catch (err) {
+      console.error("No se pudo quitar el módulo de la suscripción de Stripe:", err);
       return NextResponse.json(
-        { error: "Necesitas al menos un módulo activo." },
-        { status: 400 }
+        { error: "No se pudo quitar el módulo de tu cobro — no se desactivó nada.", code: "moduleBillingFailed" },
+        { status: 502 }
       );
     }
   }
 
   const updated = await db.tenant.update({
     where: { id: tenant.id },
-    data: { enabledModules: next },
+    data: {
+      enabledModules: next,
+      // Sin menú no se puede estar en Zertoo Eats (y con Eats encendido y
+      // sin menú, Ajustes no dejaba guardar).
+      ...(!parsed.data.enabled && target === "RESTAURANT" ? { nowEnabled: false } : {}),
+    },
   });
-
-  // Al desactivar, si el negocio tiene una suscripción real de Stripe,
-  // se le quita ese módulo de lo que se le está cobrando.
-  if (!parsed.data.enabled && isStripeConfigured()) {
-    const subscription = await db.subscription.findUnique({
-      where: { tenantId: tenant.id },
-      include: { items: true },
-    });
-
-    if (subscription?.stripeSubscriptionId) {
-      const stripe = getStripe();
-      try {
-        const existingItem = subscription.items.find((i) => i.module === target);
-        if (existingItem?.stripeItemId) {
-          // Sin crédito prorrateado a propósito — el cliente ya pagó
-          // el ciclo completo, se queda con lo que ya pagó hasta que
-          // termine, y recién el próximo ciclo se le cobra el monto
-          // nuevo (más bajo). Simple y fácil de explicar.
-          await stripe.subscriptionItems.del(existingItem.stripeItemId, { proration_behavior: "none" });
-          // No se borra SubscriptionModuleItem acá a propósito — el
-          // .del() de arriba dispara el webhook
-          // customer.subscription.updated, que reconstruye esta tabla
-          // completa desde el estado real de Stripe (ver
-          // app/api/webhooks/stripe/route.ts). Borrarla acá también
-          // generaba la misma condición de carrera que en la
-          // aprobación de módulos nuevos.
-        }
-      } catch (err) {
-        console.error("No se pudo sincronizar la baja del módulo con Stripe:", err);
-      }
-    }
-  }
 
   return NextResponse.json({ enabledModules: getEnabledModules(updated as any) });
 }

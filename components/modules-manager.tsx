@@ -10,32 +10,30 @@ import type { OrdersLock } from "@/lib/orders-lock";
 import { formatCurrency } from "@/lib/currency";
 import { modulePrice, type ModuleType } from "@/lib/modules";
 import PageHeader from "@/components/page-header";
+import { Button, linkButtonClass } from "@/components/button";
+import { useConfirm } from "@/components/confirm-dialog";
+import { serverErrorText } from "@/lib/server-error-text";
 
 // Citas y Smartlink ya no aparecen acá: Citas se dejó de vender como
 // producto, y Smartlink pasó a ser gratis e incluido para cualquier
 // tenant (ya no es algo que se active/desactive por módulo).
-const MODULES: { type: ModuleType; label: string; description: string; icon: any }[] = [
-  {
-    type: "RESTAURANT",
-    label: "Menú",
-    description: "Menú digital con fotos, categorías y platos destacados.",
-    icon: UtensilsCrossed,
-  },
-  {
-    type: "ORDERS",
-    label: "Orders",
-    description: "Centraliza, acepta e imprime todos tus pedidos en un solo lugar.",
-    icon: ShoppingBag,
-  },
-];
+const MODULES = [
+  { type: "RESTAURANT", icon: UtensilsCrossed },
+  { type: "ORDERS", icon: ShoppingBag },
+] as const;
+
+type SoldModule = (typeof MODULES)[number]["type"];
+
+const badge = "inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md";
 
 export default function ModulesManager({
   initialEnabled,
   initialPending,
   ordersLock,
   groupDiscount,
+  eatsActive,
+  billed,
 }: {
-  groupDiscount: boolean;
   initialEnabled: ModuleType[];
   initialPending: ModuleType[];
   // Orders es un complemento de Menú + Zertoo Eats — sin ambos activos
@@ -43,156 +41,162 @@ export default function ModulesManager({
   // pedir la activación todavía (ver la misma regla en
   // POST /api/tenant/modules/request, que es la que de verdad la exige).
   ordersLock: OrdersLock | null;
+  groupDiscount: boolean;
+  eatsActive: boolean;
+  billed: boolean;
 }) {
   const { t } = useDashboardLang();
+  const m = t.modules;
   const router = useRouter();
+  const ask = useConfirm();
   const [enabled, setEnabled] = useState<ModuleType[]>(initialEnabled);
   const [pending, setPending] = useState<ModuleType[]>(initialPending);
   const [busy, setBusy] = useState<ModuleType | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ type: ModuleType; text: string } | null>(null);
 
-  async function deactivate(type: ModuleType) {
+  async function deactivate(type: SoldModule) {
+    const detail = [
+      type === "RESTAURANT" ? m.confirmMenu : m.confirmOrders,
+      type === "RESTAURANT" && eatsActive ? m.confirmEats : null,
+      billed ? m.confirmBilled : null,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    if (!(await ask({ title: m.confirmTitle(m.names[type]), detail, action: m.confirmAction, danger: true }))) return;
+
     setBusy(type);
-    setError(null);
-    const prev = enabled;
-    setEnabled((e) => e.filter((m) => m !== type));
-
+    setFailed(null);
     const res = await fetch("/api/tenant/modules", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ module: type, enabled: false }),
-    });
+    }).catch(() => null);
 
-    if (!res.ok) {
-      setEnabled(prev);
-      let message = "No se pudo desactivar el módulo";
-      try {
-        const body = await res.json();
-        if (typeof body.error === "string") message = body.error;
-      } catch {}
-      setError(message);
-      setBusy(null);
-      return;
+    if (res?.ok) {
+      setEnabled((list) => list.filter((x) => x !== type));
+      router.refresh(); // el menú lateral y el bloqueo de Orders cambian
+    } else {
+      setFailed({ type, text: res ? await serverErrorText(res, t.serverErrors, m.deactivateFailed) : m.deactivateFailed });
     }
-
     setBusy(null);
-    router.refresh(); // el nav lateral debe actualizarse
   }
 
-  async function requestActivation(type: ModuleType) {
+  async function requestActivation(type: SoldModule) {
     setBusy(type);
-    setError(null);
-
+    setFailed(null);
     const res = await fetch("/api/tenant/modules/request", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ module: type }),
-    });
+    }).catch(() => null);
 
-    if (!res.ok) {
-      let message = "No se pudo enviar la solicitud";
-      try {
-        const body = await res.json();
-        if (typeof body.error === "string") message = body.error;
-      } catch {}
-      setError(message);
-      setBusy(null);
-      return;
-    }
-
-    setPending((p) => (p.includes(type) ? p : [...p, type]));
+    if (res?.ok) setPending((list) => (list.includes(type) ? list : [...list, type]));
+    else setFailed({ type, text: res ? await serverErrorText(res, t.serverErrors, m.requestFailed) : m.requestFailed });
     setBusy(null);
   }
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={t.modules.title} subtitle={t.modules.subtitle} />
+      <PageHeader title={m.title} subtitle={m.subtitle} />
 
       <DashboardCard>
-        <div className="flex flex-col gap-3">
-          {MODULES.map((m) => {
-            const isEnabled = enabled.includes(m.type);
-            const isPending = pending.includes(m.type);
-            const isLocked = m.type === "ORDERS" && ordersLock !== null && !isEnabled;
-            return (
-              <div
-                key={m.type}
-                className={`border border-brand/10 rounded-xl p-4 flex flex-wrap items-center gap-x-4 gap-y-3 sm:flex-nowrap ${isLocked ? "bg-surface" : ""}`}
-              >
-                <div className="w-10 h-10 rounded-xl bg-surface flex items-center justify-center shrink-0">
-                  <m.icon size={18} className="text-brand" aria-hidden />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold">{m.label}</p>
-                  <p className="text-xs text-ink/70">{m.description}</p>
-                  {isLocked ? (
-                    <p className="text-xs text-ink/70 mt-1">{ordersLock && t.ordersLock[ordersLock]}</p>
-                  ) : (
-                    !isEnabled && (
-                      <p className="text-xs text-ink/70 mt-1">
-                        Recuerda que puedes activar módulos adicionales —{" "}
-                        <span className="font-medium">{formatCurrency(modulePrice(m.type, groupDiscount), "USD")}/mes</span>
-                      </p>
-                    )
-                  )}
-                </div>
+        <ul className="border border-brand/10 rounded-lg divide-y divide-brand/10">
+          {MODULES.map(({ type, icon: Icon }) => {
+            const name = m.names[type];
+            const isEnabled = enabled.includes(type);
+            const isLocked = type === "ORDERS" && ordersLock !== null && !isEnabled;
+            // Orders se activa y se paga en Facturación, sin solicitud.
+            const isPending = !isEnabled && type !== "ORDERS" && pending.includes(type);
+            const isOnly = isEnabled && enabled.length === 1;
+            // El menú no se puede quitar mientras Orders dependa de él.
+            const neededByOrders = isEnabled && type === "RESTAURANT" && enabled.includes("ORDERS");
 
-                {/* En celular la acción baja a su propia línea, alineada con el
-                    texto, para que la descripción use todo el ancho. */}
-                <div className="flex w-full pl-14 sm:w-auto sm:shrink-0 sm:pl-0">
-                  {isEnabled ? (
-                    <button
-                      onClick={() => deactivate(m.type)}
-                      disabled={busy === m.type || enabled.length === 1}
-                      title={enabled.length === 1 ? "Necesitas al menos un módulo activo" : undefined}
-                      className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-surface text-brand disabled:opacity-40"
-                    >
-                      <Check size={13} aria-hidden />
-                      Activo
-                    </button>
-                  ) : m.type === "ORDERS" && !isLocked ? (
-                    // Orders se activa y se paga en Facturación, sin solicitud.
-                    <a
-                      href="/dashboard/billing#orders"
-                      className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-highlight text-brand"
-                    >
-                      <CreditCard size={13} aria-hidden />
-                      Activar en Facturación
-                    </a>
-                  ) : isPending ? (
-                    <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-warning-50 text-warning-700">
-                      <Clock size={13} aria-hidden />
-                      Solicitud enviada
-                    </span>
-                  ) : isLocked && ordersLock === "needsEats" ? (
-                    <OrdersLockLink lock={ordersLock} />
-                  ) : isLocked ? (
-                    <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-surface text-ink/70">
-                      <Lock size={13} aria-hidden />
-                      Bloqueado
-                    </span>
-                  ) : (
-                    <button
-                      onClick={() => requestActivation(m.type)}
-                      disabled={busy === m.type}
-                      className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg shrink-0 bg-highlight text-brand disabled:opacity-40"
-                    >
-                      <Send size={13} aria-hidden />
-                      Solicitar activación
-                    </button>
-                  )}
+            let action: React.ReactNode = null;
+            if (isEnabled) {
+              if (!isOnly && !neededByOrders) {
+                action = (
+                  <Button
+                    variant="quietDanger"
+                    onClick={() => deactivate(type)}
+                    disabled={busy === type}
+                    aria-label={m.deactivateNamed(name)}
+                  >
+                    {m.deactivate}
+                  </Button>
+                );
+              }
+            } else if (isLocked) {
+              // "Falta el Menú" no lleva a ningún lado: se pide acá mismo.
+              if (ordersLock === "needsEats") {
+                action = <OrdersLockLink lock={ordersLock} className="w-full sm:w-auto" />;
+              }
+            } else if (type === "ORDERS") {
+              action = (
+                <a href="/dashboard/billing#orders" className={linkButtonClass("primary", "w-full sm:w-auto")}>
+                  <CreditCard size={16} aria-hidden />
+                  {m.activateInBilling}
+                </a>
+              );
+            } else if (!isPending) {
+              action = (
+                <Button
+                  onClick={() => requestActivation(type)}
+                  disabled={busy === type}
+                  aria-label={m.requestNamed(name)}
+                  className="w-full sm:w-auto"
+                >
+                  <Send size={16} aria-hidden />
+                  {m.request}
+                </Button>
+              );
+            }
+
+            return (
+              <li key={type} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-3 sm:px-4 py-4">
+                <div className="flex items-start gap-3 min-w-0 flex-1 basis-60">
+                  <Icon size={18} className="text-brand shrink-0 mt-0.5" aria-hidden />
+                  <div className="min-w-0 flex-1 break-words">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-semibold text-brand">{name}</h2>
+                      {isEnabled ? (
+                        <span className={`${badge} bg-success-50 text-success-700`}>
+                          <Check size={12} aria-hidden />
+                          {m.active}
+                        </span>
+                      ) : isPending ? (
+                        <span role="status" className={`${badge} bg-warning-50 text-warning-700`}>
+                          <Clock size={12} aria-hidden />
+                          {m.requestSent}
+                        </span>
+                      ) : isLocked ? (
+                        <span className={`${badge} bg-surface text-ink/70`}>
+                          <Lock size={12} aria-hidden />
+                          {m.locked}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-sm text-ink/70 mt-1">{m.descriptions[type]}</p>
+                    <p className="text-sm font-medium mt-1">
+                      {m.price(formatCurrency(modulePrice(type, groupDiscount), "USD"))}
+                    </p>
+                    {isLocked && ordersLock && <p className="text-sm text-ink/70 mt-1">{t.ordersLock[ordersLock]}</p>}
+                    {isPending && <p className="text-sm text-ink/70 mt-1">{m.requestSentHint}</p>}
+                    {isOnly && <p className="text-sm text-ink/70 mt-1">{m.onlyModule}</p>}
+                    {neededByOrders && !isOnly && <p className="text-sm text-ink/70 mt-1">{m.neededByOrders}</p>}
+                  </div>
                 </div>
-              </div>
+                {action && <div className="w-full sm:w-auto flex justify-end">{action}</div>}
+                {failed?.type === type && (
+                  <p role="alert" className="w-full text-sm text-danger-700">
+                    {failed.text}
+                  </p>
+                )}
+              </li>
             );
           })}
-        </div>
+        </ul>
 
-        {error && <p className="text-danger-600 text-sm mt-3">{error}</p>}
-
-        <p className="text-xs text-ink/70 mt-4">
-          Zertoo Orders se activa al momento desde Facturación. Puedes desactivarlo cuando
-          quieras desde esta pantalla.
-        </p>
+        <p className="text-xs text-ink/70 mt-4">{m.footer}</p>
       </DashboardCard>
     </div>
   );

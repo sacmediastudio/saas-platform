@@ -10,9 +10,10 @@ export default async function ModulesPage() {
   const tenant = await db.tenant.findUnique({ where: { id: session.tenantId } });
   if (!tenant) redirect("/login");
 
-  const [pendingRequests, user] = await Promise.all([
+  const [pendingRequests, user, subscription] = await Promise.all([
     db.moduleActivationRequest.findMany({ where: { tenantId: session.tenantId, status: "pending" } }),
     db.user.findUnique({ where: { id: session.userId }, select: { permissions: true } }),
+    db.subscription.findUnique({ where: { tenantId: session.tenantId } }),
   ]);
 
   const enabledModules = getEnabledModules(tenant);
@@ -21,6 +22,9 @@ export default async function ModulesPage() {
     <ModulesManager
       initialEnabled={enabledModules}
       groupDiscount={tenant.groupDiscount}
+      eatsActive={tenant.nowEnabled}
+      // Solo con una suscripción vigente tiene sentido hablar del cobro.
+      billed={Boolean(subscription?.stripeSubscriptionId) && subscription?.status !== "canceled"}
       initialPending={pendingRequests.map((r) => r.module) as any}
       ordersLock={getOrdersLock({
         hasMenu: enabledModules.includes("RESTAURANT"),
