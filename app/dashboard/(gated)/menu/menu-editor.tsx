@@ -791,17 +791,19 @@ interface ImportRow {
   precio: number | null;
   variablePrice: boolean;
   destacado: boolean;
+  // Códigos que manda el servidor; el texto sale de t.menu.importErrors.
   errors: string[];
 }
 
 function ImportModal({ onClose }: { onClose: () => void }) {
-  const { t } = useDashboardLang();
+  const { t, lang } = useDashboardLang();
   const [step, setStep] = useState<"upload" | "preview" | "done">("upload");
   const [validRows, setValidRows] = useState<ImportRow[]>([]);
   const [invalidRows, setInvalidRows] = useState<ImportRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ created: number; categoriesCreated: number } | null>(null);
+  const errorText = (code: string) => t.menu.importErrors[code as keyof typeof t.menu.importErrors];
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -815,7 +817,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
       const res = await fetch("/api/menu-items/import/preview", { method: "POST", body: formData });
       const body = await res.json();
       if (!res.ok) {
-        setError(body.error ?? t.menu.importReadFailed);
+        setError(errorText(body.code) ?? t.menu.importReadFailed);
         setLoading(false);
         return;
       }
@@ -850,7 +852,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
       });
       const body = await res.json();
       if (!res.ok) {
-        setError(body.error ?? t.menu.importFailed);
+        setError(t.menu.importFailed);
         setLoading(false);
         return;
       }
@@ -867,7 +869,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
       {step === "upload" && (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-ink/70">{t.menu.importIntro}</p>
-          <a href="/api/menu-items/template" className={linkButtonClass("secondary")}>
+          <a href={`/api/menu-items/template?lang=${lang}`} className={linkButtonClass("secondary")}>
             {t.menu.downloadTemplate}
           </a>
           <FileButton variant="primary" accept=".xlsx,.xls" onChange={handleFileChange} disabled={loading}>
@@ -905,7 +907,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
               {invalidRows.map((r) => (
                 <div key={r.rowNumber} className="px-3 py-2 text-sm">
                   <span className="font-medium">{t.menu.row(r.rowNumber)}</span>
-                  <span className="text-danger-700"> — {r.errors.join(", ")}</span>
+                  <span className="text-danger-700"> — {r.errors.map((code) => errorText(code) ?? code).join(", ")}</span>
                 </div>
               ))}
             </div>

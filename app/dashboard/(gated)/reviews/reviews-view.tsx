@@ -92,7 +92,7 @@ export default function ReviewsView({
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={t.reviews.title} subtitle={`${reviews.length} reseñas · ${avgRating.toFixed(1)} promedio`} />
+      <PageHeader title={t.reviews.title} subtitle={t.reviews.subtitle(reviews.length, avgRating.toFixed(1))} />
 
       <DashboardCard>
       {/* --- Links externos --- */}
@@ -106,14 +106,10 @@ export default function ReviewsView({
           {t.reviews.addLink}
         </button>
       </div>
-      <p className="text-sm text-ink/70 mb-4">
-        Agrega tu perfil de Google, TripAdvisor, Yelp u otra plataforma — se muestran junto al
-        formulario de reseña en tu página pública. Puedes activarlos y desactivarlos cuando quieras
-        sin perder la configuración.
-      </p>
+      <p className="text-sm text-ink/70 mb-4">{t.reviews.externalHint}</p>
 
       {linksLoaded && links.length === 0 && (
-        <p className="text-sm text-ink/70 mb-8">Todavía no agregaste ningún link externo.</p>
+        <p className="text-sm text-ink/70 mb-8">{t.reviews.noLinks}</p>
       )}
 
       {links.length > 0 && (
@@ -125,7 +121,7 @@ export default function ReviewsView({
                   {link.label}
                   {!link.enabled && (
                     <span className="text-[10px] px-1.5 py-0.5 rounded-lg bg-surface text-ink/70 font-normal">
-                      Desactivado
+                      {t.reviews.disabled}
                     </span>
                   )}
                 </p>
@@ -148,18 +144,18 @@ export default function ReviewsView({
                   link.enabled ? "bg-surface text-brand" : "bg-highlight text-brand"
                 }`}
               >
-                {link.enabled ? "Desactivar" : "Activar"}
+                {link.enabled ? t.reviews.disable : t.reviews.enable}
               </button>
               <button
                 onClick={() => setLinkModal({ mode: "edit", link })}
-                aria-label={`Editar link de ${link.label}`}
+                aria-label={t.reviews.editLink(link.label)}
                 className="text-ink/70 hover:text-brand shrink-0"
               >
                 <Pencil size={15} aria-hidden />
               </button>
               <button
                 onClick={() => deleteLink(link)}
-                aria-label={`Eliminar enlace de ${link.label}`}
+                aria-label={t.reviews.deleteLink(link.label)}
                 className="text-ink/70 hover:text-danger-600 shrink-0"
               >
                 <Trash2 size={15} aria-hidden />
@@ -174,7 +170,7 @@ export default function ReviewsView({
       {/* --- Reseñas internas --- */}
       <h2 className="text-base font-semibold mb-4">{t.reviews.receivedTitle}</h2>
 
-      {reviews.length === 0 && <p className="text-sm text-ink/70">Todavía no tienes reseñas.</p>}
+      {reviews.length === 0 && <p className="text-sm text-ink/70">{t.reviews.empty}</p>}
 
       <div className="flex flex-col gap-2.5">
         {reviews.map((r) => (
@@ -197,7 +193,7 @@ export default function ReviewsView({
                 onClick={() => toggleVisibility(r)}
                 className="text-xs px-2.5 py-1 rounded-lg border border-brand/15 hover:bg-surface shrink-0"
               >
-                {r.status === "PUBLISHED" ? "Ocultar" : "Publicar"}
+                {r.status === "PUBLISHED" ? t.reviews.hide : t.reviews.publish}
               </button>
             </div>
             {r.comment && <p className="text-sm text-ink/80 mt-1">{r.comment}</p>}
@@ -254,12 +250,7 @@ function ExternalLinkModal({
       });
 
       if (!res.ok) {
-        let message = "No se pudo guardar el link";
-        try {
-          const body = await res.json();
-          if (typeof body.error === "string") message = body.error;
-        } catch {}
-        setError(message);
+        setError(t.externalReviewModal.saveFailed);
         setSaving(false);
         return;
       }
@@ -269,7 +260,7 @@ function ExternalLinkModal({
       else onUpdated(saved);
       onClose();
     } catch {
-      setError("No se pudo conectar con el servidor. Intenta de nuevo.");
+      setError(t.externalReviewModal.connectionFailed);
       setSaving(false);
     }
   }
@@ -307,7 +298,7 @@ function ExternalLinkModal({
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               required
-              placeholder="Déjanos una reseña en Google"
+              placeholder={t.externalReviewModal.buttonTextPlaceholder}
               className={inputClass}
             />
           </label>

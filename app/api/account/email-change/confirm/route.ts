@@ -19,14 +19,14 @@ export async function POST(req: NextRequest) {
   const { allowed, retryAfterSeconds } = rateLimit(`email-change-confirm:${session.userId}`, 10, 15 * 60_000);
   if (!allowed) {
     return NextResponse.json(
-      { error: "Demasiados intentos. Espera un momento e intenta de nuevo." },
+      { error: "Demasiados intentos. Espera un momento e intenta de nuevo.", code: "tooManyAttempts" },
       { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
     );
   }
 
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
-    return NextResponse.json({ error: "Código inválido" }, { status: 400 });
+    return NextResponse.json({ error: "Código inválido", code: "invalidCode" }, { status: 400 });
   }
 
   const user = await db.user.findUnique({ where: { id: session.userId } });
@@ -34,17 +34,17 @@ export async function POST(req: NextRequest) {
 
   if (!user.pendingEmail || !user.emailChangeCode || !user.emailChangeCodeExpiresAt) {
     return NextResponse.json(
-      { error: "No hay un cambio de correo pendiente." },
+      { error: "No hay un cambio de correo pendiente.", code: "noPendingChange" },
       { status: 400 }
     );
   }
 
   if (user.emailChangeCodeExpiresAt < new Date()) {
-    return NextResponse.json({ error: "Ese código expiró. Pide uno nuevo." }, { status: 400 });
+    return NextResponse.json({ error: "Ese código expiró. Pide uno nuevo.", code: "codeExpired" }, { status: 400 });
   }
 
   if (user.emailChangeCode !== parsed.data.code) {
-    return NextResponse.json({ error: "El código no es correcto." }, { status: 400 });
+    return NextResponse.json({ error: "El código no es correcto.", code: "wrongCode" }, { status: 400 });
   }
 
   try {
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     // Alguien más tomó ese correo mientras el código estaba pendiente.
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       return NextResponse.json(
-        { error: "Ese correo se registró en otra cuenta mientras tanto. Pide el cambio con otro correo." },
+        { error: "Ese correo se registró en otra cuenta mientras tanto. Pide el cambio con otro correo.", code: "emailTakenMeanwhile" },
         { status: 409 }
       );
     }

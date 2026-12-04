@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
+import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import { serverErrorText } from "@/lib/server-error-text";
+import { Button } from "@/components/button";
+import { Checkbox, Input } from "@/components/field";
 
 interface DayRow {
   dayOfWeek: number;
@@ -10,7 +14,9 @@ interface DayRow {
   endTime: string;
 }
 
-const DAY_LABELS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+// En pantallas angostas se quita el icono de reloj para que la hora se lea
+// completa; al tocar el campo el teléfono abre su selector igual.
+const timeClass = "min-w-0 !px-2 sm:!px-3 max-sm:[&::-webkit-calendar-picker-indicator]:hidden";
 
 export default function BusinessHoursEditor({
   hideBuffer = false,
@@ -20,6 +26,8 @@ export default function BusinessHoursEditor({
   // Avisa cuando el horario ya está dibujado y la página tomó su alto final.
   onReady?: () => void;
 } = {}) {
+  const { t } = useDashboardLang();
+  const text = t.businessHours;
   const [days, setDays] = useState<DayRow[] | null>(null);
   const [bufferMinutes, setBufferMinutes] = useState(15);
   const [loading, setLoading] = useState(true);
@@ -61,12 +69,7 @@ export default function BusinessHoursEditor({
     });
 
     if (!res.ok) {
-      let message = "No se pudo guardar el horario";
-      try {
-        const body = await res.json();
-        if (typeof body.error === "string") message = body.error;
-      } catch {}
-      setError(message);
+      setError(await serverErrorText(res, t.serverErrors, text.saveFailed));
       setSaving(false);
       return;
     }
@@ -77,7 +80,7 @@ export default function BusinessHoursEditor({
   }
 
   if (loading || !days) {
-    return <p className="text-sm text-ink/70">Cargando horario...</p>;
+    return <p className="text-sm text-ink/70">{text.loading}</p>;
   }
 
   return (
@@ -86,70 +89,74 @@ export default function BusinessHoursEditor({
         {days
           .slice()
           .sort((a, b) => (a.dayOfWeek === 0 ? 7 : a.dayOfWeek) - (b.dayOfWeek === 0 ? 7 : b.dayOfWeek))
-          .map((day) => (
-            <div key={day.dayOfWeek} className="flex flex-wrap items-center gap-3 border border-brand/10 rounded-lg px-3.5 py-2.5">
-              <label className="flex items-center gap-2 w-28 shrink-0">
-                <input
-                  type="checkbox"
-                  checked={day.isOpen}
-                  onChange={(e) => updateDay(day.dayOfWeek, { isOpen: e.target.checked })}
-                  className="w-4 h-4 accent-highlight"
-                />
-                <span className="text-sm font-medium">{DAY_LABELS[day.dayOfWeek]}</span>
-              </label>
-              {day.isOpen ? (
-                <div className="flex items-center gap-2">
-                  <input
-                    type="time"
-                    value={day.startTime}
-                    onChange={(e) => updateDay(day.dayOfWeek, { startTime: e.target.value })}
-                    className="bg-surface border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
-                  />
-                  <span className="text-sm text-ink/70">a</span>
-                  <input
-                    type="time"
-                    value={day.endTime}
-                    onChange={(e) => updateDay(day.dayOfWeek, { endTime: e.target.value })}
-                    className="bg-surface border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
-                  />
+          .map((day) => {
+            const name = text.days[day.dayOfWeek];
+            return (
+              <div key={day.dayOfWeek} className="flex flex-wrap items-center gap-x-3 border border-brand/10 rounded-lg px-2 sm:px-3 py-1">
+                <div className="w-32 shrink-0">
+                  <Checkbox checked={day.isOpen} onChange={(e) => updateDay(day.dayOfWeek, { isOpen: e.target.checked })}>
+                    <span className="font-medium">{name}</span>
+                  </Checkbox>
                 </div>
-              ) : (
-                <span className="text-sm text-ink/70">Cerrado</span>
-              )}
-            </div>
-          ))}
+                {day.isOpen ? (
+                  // En celular las horas bajan a una segunda línea y se
+                  // reparten el ancho, para que no se salgan del recuadro.
+                  <div className="flex w-full items-center gap-2 pb-2 sm:w-auto sm:py-1">
+                    <div className="flex-1 min-w-0 sm:flex-none sm:w-36">
+                      <Input
+                        type="time"
+                        aria-label={text.opens(name)}
+                        value={day.startTime}
+                        onChange={(e) => updateDay(day.dayOfWeek, { startTime: e.target.value })}
+                        className={timeClass}
+                      />
+                    </div>
+                    <span className="text-sm text-ink/70">{text.to}</span>
+                    <div className="flex-1 min-w-0 sm:flex-none sm:w-36">
+                      <Input
+                        type="time"
+                        aria-label={text.closes(name)}
+                        value={day.endTime}
+                        onChange={(e) => updateDay(day.dayOfWeek, { endTime: e.target.value })}
+                        className={timeClass}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <span className="text-sm text-ink/70">{text.closed}</span>
+                )}
+              </div>
+            );
+          })}
       </div>
 
       {!hideBuffer && (
-        <label className="flex items-center gap-3 mb-4">
-          <span className="text-sm">Espacio entre citas</span>
-          <input
-            type="number"
-            min="0"
-            max="120"
-            step="5"
-            value={bufferMinutes}
-            onChange={(e) => setBufferMinutes(Number(e.target.value))}
-            className="w-20 bg-surface border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
-          />
-          <span className="text-sm text-ink/70">minutos</span>
+        <label className="flex flex-wrap items-center gap-3 mb-4 text-sm">
+          <span>{text.bufferLabel}</span>
+          <span className="block w-24">
+            <Input
+              type="number"
+              min="0"
+              max="120"
+              step="5"
+              value={bufferMinutes}
+              onChange={(e) => setBufferMinutes(Number(e.target.value))}
+            />
+          </span>
+          <span className="text-ink/70">{text.minutes}</span>
         </label>
       )}
 
-      <div className="flex items-center gap-3">
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="text-sm font-semibold px-4 h-9 rounded-lg bg-highlight text-brand hover:brightness-105 disabled:opacity-50"
-        >
-          {saving ? "Guardando..." : "Guardar horario"}
-        </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button onClick={handleSave} disabled={saving}>
+          {saving ? t.common.saving : text.save}
+        </Button>
         {saved && (
-          <span className="flex items-center gap-1 text-sm text-success-700">
-            <Check size={14} aria-hidden /> Guardado
+          <span role="status" className="flex items-center gap-1 text-sm text-success-700">
+            <Check size={14} aria-hidden /> {text.saved}
           </span>
         )}
-        {error && <span className="text-sm text-danger-600">{error}</span>}
+        {error && <span role="alert" className="text-sm text-danger-600">{error}</span>}
       </div>
     </div>
   );

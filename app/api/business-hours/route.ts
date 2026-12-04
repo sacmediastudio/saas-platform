@@ -37,7 +37,7 @@ export async function PUT(req: NextRequest) {
   for (const day of parsed.data.days) {
     if (day.endTime <= day.startTime) {
       return NextResponse.json(
-        { error: "La hora de cierre debe ser posterior a la de apertura." },
+        { error: "La hora de cierre debe ser posterior a la de apertura.", code: "closingBeforeOpening" },
         { status: 400 }
       );
     }

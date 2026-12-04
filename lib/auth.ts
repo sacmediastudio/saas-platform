@@ -126,7 +126,7 @@ export async function requirePermission(perm: PermissionKey): Promise<SessionPay
 
   const user = await db.user.findUnique({ where: { id: session.userId }, select: { permissions: true } });
   if (!user?.permissions.includes(perm)) {
-    throw new Response(JSON.stringify({ error: "No tienes permiso para acceder a esta sección." }), {
+    throw new Response(JSON.stringify({ error: "No tienes permiso para acceder a esta sección.", code: "noPermission" }), {
       status: 403,
       headers: { "Content-Type": "application/json" },
     });

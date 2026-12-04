@@ -11,7 +11,24 @@ interface ParsedRow {
   precio: number | null;
   variablePrice: boolean;
   destacado: boolean;
-  errors: string[];
+  errors: ImportErrorCode[];
+}
+
+// El servidor devuelve códigos y el panel muestra el texto en el idioma
+// elegido (importErrors en lib/i18n-dashboard.ts).
+type ImportErrorCode =
+  | "noFile"
+  | "tooBig"
+  | "unreadable"
+  | "noSheet"
+  | "noRows"
+  | "tooMany"
+  | "missingCategory"
+  | "missingName"
+  | "missingPrice";
+
+function fileError(code: ImportErrorCode) {
+  return NextResponse.json({ code }, { status: 400 });
 }
 
 function parseBoolean(value: unknown): boolean {
@@ -44,7 +61,7 @@ function pickByAliases(normalizedRow: Map<string, string>, aliases: string[]): s
 
 const CATEGORIA_ALIASES = ["Categoría", "Categoria", "Category"];
 const NOMBRE_ALIASES = ["Nombre del plato", "Dish Name", "Name", "Item Name", "Item"];
-const DESCRIPCION_ALIASES = ["Descripción", "Descripcion", "Description"];
+const DESCRIPCION_ALIASES = ["Descripción", "Descripcion", "Description", "Description (Spanish)", "Spanish Description"];
 const DESCRIPCION_EN_ALIASES = [
   "Descripción (inglés)",
   "Descripcion (ingles)",
@@ -69,14 +86,14 @@ export async function POST(req: NextRequest) {
   const formData = await req.formData();
   const file = formData.get("file");
   if (!file || !(file instanceof File)) {
-    return NextResponse.json({ error: "No se recibió ningún archivo" }, { status: 400 });
+    return fileError("noFile");
   }
 
   // Límite de tamaño ANTES de intentar parsear — reduce la superficie
   // de un archivo gigante o malicioso pensado para colgar el proceso.
   const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
   if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: "El archivo es demasiado grande (máximo 5 MB)." }, { status: 400 });
+    return fileError("tooBig");
   }
 
   const workbook = new ExcelJS.Workbook();
@@ -89,12 +106,12 @@ export async function POST(req: NextRequest) {
     // esto solo evita que TypeScript compare esas dos formas del tipo.
     await workbook.xlsx.load(buffer as any);
   } catch {
-    return NextResponse.json({ error: "No pudimos leer ese archivo — ¿es un Excel válido?" }, { status: 400 });
+    return fileError("unreadable");
   }
 
   const sheet = workbook.worksheets[0];
   if (!sheet) {
-    return NextResponse.json({ error: "El archivo no tiene ninguna hoja con datos." }, { status: 400 });
+    return fileError("noSheet");
   }
 
   // Mapea cada columna por su encabezado (fila 1), no por posición fija
@@ -133,10 +150,10 @@ export async function POST(req: NextRequest) {
     // Ignora filas totalmente vacías (ej. al final del archivo) sin marcarlas como error.
     if (!categoria && !nombre && !precioRaw) return;
 
-    const errors: string[] = [];
-    if (!categoria) errors.push("Falta la categoría");
-    if (!nombre) errors.push("Falta el nombre del plato");
-    if (!precioRaw) errors.push("Falta el precio (o escribe algo como 'Ask'/'Preguntar' para precio variable)");
+    const errors: ImportErrorCode[] = [];
+    if (!categoria) errors.push("missingCategory");
+    if (!nombre) errors.push("missingName");
+    if (!precioRaw) errors.push("missingPrice");
 
     rows.push({
       rowNumber,
@@ -152,10 +169,10 @@ export async function POST(req: NextRequest) {
   });
 
   if (rows.length === 0) {
-    return NextResponse.json({ error: "El archivo no tiene ninguna fila con datos." }, { status: 400 });
+    return fileError("noRows");
   }
   if (rows.length > 500) {
-    return NextResponse.json({ error: "Máximo 500 platos por importación." }, { status: 400 });
+    return fileError("tooMany");
   }
 
   const validRows = rows.filter((r) => r.errors.length === 0);

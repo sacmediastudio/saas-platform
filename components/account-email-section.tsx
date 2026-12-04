@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
+import { serverErrorText } from "@/lib/server-error-text";
+import { Button } from "@/components/button";
+import Field, { Input } from "@/components/field";
 
 type Step = "idle" | "editing" | "codeSent";
 
@@ -23,14 +26,6 @@ export default function AccountEmailSection({
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
-  async function parseError(res: Response, fallback: string) {
-    try {
-      const body = await res.json();
-      if (typeof body.error === "string") return body.error;
-    } catch {}
-    return fallback;
-  }
-
   async function handleRequestChange() {
     setError(null);
     setLoading(true);
@@ -41,7 +36,7 @@ export default function AccountEmailSection({
         body: JSON.stringify({ newEmail, currentPassword }),
       });
       if (!res.ok) {
-        setError(await parseError(res, t.settingsForm.genericError));
+        setError(await serverErrorText(res, t.serverErrors, t.settingsForm.genericError));
         return;
       }
       const body = await res.json();
@@ -65,7 +60,7 @@ export default function AccountEmailSection({
         body: JSON.stringify({ code }),
       });
       if (!res.ok) {
-        setError(await parseError(res, t.settingsForm.genericError));
+        setError(await serverErrorText(res, t.serverErrors, t.settingsForm.genericError));
         return;
       }
       const body = await res.json();
@@ -100,103 +95,73 @@ export default function AccountEmailSection({
   }
 
   return (
-    <div className="mb-7">
-      <h2 className="text-sm font-semibold text-brand mb-3">{t.settingsForm.accountSection}</h2>
-      <div className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 flex-1 min-w-0">
-          <span className="text-xs text-ink/70">{t.settingsForm.currentEmailLabel}</span>
-          <span className="text-sm">{email}</span>
-        </label>
+    <div className="mb-8">
+      <h2 className="text-base font-semibold text-brand mb-3">{t.settingsForm.accountSection}</h2>
+      <div className="flex flex-col items-start gap-3">
+        <div className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-ink">{t.settingsForm.currentEmailLabel}</span>
+          <span className="text-sm break-all">{email}</span>
+        </div>
 
         {step === "idle" && (
-          <button
-            onClick={() => setStep("editing")}
-            className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/15 hover:bg-surface w-fit"
-          >
+          <Button variant="secondary" onClick={() => setStep("editing")}>
             {t.settingsForm.changeEmailButton}
-          </button>
+          </Button>
         )}
 
         {step === "editing" && (
-          <div className="flex flex-col gap-3 max-w-sm">
-            <label className="flex flex-col gap-1">
-              <span className="text-xs text-ink/70">{t.settingsForm.newEmailLabel}</span>
-              <input
-                type="email"
-                value={newEmail}
-                onChange={(e) => setNewEmail(e.target.value)}
-                className={inputClass}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-xs text-ink/70">{t.settingsForm.currentPasswordLabel}</span>
-              <input
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className={inputClass}
-              />
-            </label>
-            <div className="flex items-center gap-3">
-              <button
-                onClick={handleRequestChange}
-                disabled={loading || !newEmail || !currentPassword}
-                className="text-xs px-3 py-1.5 rounded-lg bg-brand text-white hover:brightness-110 disabled:opacity-50 w-fit"
-              >
+          <div className="flex w-full flex-col gap-3 max-w-sm">
+            <Field label={t.settingsForm.newEmailLabel}>
+              <Input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
+            </Field>
+            <Field label={t.settingsForm.currentPasswordLabel}>
+              <Input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+            </Field>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button onClick={handleRequestChange} disabled={loading || !newEmail || !currentPassword}>
                 {loading ? "..." : t.settingsForm.sendCodeButton}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="secondary"
                 onClick={() => {
                   setStep("idle");
                   setNewEmail("");
                   setCurrentPassword("");
                   setError(null);
                 }}
-                className="text-xs text-ink/70 hover:text-danger-600"
               >
                 {t.settingsForm.cancelButton}
-              </button>
+              </Button>
             </div>
           </div>
         )}
 
         {step === "codeSent" && pendingEmail && (
-          <div className="flex flex-col gap-3 max-w-sm">
-            <p className="text-xs text-ink/70">{t.settingsForm.codeSentMessage(pendingEmail)}</p>
-            <label className="flex flex-col gap-1">
-              <span className="text-xs text-ink/70">{t.settingsForm.codeLabel}</span>
-              <input
+          <div className="flex w-full flex-col gap-3 max-w-sm">
+            <p className="text-sm text-ink/70">{t.settingsForm.codeSentMessage(pendingEmail)}</p>
+            <Field label={t.settingsForm.codeLabel}>
+              <Input
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 inputMode="numeric"
                 maxLength={6}
-                className={`${inputClass} tracking-[0.3em]`}
+                className="tracking-[0.3em]"
               />
-            </label>
-            <div className="flex items-center gap-3">
-              <button
-                onClick={handleConfirmCode}
-                disabled={loading || code.length !== 6}
-                className="text-xs px-3 py-1.5 rounded-lg bg-brand text-white hover:brightness-110 disabled:opacity-50 w-fit"
-              >
+            </Field>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button onClick={handleConfirmCode} disabled={loading || code.length !== 6}>
                 {loading ? "..." : t.settingsForm.confirmCodeButton}
-              </button>
-              <button
-                onClick={handleCancelPending}
-                className="text-xs text-ink/70 hover:text-danger-600"
-              >
+              </Button>
+              <Button variant="secondary" onClick={handleCancelPending} disabled={loading}>
                 {t.settingsForm.cancelButton}
-              </button>
+              </Button>
             </div>
           </div>
         )}
 
-        {error && <p className="text-danger-600 text-xs">{error}</p>}
-        {info && <p className="text-success-700 text-xs">{info}</p>}
+        {error && <p role="alert" className="text-danger-600 text-sm">{error}</p>}
+        {info && <p role="status" className="text-success-700 text-sm">{info}</p>}
       </div>
     </div>
   );
 }
-
-const inputClass =
-  "w-full bg-white border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40";

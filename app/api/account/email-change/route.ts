@@ -33,14 +33,14 @@ export async function POST(req: NextRequest) {
   const { allowed, retryAfterSeconds } = rateLimit(`email-change:${getClientIp(req)}`, 10, 60 * 60_000);
   if (!allowed) {
     return NextResponse.json(
-      { error: "Demasiados intentos. Espera un momento e intenta de nuevo." },
+      { error: "Demasiados intentos. Espera un momento e intenta de nuevo.", code: "tooManyAttempts" },
       { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
     );
   }
 
   const parsed = requestSchema.safeParse(await req.json());
   if (!parsed.success) {
-    return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
+    return NextResponse.json({ error: "Datos inválidos", code: "invalidEmail" }, { status: 400 });
   }
 
   const user = await db.user.findUnique({
@@ -51,17 +51,17 @@ export async function POST(req: NextRequest) {
 
   const validPassword = await bcrypt.compare(parsed.data.currentPassword, user.passwordHash);
   if (!validPassword) {
-    return NextResponse.json({ error: "La contraseña actual no es correcta." }, { status: 401 });
+    return NextResponse.json({ error: "La contraseña actual no es correcta.", code: "wrongPassword" }, { status: 401 });
   }
 
   const newEmail = parsed.data.newEmail.toLowerCase().trim();
   if (newEmail === user.email) {
-    return NextResponse.json({ error: "Ese ya es tu correo actual." }, { status: 400 });
+    return NextResponse.json({ error: "Ese ya es tu correo actual.", code: "sameEmail" }, { status: 400 });
   }
 
   const taken = await db.user.findUnique({ where: { email: newEmail } });
   if (taken) {
-    return NextResponse.json({ error: "Ese correo ya está en uso por otra cuenta." }, { status: 400 });
+    return NextResponse.json({ error: "Ese correo ya está en uso por otra cuenta.", code: "emailTaken" }, { status: 400 });
   }
 
   if (user.emailChangeCodeSentAt && Date.now() - user.emailChangeCodeSentAt.getTime() < COOLDOWN_MS) {
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
       (COOLDOWN_MS - (Date.now() - user.emailChangeCodeSentAt.getTime())) / 1000
     );
     return NextResponse.json(
-      { error: `Espera ${waitSeconds} segundos antes de pedir otro código.` },
+      { error: `Espera ${waitSeconds} segundos antes de pedir otro código.`, code: "waitForCode", seconds: waitSeconds },
       { status: 429 }
     );
   }

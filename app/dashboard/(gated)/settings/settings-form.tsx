@@ -7,11 +7,14 @@ import { SUPPORTED_CURRENCIES } from "@/lib/currency";
 import { TIMEZONES } from "@/lib/timezone";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { uploadImage } from "@/lib/upload-image";
+import { serverErrorText } from "@/lib/server-error-text";
 import type { ModuleType } from "@/lib/modules";
 import DashboardCard from "@/components/dashboard-card";
 import BusinessHoursEditor from "@/components/business-hours-editor";
 import AccountEmailSection from "@/components/account-email-section";
 import PageHeader from "@/components/page-header";
+import { Button, FileButton, focusRing } from "@/components/button";
+import Field, { Checkbox, Input, Select, Textarea } from "@/components/field";
 
 interface TenantData {
   name: string;
@@ -74,8 +77,8 @@ export default function SettingsForm({
     try {
       const publicUrl = await uploadImage(file, field === "logoUrl" ? 200 : 1600);
       setForm((f) => ({ ...f, [field]: publicUrl }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo subir la imagen.");
+    } catch {
+      setError(t.settingsForm.imageUploadFailed);
     } finally {
       setUploading(null);
     }
@@ -84,7 +87,7 @@ export default function SettingsForm({
   async function handleSave() {
     setError(null);
     if (form.nowEnabled && !form.nowCategory) {
-      setError("Elige una categoría para aparecer en Zertoo Eats.");
+      setError(t.settingsForm.chooseEatsCategory);
       return;
     }
     setSaving(true);
@@ -96,12 +99,7 @@ export default function SettingsForm({
         body: JSON.stringify(form),
       });
       if (!res.ok) {
-        let message = t.settingsForm.genericSaveError;
-        try {
-          const body = await res.json();
-          if (typeof body.error === "string") message = body.error;
-        } catch {}
-        setError(message);
+        setError(await serverErrorText(res, t.serverErrors, t.settingsForm.genericSaveError));
         setSaving(false);
         return;
       }
@@ -127,11 +125,7 @@ export default function SettingsForm({
 
       <Section title={t.settingsForm.profileSection}>
         <Field label={t.settingsForm.businessName}>
-          <input
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            className={inputClass}
-          />
+          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Field>
 
         <ImageField
@@ -162,94 +156,77 @@ export default function SettingsForm({
                 : t.settingsForm.taglineLabelRestaurant
             }
           >
-            <textarea
+            <Textarea
               value={form.heroTagline ?? ""}
               onChange={(e) => setForm({ ...form, heroTagline: e.target.value })}
-              rows={2}
+              rows={3}
               maxLength={200}
               placeholder={
                 form.businessType === "SMARTLINK"
                   ? t.settingsForm.taglinePlaceholderSmartlink
                   : t.settingsForm.taglinePlaceholderRestaurant
               }
-              className={`${inputClass} resize-none`}
             />
           </Field>
         </div>
 
         {form.businessType === "RESTAURANT" && (
-          <label className="md:col-span-2 flex items-center gap-2.5 text-sm cursor-pointer">
-            <input
-              type="checkbox"
+          <div className="md:col-span-2">
+            <Checkbox
               checked={form.menuShowPhotos}
               onChange={(e) => setForm({ ...form, menuShowPhotos: e.target.checked })}
-              className="w-4 h-4 accent-highlight"
-            />
-            <span>
+            >
               {t.settingsForm.showDishPhotos}{" "}
               <span className="text-ink/70">{t.settingsForm.showDishPhotosNote}</span>
-            </span>
-          </label>
+            </Checkbox>
+          </div>
         )}
       </Section>
 
       <Section title={t.settingsForm.contactSection}>
         <Field label={t.settingsForm.email}>
-          <input
+          <Input
             type="email"
             value={form.contactEmail ?? ""}
             onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}
             placeholder={t.settingsForm.emailPlaceholder}
-            className={inputClass}
           />
         </Field>
         <Field label={t.settingsForm.phone}>
-          <input
+          <Input
             value={form.contactPhone ?? ""}
             onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
             placeholder="+1 555 123 4567"
-            className={inputClass}
           />
         </Field>
         <Field label={t.settingsForm.address}>
-          <input
+          <Input
             value={form.address ?? ""}
             onChange={(e) => setForm({ ...form, address: e.target.value })}
             placeholder={t.settingsForm.addressPlaceholder}
-            className={inputClass}
           />
         </Field>
-        <Field label={t.settingsForm.alertLanguageLabel}>
-          <select
-            value={form.alertLanguage}
-            onChange={(e) => setForm({ ...form, alertLanguage: e.target.value })}
-            className={inputClass}
-          >
+        <Field label={t.settingsForm.alertLanguageLabel} hint={t.settingsForm.alertLanguageHint}>
+          <Select value={form.alertLanguage} onChange={(e) => setForm({ ...form, alertLanguage: e.target.value })}>
             <option value="es">Español</option>
             <option value="en">English</option>
-          </select>
-          <span className="text-xs text-ink/70 mt-1 block">{t.settingsForm.alertLanguageHint}</span>
+          </Select>
         </Field>
       </Section>
 
       <Section title={t.settingsForm.currencySection}>
         <Field label={t.settingsForm.currencyLabel}>
-          <select
-            value={form.currency}
-            onChange={(e) => setForm({ ...form, currency: e.target.value })}
-            className={inputClass}
-          >
+          <Select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
             {SUPPORTED_CURRENCIES.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
 
-        <label className="md:col-span-2 flex items-center gap-3">
-          <input
-            type="checkbox"
+        <div className="md:col-span-2">
+          <Checkbox
             checked={Boolean(form.secondaryCurrencyCode)}
             onChange={(e) =>
               setForm({
@@ -258,41 +235,39 @@ export default function SettingsForm({
                 secondaryCurrencyRate: e.target.checked ? (form.secondaryCurrencyRate ?? 1.79) : null,
               })
             }
-            className="w-4 h-4 accent-highlight"
-          />
-          <span className="text-sm font-medium">{t.settingsForm.secondCurrencyToggle}</span>
-        </label>
+          >
+            <span className="font-medium">{t.settingsForm.secondCurrencyToggle}</span>
+          </Checkbox>
+        </div>
 
         {form.secondaryCurrencyCode && (
-          <div className="md:col-span-2 flex flex-wrap gap-4">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs text-ink/70">{t.settingsForm.secondCurrencyLabel}</span>
-              <select
-                value={form.secondaryCurrencyCode}
-                onChange={(e) => setForm({ ...form, secondaryCurrencyCode: e.target.value })}
-                className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
-              >
-                {SUPPORTED_CURRENCIES.filter((c) => c !== form.currency).map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs text-ink/70">
-                {t.settingsForm.secondCurrencyRateLabel(form.secondaryCurrencyCode, form.currency)}
-              </span>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={form.secondaryCurrencyRate ?? ""}
-                onChange={(e) => setForm({ ...form, secondaryCurrencyRate: Number(e.target.value) })}
-                placeholder="1.79"
-                className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none w-32"
-              />
-            </label>
+          <div className="md:col-span-2 flex flex-wrap items-end gap-4">
+            <div className="w-28 sm:w-40">
+              <Field label={t.settingsForm.secondCurrencyLabel}>
+                <Select
+                  value={form.secondaryCurrencyCode}
+                  onChange={(e) => setForm({ ...form, secondaryCurrencyCode: e.target.value })}
+                >
+                  {SUPPORTED_CURRENCIES.filter((c) => c !== form.currency).map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+            <div className="flex-1 min-w-[10rem] max-w-[13rem]">
+              <Field label={t.settingsForm.secondCurrencyRateLabel(form.secondaryCurrencyCode, form.currency)}>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={form.secondaryCurrencyRate ?? ""}
+                  onChange={(e) => setForm({ ...form, secondaryCurrencyRate: Number(e.target.value) })}
+                  placeholder="1.79"
+                />
+              </Field>
+            </div>
           </div>
         )}
         <p className="md:col-span-2 text-xs text-ink/70 max-w-md">{t.settingsForm.secondCurrencyHint}</p>
@@ -300,26 +275,20 @@ export default function SettingsForm({
 
       <Section title={t.settingsForm.timezoneSection}>
         <Field label={t.settingsForm.timezoneLabel}>
-          <select
-            value={form.timezone}
-            onChange={(e) => setForm({ ...form, timezone: e.target.value })}
-            className={inputClass}
-          >
+          <Select value={form.timezone} onChange={(e) => setForm({ ...form, timezone: e.target.value })}>
             {TIMEZONES.map((tz) => (
               <option key={tz} value={tz}>
                 {t.timezones[tz as keyof typeof t.timezones] ?? tz}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </Section>
 
       <Section id="horario" title={t.settingsForm.hoursLabel}>
         <div className="md:col-span-2 flex flex-col gap-1.5">
           <span className="text-xs text-ink/70 mb-1">{t.settingsForm.hoursHint}</span>
-          <div className="border border-brand/10 rounded-xl p-4">
-            <BusinessHoursEditor hideBuffer onReady={scrollToHashSection} />
-          </div>
+          <BusinessHoursEditor hideBuffer onReady={scrollToHashSection} />
         </div>
       </Section>
 
@@ -392,110 +361,99 @@ export default function SettingsForm({
       {enabledModules.includes("RESTAURANT") && (
         <Section id="zertoo-eats" title="Zertoo Eats">
           <p className="md:col-span-2 text-sm text-ink/70 -mt-2">{t.settingsForm.zertooEatsDescription}</p>
-          <label className="md:col-span-2 flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={form.nowEnabled}
-              onChange={(e) => setForm({ ...form, nowEnabled: e.target.checked })}
-              className="w-4 h-4 accent-highlight"
-            />
-            <span className="text-sm font-medium">{t.settingsForm.appearOnZertooEats}</span>
-          </label>
+          <div className="md:col-span-2">
+            <Checkbox checked={form.nowEnabled} onChange={(e) => setForm({ ...form, nowEnabled: e.target.checked })}>
+              <span className="font-medium">{t.settingsForm.appearOnZertooEats}</span>
+            </Checkbox>
+          </div>
 
           {form.nowEnabled && (
             <div className="md:col-span-2 flex flex-col gap-4">
-              <label className="flex flex-col gap-1.5 max-w-xs">
-                <span className="text-xs text-ink/70">{t.settingsForm.categoryLabel}</span>
-                <select
-                  value={form.nowCategory ?? ""}
-                  onChange={(e) => setForm({ ...form, nowCategory: e.target.value || null })}
-                  required
-                  className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
-                >
-                  <option value="" disabled>
-                    {t.settingsForm.chooseCategoryDefault}
-                  </option>
-                  {Object.entries(t.nowCategories).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
+              <div className="max-w-xs">
+                <Field label={t.settingsForm.categoryLabel}>
+                  <Select
+                    value={form.nowCategory ?? ""}
+                    onChange={(e) => setForm({ ...form, nowCategory: e.target.value || null })}
+                    required
+                  >
+                    <option value="" disabled>
+                      {t.settingsForm.chooseCategoryDefault}
                     </option>
-                  ))}
-                </select>
-              </label>
+                    {Object.entries(t.nowCategories).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
 
-              <label className="flex flex-col gap-1.5 max-w-xs">
-                <span className="text-xs text-ink/70">{t.settingsForm.secondaryCategoryLabel}</span>
-                <select
-                  value={form.nowSecondaryCategory ?? ""}
-                  onChange={(e) => setForm({ ...form, nowSecondaryCategory: e.target.value || null })}
-                  className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
-                >
-                  <option value="">{t.settingsForm.chooseSecondaryCategoryDefault}</option>
-                  {Object.entries(t.nowSecondaryCategories).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-xs text-ink/70">{t.settingsForm.secondaryCategoryHint}</span>
-              </label>
+              <div className="max-w-xs">
+                <Field label={t.settingsForm.secondaryCategoryLabel} hint={t.settingsForm.secondaryCategoryHint}>
+                  <Select
+                    value={form.nowSecondaryCategory ?? ""}
+                    onChange={(e) => setForm({ ...form, nowSecondaryCategory: e.target.value || null })}
+                  >
+                    <option value="">{t.settingsForm.chooseSecondaryCategoryDefault}</option>
+                    {Object.entries(t.nowSecondaryCategories).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
 
-              <label className="flex flex-col gap-1.5 max-w-xs">
-                <span className="text-xs text-ink/70">{t.settingsForm.priceRangeLabel}</span>
-                <select
-                  value={form.nowPriceRange ?? ""}
-                  onChange={(e) => setForm({ ...form, nowPriceRange: e.target.value || null })}
-                  className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
-                >
-                  <option value="">{t.settingsForm.choosePriceRangeDefault}</option>
-                  {Object.entries(t.nowPriceRanges).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="max-w-xs">
+                <Field label={t.settingsForm.priceRangeLabel}>
+                  <Select
+                    value={form.nowPriceRange ?? ""}
+                    onChange={(e) => setForm({ ...form, nowPriceRange: e.target.value || null })}
+                  >
+                    <option value="">{t.settingsForm.choosePriceRangeDefault}</option>
+                    {Object.entries(t.nowPriceRanges).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
 
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs text-ink/70">{t.settingsForm.googleMapsLabel}</span>
-                <input
-                  type="url"
-                  value={form.googleMapsUrl ?? ""}
-                  onChange={(e) => setForm({ ...form, googleMapsUrl: e.target.value || null })}
-                  placeholder="https://maps.app.goo.gl/..."
-                  className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none max-w-md"
-                />
-                <span className="text-xs text-ink/70">{t.settingsForm.googleMapsHint}</span>
-              </label>
+              <div className="max-w-md">
+                <Field label={t.settingsForm.googleMapsLabel} hint={t.settingsForm.googleMapsHint}>
+                  <Input
+                    type="url"
+                    value={form.googleMapsUrl ?? ""}
+                    onChange={(e) => setForm({ ...form, googleMapsUrl: e.target.value || null })}
+                    placeholder="https://maps.app.goo.gl/..."
+                  />
+                </Field>
+              </div>
 
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs text-ink/70">{t.settingsForm.reservationUrlLabel}</span>
-                <input
-                  type="url"
-                  value={form.nowReservationUrl ?? ""}
-                  onChange={(e) => setForm({ ...form, nowReservationUrl: e.target.value || null })}
-                  placeholder="https://opentable.com/..."
-                  className="bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none max-w-md"
-                />
-                <span className="text-xs text-ink/70">{t.settingsForm.reservationUrlHint}</span>
-              </label>
+              <div className="max-w-md">
+                <Field label={t.settingsForm.reservationUrlLabel} hint={t.settingsForm.reservationUrlHint}>
+                  <Input
+                    type="url"
+                    value={form.nowReservationUrl ?? ""}
+                    onChange={(e) => setForm({ ...form, nowReservationUrl: e.target.value || null })}
+                    placeholder="https://opentable.com/..."
+                  />
+                </Field>
+              </div>
             </div>
           )}
         </Section>
       )}
 
-      {error && <p className="text-danger-600 text-sm mb-3">{error}</p>}
+      {error && <p role="alert" className="text-danger-600 text-sm mb-3">{error}</p>}
 
-      <div className="flex items-center gap-3">
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="flex items-center gap-1.5 bg-highlight text-brand text-sm font-semibold px-5 h-10 rounded-full hover:brightness-105 disabled:opacity-50"
-        >
-          {saving ? "..." : t.settings.save}
-        </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button onClick={handleSave} disabled={saving} className="w-full sm:w-auto sm:px-6">
+          {saving ? t.common.saving : t.settings.save}
+        </Button>
         {saved && (
-          <span className="flex items-center gap-1 text-sm text-success-700">
+          <span role="status" className="flex items-center gap-1 text-sm text-success-700">
             <Check size={14} aria-hidden /> {t.settings.saved}
           </span>
         )}
@@ -507,19 +465,10 @@ export default function SettingsForm({
 
 function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <div id={id} className="mb-7 scroll-mt-20">
-      <h2 className="text-sm font-semibold text-brand mb-3">{title}</h2>
+    <div id={id} className="mb-8 scroll-mt-20">
+      <h2 className="text-base font-semibold text-brand mb-3">{title}</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 items-start">{children}</div>
     </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1 flex-1 min-w-0">
-      <span className="text-xs text-ink/70">{label}</span>
-      {children}
-    </label>
   );
 }
 
@@ -531,7 +480,7 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
           type="color"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-9 h-9 rounded-lg border border-brand/15 bg-transparent cursor-pointer"
+          className={`w-11 h-11 rounded-lg border border-brand/50 bg-white p-1 cursor-pointer ${focusRing}`}
         />
         <span className="text-xs text-ink/70">{value}</span>
       </div>
@@ -561,10 +510,11 @@ function ImageField({
     shape === "square"
       ? "w-16 h-16 rounded-lg bg-surface flex items-center justify-center text-ink/40"
       : "w-full h-24 rounded-lg bg-surface flex items-center justify-center text-ink/40";
+  const action = uploading ? t.settingsForm.imageProcessing : value ? t.settingsForm.imageChange : t.settingsForm.imageUpload;
 
   return (
     <div className="flex flex-col gap-1.5 flex-1">
-      <span className="text-xs text-ink/70">{label}</span>
+      <span className="text-sm font-medium text-ink">{label}</span>
       {value ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={value} alt="" className={previewClass} />
@@ -573,28 +523,25 @@ function ImageField({
           <ImageIcon size={20} aria-hidden />
         </div>
       )}
-      <div className="flex gap-3">
-        <label className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/15 hover:bg-surface cursor-pointer w-fit">
-          {uploading ? t.settingsForm.imageProcessing : value ? t.settingsForm.imageChange : t.settingsForm.imageUpload}
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) onChange(file);
-            }}
-          />
-        </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <FileButton
+          accept="image/*"
+          disabled={uploading}
+          aria-label={`${action}: ${label}`}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = ""; // permite volver a elegir el mismo archivo
+            if (file) onChange(file);
+          }}
+        >
+          {action}
+        </FileButton>
         {value && (
-          <button onClick={onRemove} className="text-xs text-ink/70 hover:text-danger-600">
+          <Button variant="quietDanger" onClick={onRemove} className="!px-3">
             {t.settingsForm.imageRemove}
-          </button>
+          </Button>
         )}
       </div>
     </div>
   );
 }
-
-const inputClass =
-  "w-full bg-white border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40";

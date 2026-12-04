@@ -118,6 +118,23 @@ const updateSchema = z
     path: ["nowCategory"],
   });
 
+// Código que el panel usa para mostrar el error en el idioma elegido, según
+// el campo que falló.
+function settingsErrorCode(field: unknown): string {
+  if (typeof field !== "string") return "invalidData";
+  if (field.endsWith("Color")) return "invalidColor";
+  const codes: Record<string, string> = {
+    name: "missingBusinessName",
+    contactEmail: "invalidContactEmail",
+    heroTagline: "taglineTooLong",
+    secondaryCurrencyRate: "invalidRate",
+    googleMapsUrl: "invalidMapsUrl",
+    nowReservationUrl: "invalidReservationUrl",
+    nowCategory: "chooseEatsCategory",
+  };
+  return codes[field] ?? "invalidData";
+}
+
 export async function GET() {
   const session = await requireTenant();
   const tenant = await db.tenant.findUnique({ where: { id: session.tenantId } });
@@ -134,7 +151,10 @@ export async function PATCH(req: NextRequest) {
     // zod acá hacía que CUALQUIER campo inválido cayera silenciosamente
     // en el mensaje genérico, sin decir cuál era el problema real.
     const firstIssue = parsed.error.issues[0];
-    return NextResponse.json({ error: firstIssue?.message || "Datos inválidos" }, { status: 400 });
+    return NextResponse.json(
+      { error: firstIssue?.message || "Datos inválidos", code: settingsErrorCode(firstIssue?.path[0]) },
+      { status: 400 }
+    );
   }
 
   const existing = await db.tenant.findUnique({ where: { id: session.tenantId } });
@@ -146,7 +166,7 @@ export async function PATCH(req: NextRequest) {
   const effectiveNowEnabled = parsed.data.nowEnabled ?? existing.nowEnabled;
   if (effectiveNowEnabled && !getEnabledModules(existing).includes("RESTAURANT")) {
     return NextResponse.json(
-      { error: "Zertoo Eats es solo para negocios con el módulo de Menú activo." },
+      { error: "Zertoo Eats es solo para negocios con el módulo de Menú activo.", code: "eatsNeedsMenu" },
       { status: 400 }
     );
   }
