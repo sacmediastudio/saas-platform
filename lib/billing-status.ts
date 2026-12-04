@@ -34,6 +34,10 @@ export function getBillingStatus(
   // cual sea su estado.
   if (subscription?.stripeSubscriptionId) {
     if (subscription.status === "active") return "active";
+    // La prueba que lleva Stripe (con su fecha de primer cobro) vale aunque
+    // la prueba gratis de la app ya haya terminado. Cuando acaba, Stripe
+    // avisa el estado nuevo.
+    if (subscription.status === "trialing") return "trialing";
     if (subscription.status === "past_due") return "past_due";
     if (subscription.status === "canceled") return "canceled";
   }
