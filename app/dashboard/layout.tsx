@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -40,6 +41,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       billingStatus={billingStatus}
       role={session.role}
       permissions={(user?.permissions ?? []) as PermissionKey[]}
+      initialCollapsed={cookies().get("zertoo_sidebar")?.value === "collapsed"}
     >
       {children}
     </DashboardShell>

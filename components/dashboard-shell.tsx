@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, UtensilsCrossed, Calendar, Link2, Star, Settings, Blocks, CreditCard, MessageCircleQuestion, Stamp, Gift, Users, ShoppingBag, Megaphone, Clapperboard, ConciergeBell, LogOut, Heart, ChevronDown, House, UserCog } from "lucide-react";
+import { Menu, X, UtensilsCrossed, Calendar, Link2, Star, Settings, Blocks, CreditCard, MessageCircleQuestion, Stamp, Gift, Users, ShoppingBag, Megaphone, Clapperboard, ConciergeBell, LogOut, Heart, ChevronDown, House, UserCog, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { dashboardTranslations, type DashLang } from "@/lib/i18n-dashboard";
 import { DashboardLangContext } from "@/lib/dashboard-lang-context";
 import type { PermissionKey } from "@/lib/permissions";
 import type { ModuleType } from "@/lib/modules";
 import { ConfirmProvider } from "@/components/confirm-dialog";
+import { IconButton, focusRing } from "@/components/button";
 
 const LOGO = "/logo.svg";
 
@@ -18,6 +19,7 @@ export default function DashboardShell({
   billingStatus,
   role,
   permissions,
+  initialCollapsed = false,
   children,
 }: {
   tenant: { name: string; logoUrl: string | null };
@@ -26,9 +28,19 @@ export default function DashboardShell({
   role: "OWNER" | "STAFF";
   // Solo importa para STAFF — un OWNER ve todo prendido sin mirar esto.
   permissions: PermissionKey[];
+  // Cómo dejó la persona el menú lateral la última vez.
+  initialCollapsed?: boolean;
   children: React.ReactNode;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Solo en escritorio: el menú lateral se puede dejar en iconos. Se guarda en
+  // una cookie para que el servidor ya lo pinte así y no "salte" al cargar.
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
+  function toggleCollapsed() {
+    const next = !collapsed;
+    setCollapsed(next);
+    document.cookie = `zertoo_sidebar=${next ? "collapsed" : "open"}; path=/; max-age=31536000; samesite=lax`;
+  }
   const pathname = usePathname();
   const router = useRouter();
 
@@ -158,8 +170,14 @@ export default function DashboardShell({
       </div>
     );
 
-  const LangSwitch = () => (
-    <div className="flex items-center rounded-full border border-brand/15 p-0.5 text-xs font-bold shrink-0">
+  // Son funciones y no componentes a propósito: así los botones no se vuelven a
+  // crear en cada cambio y quien navega con teclado no pierde el foco.
+  const renderLangSwitch = (vertical = false) => (
+    <div
+      className={`flex items-center border border-brand/15 p-0.5 text-xs font-bold shrink-0 ${
+        vertical ? "flex-col self-center rounded-2xl" : "rounded-full"
+      }`}
+    >
       {(["ES", "EN"] as const).map((l) => {
         const value = l.toLowerCase() as DashLang;
         const active = lang === value;
@@ -168,7 +186,8 @@ export default function DashboardShell({
             key={l}
             type="button"
             onClick={() => setLang(value)}
-            className={`px-2 py-1 rounded-full transition-colors ${active ? "bg-brand text-white" : "text-ink/70"}`}
+            aria-pressed={active}
+            className={`px-2 py-1 rounded-full transition-colors ${focusRing} ${active ? "bg-brand text-white" : "text-ink/70"}`}
           >
             {l}
           </button>
@@ -177,14 +196,12 @@ export default function DashboardShell({
     </div>
   );
 
-  const NavLeafRow = ({
-    href,
-    label,
-    icon: Icon,
-    permissionKey,
-    onNavigate,
-    indented,
-  }: LeafItem & { onNavigate?: () => void; indented?: boolean }) => {
+  type NavOptions = { compact?: boolean; onNavigate?: () => void };
+
+  const renderLeaf = (
+    { href, label, icon: Icon, permissionKey }: LeafItem,
+    { compact, onNavigate, indented }: NavOptions & { indented?: boolean }
+  ) => {
     const active = pathname === href;
     // El dueño siempre tiene todo prendido — el toggle solo aplica a
     // STAFF. El link sigue visible aunque esté apagado (así sabe que
@@ -193,38 +210,51 @@ export default function DashboardShell({
     const enabled = role === "OWNER" || !permissionKey || permissions.includes(permissionKey);
     // En celular cada fila mide 44px para tocarla cómodo; en escritorio
     // van más juntas para que entren los tres bloques.
-    const padding = indented ? "pl-9 pr-3 py-3 md:py-2" : "px-3 py-3 md:py-2";
+    const padding = compact ? "justify-center py-2" : indented ? "pl-9 pr-3 py-3 md:py-2" : "px-3 py-3 md:py-2";
+    const base = `relative flex items-center gap-2.5 ${padding} rounded-xl text-sm font-medium`;
+    // En iconos, el nombre sigue ahí para lectores de pantalla y aparece al pasar el cursor.
+    const content = (
+      <>
+        <Icon size={compact ? 18 : 16} aria-hidden className="shrink-0" />
+        <span className={compact ? "sr-only" : "truncate"}>{label}</span>
+      </>
+    );
 
     if (!enabled) {
       return (
         <span
+          key={href}
           aria-disabled="true"
-          title={t.nav.disabledHint}
-          className={`flex items-center gap-2.5 ${padding} rounded-xl text-sm font-medium text-ink/50 cursor-not-allowed select-none`}
+          title={compact ? `${label}: ${t.nav.disabledHint}` : t.nav.disabledHint}
+          className={`${base} text-ink/50 cursor-not-allowed select-none`}
         >
-          <Icon size={16} aria-hidden />
-          {label}
+          {content}
         </span>
       );
     }
 
     return (
       <Link
+        key={href}
         href={href}
         onClick={onNavigate}
-        className={`flex items-center gap-2.5 ${padding} rounded-xl text-sm font-medium transition-colors ${
-          active ? "bg-brand text-white" : "text-ink hover:bg-surface hover:text-brand"
+        title={compact ? label : undefined}
+        aria-current={active ? "page" : undefined}
+        className={`${base} transition-colors ${focusRing} ${
+          active
+            ? "bg-brand text-white"
+            : `text-ink hover:text-brand ${compact && indented ? "hover:bg-white" : "hover:bg-surface"}`
         }`}
       >
-        <Icon size={16} aria-hidden />
-        {label}
+        {content}
       </Link>
     );
   };
 
-  const renderNavItem = (item: LeafItem | GroupItem, onNavigate?: () => void) => {
-    if (item.kind === "leaf") return <NavLeafRow key={item.href} {...item} onNavigate={onNavigate} />;
+  const renderNavItem = (item: LeafItem | GroupItem, options: NavOptions) => {
+    if (item.kind === "leaf") return renderLeaf(item, options);
 
+    const { compact } = options;
     const groupActive = item.children.some((c) => c.href === pathname);
     return (
       <div key={item.label}>
@@ -232,54 +262,62 @@ export default function DashboardShell({
           type="button"
           onClick={() => setLoyaltyOpen((v) => !v)}
           aria-expanded={loyaltyOpen}
-          className={`flex w-full items-center gap-2.5 px-3 py-3 md:py-2 rounded-xl text-sm font-medium transition-colors ${
-            groupActive ? "text-brand" : "text-ink hover:bg-surface hover:text-brand"
-          }`}
+          title={compact ? item.label : undefined}
+          className={`relative flex w-full items-center gap-2.5 rounded-xl text-sm font-medium transition-colors ${focusRing} ${
+            compact ? "justify-center py-2" : "px-3 py-3 md:py-2"
+          } ${groupActive ? "text-brand" : "text-ink hover:bg-surface hover:text-brand"}`}
         >
-          <item.icon size={16} aria-hidden />
-          <span className="flex-1 text-left">{item.label}</span>
-          <ChevronDown size={14} aria-hidden className={`transition-transform ${loyaltyOpen ? "rotate-180" : ""}`} />
+          <item.icon size={compact ? 18 : 16} aria-hidden className="shrink-0" />
+          <span className={compact ? "sr-only" : "flex-1 text-left"}>{item.label}</span>
+          <ChevronDown
+            size={compact ? 10 : 14}
+            aria-hidden
+            className={`transition-transform ${compact ? "absolute right-0.5" : ""} ${loyaltyOpen ? "rotate-180" : ""}`}
+          />
         </button>
         {loyaltyOpen && (
-          <div className="flex flex-col gap-0.5 mt-0.5">
-            {item.children.map((child) => (
-              <NavLeafRow key={child.href} {...child} onNavigate={onNavigate} indented />
-            ))}
+          <div className={`flex flex-col gap-0.5 mt-0.5 ${compact ? "bg-surface rounded-xl" : ""}`}>
+            {item.children.map((child) => renderLeaf(child, { ...options, indented: true }))}
           </div>
         )}
       </div>
     );
   };
 
-  const NavLinks = ({ onNavigate }: { onNavigate?: () => void }) => (
-    <nav className="flex flex-col gap-3">
+  // Cada bloque va separado del anterior por una línea.
+  const renderNav = (options: NavOptions) => (
+    <nav className="flex flex-col">
       {navSections
         .filter((section) => section.items.length > 0)
-        .map((section) => (
+        .map((section, index) => (
           <div
             key={section.label ?? "home"}
             role={section.label ? "group" : undefined}
             aria-label={section.label ?? undefined}
-            className="flex flex-col gap-0.5"
+            className={`flex flex-col gap-0.5 ${index > 0 ? "mt-2.5 pt-2.5 border-t border-black/10" : ""}`}
           >
-            {section.label && (
+            {section.label && !options.compact && (
               <p aria-hidden className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-ink/70">
                 {section.label}
               </p>
             )}
-            {section.items.map((item) => renderNavItem(item, onNavigate))}
+            {section.items.map((item) => renderNavItem(item, options))}
           </div>
         ))}
     </nav>
   );
 
-  const LogoutButton = () => (
+  const renderLogout = (compact = false) => (
     <button
+      type="button"
       onClick={handleLogout}
-      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-ink/70 hover:bg-surface hover:text-danger-600"
+      title={compact ? t.nav.logout : undefined}
+      className={`relative flex items-center gap-2.5 py-2.5 rounded-xl text-sm font-medium text-ink/70 hover:bg-surface hover:text-danger-600 ${focusRing} ${
+        compact ? "justify-center" : "px-3"
+      }`}
     >
-      <LogOut size={16} aria-hidden />
-      {t.nav.logout}
+      <LogOut size={compact ? 18 : 16} aria-hidden />
+      <span className={compact ? "sr-only" : ""}>{t.nav.logout}</span>
     </button>
   );
 
@@ -294,7 +332,7 @@ export default function DashboardShell({
             <span className="text-sm font-semibold truncate">{tenant.name}</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <LangSwitch />
+            {renderLangSwitch()}
             <button
               onClick={() => setMobileOpen((v) => !v)}
               aria-label={mobileOpen ? t.nav.closeMenu : t.nav.openMenu}
@@ -308,34 +346,55 @@ export default function DashboardShell({
         {/* Menú desplegable en mobile */}
         {mobileOpen && (
           <div className="md:hidden border-b border-brand/[0.08] px-4 py-3 sticky top-16 bg-white z-30 max-h-[calc(100dvh-4rem)] overflow-y-auto">
-            <NavLinks onNavigate={() => setMobileOpen(false)} />
-            <div className="mt-2 pt-2 border-t border-brand/[0.08]">
-              <LogoutButton />
-            </div>
+            {renderNav({ onNavigate: () => setMobileOpen(false) })}
+            <div className="flex flex-col mt-3 pt-2 border-t border-black/10">{renderLogout()}</div>
           </div>
         )}
 
-        <div className="grid md:grid-cols-[248px_1fr] flex-1">
+        <div
+          className={`grid flex-1 md:transition-[grid-template-columns] md:duration-200 motion-reduce:transition-none ${
+            collapsed ? "md:grid-cols-[76px_1fr]" : "md:grid-cols-[248px_1fr]"
+          }`}
+        >
           {/* Sidebar fija, solo en desktop */}
-          <aside className="hidden md:flex bg-white border-r border-black/[0.06] p-5 flex-col gap-5 sticky top-0 h-screen">
-            <div className="flex items-center justify-between">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={LOGO} alt="Zertoo" className="h-7 w-auto" />
-              <LangSwitch />
+          <aside
+            className={`hidden md:flex min-w-0 overflow-hidden bg-white border-r border-black/[0.06] py-4 flex-col gap-3 sticky top-0 h-screen ${
+              collapsed ? "px-3" : "px-5"
+            }`}
+          >
+            <div className={`flex items-center gap-2 ${collapsed ? "justify-center" : "justify-between"}`}>
+              {!collapsed && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={LOGO} alt="Zertoo" className="h-7 w-auto" />
+              )}
+              {!collapsed && <div className="ml-auto">{renderLangSwitch()}</div>}
+              <IconButton
+                label={collapsed ? t.nav.expandMenu : t.nav.collapseMenu}
+                aria-expanded={!collapsed}
+                onClick={toggleCollapsed}
+                className={collapsed ? "-my-2" : "-my-2 -mr-2"}
+              >
+                {collapsed ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
+              </IconButton>
             </div>
 
-            <div className="flex items-center gap-2.5 px-1">
+            <div className={`flex items-center gap-2.5 ${collapsed ? "justify-center" : "px-1"}`} title={collapsed ? tenant.name : undefined}>
               <TenantBadge />
-              <span className="text-sm font-semibold truncate">{tenant.name}</span>
+              <span className={collapsed ? "sr-only" : "text-sm font-semibold truncate"}>{tenant.name}</span>
             </div>
 
             {/* En pantallas bajas se desplaza solo el menú; cerrar sesión queda a la vista. */}
-            <div className="flex-1 min-h-0 overflow-y-auto -ml-1 pl-1 -mr-3 pr-1 [scrollbar-width:thin]">
-              <NavLinks />
+            <div
+              className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden [scrollbar-width:thin] ${
+                collapsed ? "-mx-1 px-1" : "-ml-1 pl-1 -mr-3 pr-1"
+              }`}
+            >
+              {renderNav({ compact: collapsed })}
             </div>
 
-            <div className="pt-3 border-t border-brand/[0.08]">
-              <LogoutButton />
+            <div className="flex flex-col gap-3 pt-3 border-t border-black/10">
+              {collapsed && renderLangSwitch(true)}
+              {renderLogout(collapsed)}
             </div>
           </aside>
 
