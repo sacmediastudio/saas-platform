@@ -5,6 +5,8 @@ import { MapPin, Plus, Pencil, Trash2 } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { useConfirm } from "@/components/confirm-dialog";
+import { Button, IconButton } from "@/components/button";
+import Field, { Checkbox, Input } from "@/components/field";
 
 interface LocationItem {
   id: string;
@@ -46,9 +48,11 @@ export default function LocationsManager({ initialLocations }: { initialLocation
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState<"form" | "list" | null>(null);
 
   function startCreate() {
     setForm(EMPTY_FORM);
+    setFailed(null);
     setEditingId("new");
   }
 
@@ -62,12 +66,14 @@ export default function LocationsManager({ initialLocations }: { initialLocation
       deliveryFee: loc.deliveryFee !== null ? String(loc.deliveryFee) : "",
       minDeliveryAmount: loc.minDeliveryAmount !== null ? String(loc.minDeliveryAmount) : "",
     });
+    setFailed(null);
     setEditingId(loc.id);
   }
 
   async function handleSave() {
     if (!form.name.trim() || editingId === null) return;
     setSaving(true);
+    setFailed(null);
     const isNew = editingId === "new";
     const payload = {
       name: form.name.trim(),
@@ -82,50 +88,63 @@ export default function LocationsManager({ initialLocations }: { initialLocation
       method: isNew ? "POST" : "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-    });
-    if (res.ok) {
+    }).catch(() => null);
+    if (res?.ok) {
       const { location } = await res.json();
       setLocations((prev) => (isNew ? [...prev, location] : prev.map((l) => (l.id === location.id ? location : l))));
       setEditingId(null);
+    } else {
+      setFailed("form");
     }
     setSaving(false);
   }
 
   async function toggleActive(loc: LocationItem) {
+    setFailed(null);
     const res = await fetch(`/api/tenant/locations/${loc.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isActive: !loc.isActive }),
-    });
-    if (res.ok) {
+    }).catch(() => null);
+    if (res?.ok) {
       const { location } = await res.json();
       setLocations((prev) => prev.map((l) => (l.id === loc.id ? location : l)));
+    } else {
+      setFailed("list");
     }
   }
 
   async function handleDelete(loc: LocationItem) {
     if (!(await ask({ title: t.orders.locations.confirmDelete(loc.name), detail: t.orders.locations.confirmDeleteDetail, action: t.dialog.delete, danger: true }))) return;
-    const res = await fetch(`/api/tenant/locations/${loc.id}`, { method: "DELETE" });
-    if (res.ok) setLocations((prev) => prev.filter((l) => l.id !== loc.id));
+    setFailed(null);
+    const res = await fetch(`/api/tenant/locations/${loc.id}`, { method: "DELETE" }).catch(() => null);
+    if (res?.ok) setLocations((prev) => prev.filter((l) => l.id !== loc.id));
+    else setFailed("list");
   }
+
+  const failedNote = (
+    <p role="alert" className="text-sm text-danger-700">
+      {t.orders.actionFailed}
+    </p>
+  );
 
   return (
     <DashboardCard>
-      <div className="flex items-center justify-between gap-2 mb-1">
-        <h2 className="text-xl font-semibold flex items-center gap-2">
-          <MapPin size={20} aria-hidden />
-          {t.orders.locations.title}
-        </h2>
+      {/* En celular el botón va debajo del texto, a todo el ancho. */}
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
+        <div>
+          <h2 className="text-base font-semibold text-brand flex items-center gap-2 mb-1">
+            <MapPin size={18} aria-hidden />
+            {t.orders.locations.title}
+          </h2>
+          <p className="text-sm text-ink/70">{t.orders.locations.subtitle}</p>
+        </div>
         {editingId === null && (
-          <button
-            onClick={startCreate}
-            className="flex items-center gap-1.5 text-xs font-semibold px-3 h-8 rounded-lg bg-highlight text-brand hover:brightness-105"
-          >
-            <Plus size={14} aria-hidden /> {t.orders.locations.add}
-          </button>
+          <Button variant="secondary" onClick={startCreate} className="sm:shrink-0">
+            <Plus size={16} aria-hidden /> {t.orders.locations.add}
+          </Button>
         )}
       </div>
-      <p className="text-sm text-ink/70 mb-4">{t.orders.locations.subtitle}</p>
 
       {locations.length === 0 && editingId === null && (
         <p className="text-sm text-ink/70">{t.orders.locations.empty}</p>
@@ -134,8 +153,8 @@ export default function LocationsManager({ initialLocations }: { initialLocation
       {locations.length > 0 && (
         <div className="flex flex-col gap-3">
           {locations.map((loc) => (
-            <div key={loc.id} className="border border-brand/10 rounded-lg p-4 flex items-start justify-between gap-3">
-              <div className="min-w-0">
+            <div key={loc.id} className="border border-brand/10 rounded-lg p-3 sm:p-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="min-w-0 flex-1 basis-48 break-words">
                 <p className="text-sm font-semibold flex items-center gap-2 flex-wrap">
                   {loc.name}
                   {!loc.isActive && (
@@ -149,117 +168,103 @@ export default function LocationsManager({ initialLocations }: { initialLocation
                   {[loc.pickupEnabled && t.orders.pickupShort, loc.deliveryEnabled && t.orders.delivery].filter(Boolean).join(" · ")}
                 </p>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  onClick={() => toggleActive(loc)}
-                  className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/15 hover:bg-surface"
-                >
+              <div className="flex items-center gap-1 w-full sm:w-auto sm:ml-auto">
+                <Button variant="secondary" onClick={() => toggleActive(loc)} className="mr-auto sm:mr-1">
                   {loc.isActive ? t.orders.locations.deactivate : t.orders.locations.activate}
-                </button>
-                <button
-                  onClick={() => startEdit(loc)}
-                  aria-label={t.orders.locations.edit}
-                  className="p-1.5 rounded-lg hover:bg-surface"
-                >
-                  <Pencil size={15} aria-hidden />
-                </button>
-                <button
-                  onClick={() => handleDelete(loc)}
-                  aria-label={t.orders.locations.delete}
-                  className="p-1.5 rounded-lg hover:bg-surface text-danger-600"
-                >
-                  <Trash2 size={15} aria-hidden />
-                </button>
+                </Button>
+                <IconButton onClick={() => startEdit(loc)} label={t.orders.locations.editNamed(loc.name)}>
+                  <Pencil size={16} aria-hidden />
+                </IconButton>
+                <IconButton onClick={() => handleDelete(loc)} label={t.orders.locations.deleteNamed(loc.name)} tone="danger">
+                  <Trash2 size={16} aria-hidden />
+                </IconButton>
               </div>
             </div>
           ))}
         </div>
       )}
 
+      {failed === "list" && <div className="mt-3">{failedNote}</div>}
+
       {editingId !== null && (
-        <div className="mt-4 border border-brand/10 rounded-lg p-4 flex flex-col gap-3">
-          <input
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            placeholder={t.orders.locations.namePlaceholder}
-            className="w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
-          />
-          <input
-            value={form.address}
-            onChange={(e) => setForm({ ...form, address: e.target.value })}
-            placeholder={t.orders.locations.addressPlaceholder}
-            className="w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
-          />
-          <input
-            value={form.contactPhone}
-            onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
-            placeholder={t.orders.locations.phonePlaceholder}
-            className="w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
-          />
-          <div className="flex flex-col gap-2">
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={form.pickupEnabled}
-                onChange={(e) => setForm({ ...form, pickupEnabled: e.target.checked })}
-                className="w-4 h-4 accent-highlight"
-              />
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSave();
+          }}
+          className="mt-4 border border-brand/10 rounded-lg p-3 sm:p-4 flex flex-col gap-3"
+        >
+          <Field label={t.orders.locations.nameLabel}>
+            <Input
+              autoFocus
+              maxLength={100}
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder={t.orders.locations.namePlaceholder}
+            />
+          </Field>
+          <Field label={t.orders.locations.addressLabel}>
+            <Input
+              maxLength={300}
+              value={form.address}
+              onChange={(e) => setForm({ ...form, address: e.target.value })}
+              placeholder={t.orders.locations.addressPlaceholder}
+            />
+          </Field>
+          <Field label={t.orders.locations.phoneLabel}>
+            <Input
+              type="tel"
+              maxLength={30}
+              value={form.contactPhone}
+              onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
+              placeholder={t.orders.locations.phonePlaceholder}
+            />
+          </Field>
+          <div className="flex flex-col">
+            <Checkbox checked={form.pickupEnabled} onChange={(e) => setForm({ ...form, pickupEnabled: e.target.checked })}>
               {t.orders.pickup}
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={form.deliveryEnabled}
-                onChange={(e) => setForm({ ...form, deliveryEnabled: e.target.checked })}
-                className="w-4 h-4 accent-highlight"
-              />
+            </Checkbox>
+            <Checkbox checked={form.deliveryEnabled} onChange={(e) => setForm({ ...form, deliveryEnabled: e.target.checked })}>
               {t.orders.delivery}
-            </label>
+            </Checkbox>
           </div>
           {form.deliveryEnabled && (
-            <div className="flex flex-wrap gap-4">
-              <label className="flex items-center gap-2">
-                <span className="text-sm text-ink/70">{t.orders.deliveryFee}</span>
-                <input
+            <div className="grid grid-cols-2 gap-3 max-w-sm">
+              <Field label={t.orders.deliveryFee}>
+                <Input
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="0.01"
                   value={form.deliveryFee}
                   onChange={(e) => setForm({ ...form, deliveryFee: e.target.value })}
                   placeholder="0"
-                  className="w-24 bg-white border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
                 />
-              </label>
-              <label className="flex items-center gap-2">
-                <span className="text-sm text-ink/70">{t.orders.minOrder}</span>
-                <input
+              </Field>
+              <Field label={t.orders.minOrder}>
+                <Input
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="0.01"
                   value={form.minDeliveryAmount}
                   onChange={(e) => setForm({ ...form, minDeliveryAmount: e.target.value })}
                   placeholder={t.orders.noMinimum}
-                  className="w-28 bg-white border border-brand/15 rounded-lg px-2.5 py-1.5 text-sm outline-none"
                 />
-              </label>
+              </Field>
             </div>
           )}
-          <div className="flex gap-2 mt-1">
-            <button
-              onClick={handleSave}
-              disabled={saving || !form.name.trim()}
-              className="text-sm font-semibold px-4 h-9 rounded-lg bg-highlight text-brand hover:brightness-105 disabled:opacity-50"
-            >
+          {failed === "form" && failedNote}
+          <div className="flex flex-wrap gap-2 mt-1">
+            <Button type="submit" disabled={saving || !form.name.trim()} className="flex-auto sm:flex-none sm:px-6">
               {saving ? t.orders.saving : t.orders.save}
-            </button>
-            <button
-              onClick={() => setEditingId(null)}
-              className="text-sm font-medium px-4 h-9 rounded-lg border border-brand/15 hover:bg-surface"
-            >
+            </Button>
+            <Button variant="secondary" onClick={() => setEditingId(null)} className="flex-auto sm:flex-none">
               {t.orders.cancel}
-            </button>
+            </Button>
           </div>
-        </div>
+        </form>
       )}
     </DashboardCard>
   );

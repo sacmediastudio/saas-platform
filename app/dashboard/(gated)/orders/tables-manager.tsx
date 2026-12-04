@@ -5,6 +5,8 @@ import { LayoutGrid, Plus, Pencil, Trash2, Lock } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { useConfirm } from "@/components/confirm-dialog";
+import { Button, IconButton, linkButtonClass } from "@/components/button";
+import Field, { Input } from "@/components/field";
 
 interface Table {
   id: string;
@@ -36,6 +38,7 @@ export default function TablesManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState<"form" | "list" | null>(null);
 
   if (!moduleEnabled) {
     return (
@@ -47,10 +50,7 @@ export default function TablesManager({
           <div>
             <h2 className="text-lg font-semibold mb-1">{s.moduleLockedTitle}</h2>
             <p className="text-sm text-ink/70 mb-3">{s.moduleLockedBody}</p>
-            <a
-              href="/dashboard/modules"
-              className="inline-block text-xs font-semibold px-3 h-8 leading-8 rounded-lg bg-highlight text-brand hover:brightness-105"
-            >
+            <a href="/dashboard/modules" className={linkButtonClass("primary")}>
               {s.moduleLockedCta}
             </a>
           </div>
@@ -61,17 +61,20 @@ export default function TablesManager({
 
   function startCreate() {
     setForm(EMPTY_FORM);
+    setFailed(null);
     setEditingId("new");
   }
 
   function startEdit(table: Table) {
     setForm({ name: table.name, zone: table.zone ?? "", seats: table.seats !== null ? String(table.seats) : "" });
+    setFailed(null);
     setEditingId(table.id);
   }
 
   async function handleSave() {
     if (!form.name.trim() || editingId === null) return;
     setSaving(true);
+    setFailed(null);
     const isNew = editingId === "new";
     const payload = {
       name: form.name.trim(),
@@ -82,109 +85,125 @@ export default function TablesManager({
       method: isNew ? "POST" : "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-    });
-    if (res.ok) {
+    }).catch(() => null);
+    if (res?.ok) {
       const { table } = await res.json();
       setTables((prev) => (isNew ? [...prev, table] : prev.map((tb) => (tb.id === table.id ? table : tb))));
       setEditingId(null);
+    } else {
+      setFailed("form");
     }
     setSaving(false);
   }
 
   async function handleDelete(table: Table) {
     if (!(await ask({ title: s.confirmDelete(table.name), action: t.dialog.delete, danger: true }))) return;
-    const res = await fetch(`/api/tenant/tables/${table.id}`, { method: "DELETE" });
-    if (res.ok) setTables((prev) => prev.filter((tb) => tb.id !== table.id));
+    setFailed(null);
+    const res = await fetch(`/api/tenant/tables/${table.id}`, { method: "DELETE" }).catch(() => null);
+    if (res?.ok) setTables((prev) => prev.filter((tb) => tb.id !== table.id));
+    else setFailed("list");
   }
+
+  const failedNote = (
+    <p role="alert" className="text-sm text-danger-700">
+      {t.orders.actionFailed}
+    </p>
+  );
 
   return (
     <DashboardCard>
-      <div className="flex items-center justify-between gap-2 mb-1">
-        <h2 className="text-lg font-semibold flex items-center gap-2">
-          <LayoutGrid size={18} aria-hidden />
-          {s.title}
-        </h2>
+      {/* En celular el botón va debajo del texto, a todo el ancho. */}
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
+        <div>
+          <h2 className="text-base font-semibold text-brand flex items-center gap-2 mb-1">
+            <LayoutGrid size={18} aria-hidden />
+            {s.title}
+          </h2>
+          <p className="text-sm text-ink/70">{s.subtitle}</p>
+        </div>
         {editingId === null && (
-          <button
-            onClick={startCreate}
-            className="flex items-center gap-1.5 text-xs font-semibold px-3 h-8 rounded-lg bg-highlight text-brand hover:brightness-105"
-          >
-            <Plus size={14} aria-hidden /> {s.add}
-          </button>
+          <Button variant="secondary" onClick={startCreate} className="sm:shrink-0">
+            <Plus size={16} aria-hidden /> {s.add}
+          </Button>
         )}
       </div>
-      <p className="text-sm text-ink/70 mb-4">{s.subtitle}</p>
 
       {tables.length === 0 && editingId === null && <p className="text-sm text-ink/70">{s.empty}</p>}
 
       {tables.length > 0 && (
-        <div className="flex flex-col gap-2 mb-2">
+        <div className="flex flex-col gap-2">
           {tables.map((table) => (
-            <div key={table.id} className="border border-brand/10 rounded-lg p-3 flex items-center justify-between gap-3">
-              <div className="min-w-0">
+            <div key={table.id} className="border border-brand/10 rounded-lg py-2 pl-3 pr-1.5 flex items-center justify-between gap-2">
+              <div className="min-w-0 break-words">
                 <p className="text-sm font-semibold">{table.name}</p>
                 <p className="text-xs text-ink/70">
                   {[table.zone, table.seats ? s.seatsLabel(table.seats) : null].filter(Boolean).join(" · ") || "—"}
                 </p>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button onClick={() => startEdit(table)} aria-label={s.edit} className="p-1.5 rounded-lg hover:bg-surface">
-                  <Pencil size={15} aria-hidden />
-                </button>
-                <button
-                  onClick={() => handleDelete(table)}
-                  aria-label={s.delete}
-                  className="p-1.5 rounded-lg hover:bg-surface text-danger-600"
-                >
-                  <Trash2 size={15} aria-hidden />
-                </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <IconButton onClick={() => startEdit(table)} label={s.editNamed(table.name)}>
+                  <Pencil size={16} aria-hidden />
+                </IconButton>
+                <IconButton onClick={() => handleDelete(table)} label={s.deleteNamed(table.name)} tone="danger">
+                  <Trash2 size={16} aria-hidden />
+                </IconButton>
               </div>
             </div>
           ))}
         </div>
       )}
 
+      {failed === "list" && <div className="mt-3">{failedNote}</div>}
+
       {editingId !== null && (
-        <div className="border border-brand/10 rounded-lg p-4 flex flex-col gap-3">
-          <input
-            autoFocus
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            placeholder={s.namePlaceholder}
-            className="w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
-          />
-          <div className="flex gap-2">
-            <input
-              value={form.zone}
-              onChange={(e) => setForm({ ...form, zone: e.target.value })}
-              placeholder={s.zonePlaceholder}
-              className="flex-1 bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSave();
+          }}
+          className="mt-4 border border-brand/10 rounded-lg p-3 sm:p-4 flex flex-col gap-3"
+        >
+          <Field label={s.nameLabel}>
+            <Input
+              autoFocus
+              maxLength={60}
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder={s.namePlaceholder}
             />
-            <input
-              type="number"
-              min="1"
-              value={form.seats}
-              onChange={(e) => setForm({ ...form, seats: e.target.value })}
-              placeholder={s.seatsPlaceholder}
-              className="w-28 bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none"
-            />
+          </Field>
+          <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
+            <Field label={s.zoneLabel}>
+              <Input
+                maxLength={60}
+                value={form.zone}
+                onChange={(e) => setForm({ ...form, zone: e.target.value })}
+                placeholder={s.zonePlaceholder}
+              />
+            </Field>
+            <Field label={s.seatsFieldLabel}>
+              <Input
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max="100"
+                value={form.seats}
+                onChange={(e) => setForm({ ...form, seats: e.target.value })}
+                placeholder={s.seatsPlaceholder}
+              />
+            </Field>
           </div>
-          <div className="flex gap-2 mt-1">
-            <button
-              onClick={handleSave}
-              disabled={saving || !form.name.trim()}
-              className="text-sm font-semibold px-4 h-9 rounded-lg bg-highlight text-brand hover:brightness-105 disabled:opacity-50"
-            >
-              {saving ? t.common.saving : t.common.save}
-            </button>
-            <button
-              onClick={() => setEditingId(null)}
-              className="text-sm font-medium px-4 h-9 rounded-lg border border-brand/15 hover:bg-surface"
-            >
+          {failed === "form" && failedNote}
+          <div className="flex flex-wrap gap-2 mt-1">
+            <Button type="submit" disabled={saving || !form.name.trim()} className="flex-auto sm:flex-none sm:px-6">
+              {saving ? t.orders.saving : t.orders.save}
+            </Button>
+            <Button variant="secondary" onClick={() => setEditingId(null)} className="flex-auto sm:flex-none">
               {t.common.cancel}
-            </button>
+            </Button>
           </div>
-        </div>
+        </form>
       )}
     </DashboardCard>
   );

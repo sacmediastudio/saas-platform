@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import DialogA11y from "@/components/use-dialog-a11y";
+import { focusRing } from "@/components/button";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 
 // Confirmaciones y avisos del panel, en lugar de los cuadros del navegador.
@@ -15,6 +16,9 @@ interface ConfirmOptions {
   detail?: string;
   // Texto del botón que confirma: nombra lo que va a pasar.
   action: string;
+  // Texto del botón que no hace nada; por defecto "Cancelar". Se cambia
+  // cuando lo que se confirma es justamente una cancelación.
+  dismiss?: string;
   danger?: boolean;
 }
 
@@ -94,7 +98,8 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
 function ConfirmDialog({ request, onAnswer }: { request: Request; onAnswer: (ok: boolean) => void }) {
   const { t } = useDashboardLang();
   const detailId = useId();
-  const button = "min-h-11 px-4 rounded-lg text-sm font-semibold";
+  // flex-auto: si no caben en una línea, cada botón ocupa todo el ancho.
+  const button = `flex-auto min-h-11 px-4 rounded-lg text-sm font-semibold ${focusRing}`;
   const lime = `${button} bg-highlight text-brand hover:brightness-105`;
 
   return (
@@ -119,7 +124,7 @@ function ConfirmDialog({ request, onAnswer }: { request: Request; onAnswer: (ok:
                 onClick={() => onAnswer(false)}
                 className={`${button} border border-brand/20 text-brand hover:bg-surface`}
               >
-                {t.common.cancel}
+                {request.dismiss ?? t.common.cancel}
               </button>
               <button
                 type="button"

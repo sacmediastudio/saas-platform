@@ -5,6 +5,8 @@ import { ChefHat, Printer as PrinterIcon, Plus, Pencil, Trash2, Lock, KeyRound, 
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { useConfirm } from "@/components/confirm-dialog";
+import { Button, IconButton, linkButtonClass } from "@/components/button";
+import Field, { Checkbox, Input, Select } from "@/components/field";
 
 interface Station {
   id: string;
@@ -59,6 +61,8 @@ export default function StationsPrintersManager({
   const [editingPrinterId, setEditingPrinterId] = useState<string | null>(null);
 
   const [savingRouting, setSavingRouting] = useState<string | null>(null);
+  // En qué tarjeta falló la última acción, para avisar justo ahí.
+  const [failed, setFailed] = useState<"stations" | "printers" | "routing" | "bridge" | null>(null);
 
   if (!moduleEnabled) {
     return (
@@ -70,10 +74,7 @@ export default function StationsPrintersManager({
           <div>
             <h2 className="text-lg font-semibold mb-1">{s.moduleLockedTitle}</h2>
             <p className="text-sm text-ink/70 mb-3">{s.moduleLockedBody}</p>
-            <a
-              href="/dashboard/modules"
-              className="inline-block text-xs font-semibold px-3 h-8 leading-8 rounded-lg bg-highlight text-brand hover:brightness-105"
-            >
+            <a href="/dashboard/modules" className={linkButtonClass("primary")}>
               {s.moduleLockedCta}
             </a>
           </div>
@@ -82,14 +83,23 @@ export default function StationsPrintersManager({
     );
   }
 
+  // Todas las llamadas pasan por aquí: si algo falla, se avisa en su tarjeta.
+  async function request(card: NonNullable<typeof failed>, url: string, method: string, body?: object) {
+    setFailed(null);
+    const res = await fetch(url, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    }).catch(() => null);
+    if (res?.ok) return res;
+    setFailed(card);
+    return null;
+  }
+
   async function createStation() {
     if (!stationName.trim()) return;
-    const res = await fetch("/api/tenant/order-stations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: stationName.trim() }),
-    });
-    if (res.ok) {
+    const res = await request("stations", "/api/tenant/order-stations", "POST", { name: stationName.trim() });
+    if (res) {
       const { station } = await res.json();
       setStations((prev) => [...prev, station].sort((a, b) => a.name.localeCompare(b.name)));
       setStationName("");
@@ -97,24 +107,23 @@ export default function StationsPrintersManager({
     }
   }
 
-  async function renameStation(id: string, name: string) {
-    if (!name.trim()) return;
-    const res = await fetch(`/api/tenant/order-stations/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: name.trim() }),
-    });
-    if (res.ok) {
-      const { station } = await res.json();
-      setStations((prev) => prev.map((st) => (st.id === id ? station : st)).sort((a, b) => a.name.localeCompare(b.name)));
+  async function renameStation(station: Station, name: string) {
+    if (!name.trim() || name.trim() === station.name) {
+      setEditingStationId(null);
+      return;
+    }
+    const res = await request("stations", `/api/tenant/order-stations/${station.id}`, "PATCH", { name: name.trim() });
+    if (res) {
+      const { station: updated } = await res.json();
+      setStations((prev) => prev.map((st) => (st.id === station.id ? updated : st)).sort((a, b) => a.name.localeCompare(b.name)));
       setEditingStationId(null);
     }
   }
 
   async function deleteStation(station: Station) {
     if (!(await ask({ title: s.confirmDeleteStation(station.name), detail: s.confirmDeleteStationDetail, action: t.dialog.delete, danger: true }))) return;
-    const res = await fetch(`/api/tenant/order-stations/${station.id}`, { method: "DELETE" });
-    if (res.ok) {
+    const res = await request("stations", `/api/tenant/order-stations/${station.id}`, "DELETE");
+    if (res) {
       setStations((prev) => prev.filter((st) => st.id !== station.id));
       setPrinters((prev) => prev.map((p) => (p.stationId === station.id ? { ...p, stationId: null, station: null } : p)));
       setCategories((prev) => prev.map((c) => (c.stationId === station.id ? { ...c, stationId: null } : c)));
@@ -123,17 +132,13 @@ export default function StationsPrintersManager({
 
   async function createPrinter() {
     if (!printerForm.name.trim() || !printerForm.ipAddress.trim()) return;
-    const res = await fetch("/api/tenant/order-printers", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: printerForm.name.trim(),
-        ipAddress: printerForm.ipAddress.trim(),
-        port: Number(printerForm.port) || 9100,
-        stationId: printerForm.stationId || null,
-      }),
+    const res = await request("printers", "/api/tenant/order-printers", "POST", {
+      name: printerForm.name.trim(),
+      ipAddress: printerForm.ipAddress.trim(),
+      port: Number(printerForm.port) || 9100,
+      stationId: printerForm.stationId || null,
     });
-    if (res.ok) {
+    if (res) {
       const { printer } = await res.json();
       setPrinters((prev) => [...prev, printer].sort((a, b) => a.name.localeCompare(b.name)));
       setPrinterForm({ name: "", ipAddress: "", port: "9100", stationId: "" });
@@ -142,24 +147,16 @@ export default function StationsPrintersManager({
   }
 
   async function updatePrinterStation(printerId: string, stationId: string) {
-    const res = await fetch(`/api/tenant/order-printers/${printerId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ stationId: stationId || null }),
-    });
-    if (res.ok) {
+    const res = await request("printers", `/api/tenant/order-printers/${printerId}`, "PATCH", { stationId: stationId || null });
+    if (res) {
       const { printer } = await res.json();
       setPrinters((prev) => prev.map((p) => (p.id === printerId ? printer : p)));
     }
   }
 
   async function togglePrinterReceipts(printerId: string, printsReceipts: boolean) {
-    const res = await fetch(`/api/tenant/order-printers/${printerId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ printsReceipts }),
-    });
-    if (res.ok) {
+    const res = await request("printers", `/api/tenant/order-printers/${printerId}`, "PATCH", { printsReceipts });
+    if (res) {
       const { printer } = await res.json();
       // Varias impresoras pueden estar marcadas; el recibo sale en la
       // primera por nombre entre las marcadas.
@@ -169,18 +166,14 @@ export default function StationsPrintersManager({
 
   async function deletePrinter(printer: PrinterItem) {
     if (!(await ask({ title: s.confirmDeletePrinter(printer.name), action: t.dialog.delete, danger: true }))) return;
-    const res = await fetch(`/api/tenant/order-printers/${printer.id}`, { method: "DELETE" });
-    if (res.ok) setPrinters((prev) => prev.filter((p) => p.id !== printer.id));
+    const res = await request("printers", `/api/tenant/order-printers/${printer.id}`, "DELETE");
+    if (res) setPrinters((prev) => prev.filter((p) => p.id !== printer.id));
   }
 
   async function updateCategoryStation(categoryId: string, stationId: string) {
     setSavingRouting(categoryId);
-    const res = await fetch("/api/tenant/order-category-routing", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ categoryId, stationId: stationId || null }),
-    });
-    if (res.ok) {
+    const res = await request("routing", "/api/tenant/order-category-routing", "PATCH", { categoryId, stationId: stationId || null });
+    if (res) {
       const { category } = await res.json();
       setCategories((prev) => prev.map((c) => (c.id === categoryId ? category : c)));
     }
@@ -190,8 +183,8 @@ export default function StationsPrintersManager({
   async function generateBridgeKey() {
     if (bridgeConfigured && !(await ask({ title: s.confirmRegenerateBridgeKey, detail: s.confirmRegenerateBridgeKeyDetail, action: t.dialog.regenerate, danger: true }))) return;
     setBridgeBusy(true);
-    const res = await fetch("/api/tenant/print-bridge-key", { method: "POST" });
-    if (res.ok) {
+    const res = await request("bridge", "/api/tenant/print-bridge-key", "POST");
+    if (res) {
       const { apiKey } = await res.json();
       setNewApiKey(apiKey);
       setBridgeConfigured(true);
@@ -203,8 +196,8 @@ export default function StationsPrintersManager({
   async function revokeBridgeKey() {
     if (!(await ask({ title: s.confirmRevokeBridgeKey, detail: s.confirmRevokeBridgeKeyDetail, action: t.dialog.revoke, danger: true }))) return;
     setBridgeBusy(true);
-    const res = await fetch("/api/tenant/print-bridge-key", { method: "DELETE" });
-    if (res.ok) {
+    const res = await request("bridge", "/api/tenant/print-bridge-key", "DELETE");
+    if (res) {
       setBridgeConfigured(false);
       setNewApiKey(null);
     }
@@ -219,271 +212,292 @@ export default function StationsPrintersManager({
     });
   }
 
+  const failedNote = (
+    <p role="alert" className="text-sm text-danger-700 mt-3">
+      {t.orders.actionFailed}
+    </p>
+  );
+  const stationOptions = (
+    <>
+      <option value="">{s.noStation}</option>
+      {stations.map((st) => (
+        <option key={st.id} value={st.id}>
+          {st.name}
+        </option>
+      ))}
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-5">
       <DashboardCard>
-        <h2 className="text-xl font-semibold mb-1">{s.title}</h2>
+        <h2 className="text-base font-semibold text-brand mb-1">{s.title}</h2>
         <p className="text-sm text-ink/70 mb-5">{s.subtitle}</p>
 
         {/* Estaciones */}
-        <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <ChefHat size={16} aria-hidden /> {s.stationsTitle}
           </h3>
           {!addingStation && (
-            <button
-              onClick={() => setAddingStation(true)}
-              className="flex items-center gap-1.5 text-xs font-semibold px-2.5 h-7 rounded-lg bg-surface hover:bg-surface-hover"
-            >
-              <Plus size={13} aria-hidden /> {s.addStation}
-            </button>
+            <Button variant="secondary" onClick={() => setAddingStation(true)}>
+              <Plus size={16} aria-hidden /> {s.addStation}
+            </Button>
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2 mb-2">
+        <div className="flex flex-wrap gap-2">
           {stations.map((st) =>
             editingStationId === st.id ? (
-              <input
+              <Input
                 key={st.id}
                 autoFocus
+                maxLength={60}
+                aria-label={s.editStation(st.name)}
                 defaultValue={st.name}
-                onBlur={(e) => renameStation(st.id, e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && renameStation(st.id, (e.target as HTMLInputElement).value)}
-                className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/30 outline-none"
+                onBlur={(e) => renameStation(st, e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter guarda y Escape deja el nombre como estaba.
+                  if (e.key === "Escape") e.currentTarget.value = st.name;
+                  if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+                }}
+                className="max-w-[14rem]"
               />
             ) : (
-              <span
-                key={st.id}
-                className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-surface"
-              >
-                {st.name}
-                <button onClick={() => setEditingStationId(st.id)} aria-label={s.stationsTitle} className="hover:opacity-70">
-                  <Pencil size={11} aria-hidden />
-                </button>
-                <button onClick={() => deleteStation(st)} aria-label="delete" className="text-danger-600 hover:opacity-70">
-                  <Trash2 size={11} aria-hidden />
-                </button>
+              <span key={st.id} className="inline-flex items-center max-w-full pl-3 rounded-lg bg-surface text-sm font-medium">
+                <span className="min-w-0 break-words mr-1">{st.name}</span>
+                <IconButton onClick={() => setEditingStationId(st.id)} label={s.editStation(st.name)} className="enabled:hover:!bg-white">
+                  <Pencil size={15} aria-hidden />
+                </IconButton>
+                <IconButton onClick={() => deleteStation(st)} label={s.deleteStation(st.name)} tone="danger" className="enabled:hover:!bg-white">
+                  <Trash2 size={15} aria-hidden />
+                </IconButton>
               </span>
             )
           )}
-          {stations.length === 0 && !addingStation && <p className="text-xs text-ink/70">{s.noStations}</p>}
+          {stations.length === 0 && !addingStation && <p className="text-sm text-ink/70">{s.noStations}</p>}
         </div>
 
         {addingStation && (
-          <div className="flex gap-2 mb-2">
-            <input
-              autoFocus
-              value={stationName}
-              onChange={(e) => setStationName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && createStation()}
-              placeholder={s.stationNamePlaceholder}
-              className="flex-1 max-w-xs bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
-            />
-            <button
-              onClick={createStation}
-              className="text-xs font-semibold px-3 h-8 rounded-lg bg-highlight text-brand"
-            >
-              {t.common.save}
-            </button>
-            <button
-              onClick={() => {
-                setAddingStation(false);
-                setStationName("");
-              }}
-              className="text-xs font-medium px-3 h-8 rounded-lg border border-brand/15"
-            >
-              {t.common.cancel}
-            </button>
-          </div>
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              createStation();
+            }}
+            className="mt-3 flex flex-col sm:flex-row sm:items-end gap-3"
+          >
+            <div className="sm:w-72">
+              <Field label={s.stationNameLabel}>
+                <Input
+                  autoFocus
+                  maxLength={60}
+                  value={stationName}
+                  onChange={(e) => setStationName(e.target.value)}
+                  placeholder={s.stationNamePlaceholder}
+                />
+              </Field>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={!stationName.trim()} className="flex-auto">
+                {t.orders.save}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setAddingStation(false);
+                  setStationName("");
+                  setFailed(null);
+                }}
+                className="flex-auto"
+              >
+                {t.common.cancel}
+              </Button>
+            </div>
+          </form>
         )}
+        {failed === "stations" && failedNote}
       </DashboardCard>
 
       <DashboardCard>
-        <div className="flex items-center justify-between gap-2 mb-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <PrinterIcon size={16} aria-hidden /> {s.printersTitle}
           </h3>
           {!addingPrinter && (
-            <button
-              onClick={() => setAddingPrinter(true)}
-              className="flex items-center gap-1.5 text-xs font-semibold px-2.5 h-7 rounded-lg bg-surface hover:bg-surface-hover"
-            >
-              <Plus size={13} aria-hidden /> {s.addPrinter}
-            </button>
+            <Button variant="secondary" onClick={() => setAddingPrinter(true)}>
+              <Plus size={16} aria-hidden /> {s.addPrinter}
+            </Button>
           )}
         </div>
 
-        {printers.length === 0 && !addingPrinter && <p className="text-xs text-ink/70 mb-2">{s.noPrinters}</p>}
+        {printers.length === 0 && !addingPrinter && <p className="text-sm text-ink/70">{s.noPrinters}</p>}
 
         {printers.length > 0 && (
-          <div className="flex flex-col gap-2 mb-3">
+          <div className="flex flex-col gap-2">
             {printers.map((p) => (
-              <div key={p.id} className="border border-brand/10 rounded-lg p-3 flex items-center justify-between gap-3">
-                <div className="min-w-0">
+              <div key={p.id} className="border border-brand/10 rounded-lg py-2 pl-3 pr-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <div className="min-w-0 flex-1 break-words">
                   <p className="text-sm font-semibold">{p.name}</p>
                   <p className="text-xs text-ink/70">
                     {p.ipAddress}:{p.port}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <label className="flex items-center gap-1.5 text-xs text-ink/80 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={p.printsReceipts}
-                      onChange={(e) => togglePrinterReceipts(p.id, e.target.checked)}
-                    />
+                {/* En celular pasan a una segunda línea, debajo del nombre. */}
+                <div className="order-last sm:order-none w-full sm:w-auto flex flex-wrap items-center gap-x-3 gap-y-1 pr-1.5 sm:pr-0">
+                  <Checkbox checked={p.printsReceipts} onChange={(e) => togglePrinterReceipts(p.id, e.target.checked)}>
                     {s.printsReceipts}
-                  </label>
-                  <select
-                    value={p.stationId ?? ""}
-                    onChange={(e) => updatePrinterStation(p.id, e.target.value)}
-                    className="text-xs bg-surface border border-brand/15 rounded-lg px-2 py-1.5 outline-none"
-                  >
-                    <option value="">{s.noStation}</option>
-                    {stations.map((st) => (
-                      <option key={st.id} value={st.id}>
-                        {st.name}
-                      </option>
-                    ))}
-                  </select>
-                  <button onClick={() => deletePrinter(p)} aria-label="delete" className="p-1.5 rounded-lg hover:bg-surface text-danger-600">
-                    <Trash2 size={14} aria-hidden />
-                  </button>
+                  </Checkbox>
+                  <div className="flex-1 min-w-[7.5rem] sm:flex-none sm:w-44">
+                    <Select
+                      aria-label={s.printerStation(p.name)}
+                      value={p.stationId ?? ""}
+                      onChange={(e) => updatePrinterStation(p.id, e.target.value)}
+                    >
+                      {stationOptions}
+                    </Select>
+                  </div>
                 </div>
+                <IconButton onClick={() => deletePrinter(p)} label={s.deletePrinter(p.name)} tone="danger">
+                  <Trash2 size={16} aria-hidden />
+                </IconButton>
               </div>
             ))}
           </div>
         )}
 
         {addingPrinter && (
-          <div className="border border-brand/10 rounded-lg p-3 flex flex-col gap-2">
-            <input
-              autoFocus
-              value={printerForm.name}
-              onChange={(e) => setPrinterForm({ ...printerForm, name: e.target.value })}
-              placeholder={s.printerNamePlaceholder}
-              className="w-full bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
-            />
-            <div className="flex gap-2">
-              <input
-                value={printerForm.ipAddress}
-                onChange={(e) => setPrinterForm({ ...printerForm, ipAddress: e.target.value })}
-                placeholder={s.printerIpPlaceholder}
-                className="flex-1 bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              createPrinter();
+            }}
+            className="mt-3 border border-brand/10 rounded-lg p-3 sm:p-4 flex flex-col gap-3"
+          >
+            <Field label={s.printerNameLabel}>
+              <Input
+                autoFocus
+                maxLength={60}
+                value={printerForm.name}
+                onChange={(e) => setPrinterForm({ ...printerForm, name: e.target.value })}
+                placeholder={s.printerNamePlaceholder}
               />
-              <input
-                value={printerForm.port}
-                onChange={(e) => setPrinterForm({ ...printerForm, port: e.target.value })}
-                placeholder={s.printerPortPlaceholder}
-                className="w-24 bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
-              />
+            </Field>
+            <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
+              <Field label={s.printerIpLabel}>
+                <Input
+                  inputMode="decimal"
+                  maxLength={45}
+                  value={printerForm.ipAddress}
+                  onChange={(e) => setPrinterForm({ ...printerForm, ipAddress: e.target.value })}
+                  placeholder={s.printerIpPlaceholder}
+                />
+              </Field>
+              <Field label={s.printerPortLabel}>
+                <Input
+                  inputMode="numeric"
+                  maxLength={5}
+                  value={printerForm.port}
+                  onChange={(e) => setPrinterForm({ ...printerForm, port: e.target.value })}
+                  placeholder={s.printerPortPlaceholder}
+                />
+              </Field>
             </div>
-            <select
-              value={printerForm.stationId}
-              onChange={(e) => setPrinterForm({ ...printerForm, stationId: e.target.value })}
-              className="w-full bg-surface border border-brand/15 rounded-lg px-3 py-1.5 text-sm outline-none"
-            >
-              <option value="">{s.noStation}</option>
-              {stations.map((st) => (
-                <option key={st.id} value={st.id}>
-                  {st.name}
-                </option>
-              ))}
-            </select>
-            <div className="flex gap-2 mt-1">
-              <button onClick={createPrinter} className="text-xs font-semibold px-3 h-8 rounded-lg bg-highlight text-brand">
-                {t.common.save}
-              </button>
-              <button
+            <Field label={s.stationLabel}>
+              <Select value={printerForm.stationId} onChange={(e) => setPrinterForm({ ...printerForm, stationId: e.target.value })}>
+                {stationOptions}
+              </Select>
+            </Field>
+            <div className="flex flex-wrap gap-2 mt-1">
+              <Button
+                type="submit"
+                disabled={!printerForm.name.trim() || !printerForm.ipAddress.trim()}
+                className="flex-auto sm:flex-none sm:px-6"
+              >
+                {t.orders.save}
+              </Button>
+              <Button
+                variant="secondary"
                 onClick={() => {
                   setAddingPrinter(false);
                   setPrinterForm({ name: "", ipAddress: "", port: "9100", stationId: "" });
+                  setFailed(null);
                 }}
-                className="text-xs font-medium px-3 h-8 rounded-lg border border-brand/15"
+                className="flex-auto sm:flex-none"
               >
                 {t.common.cancel}
-              </button>
+              </Button>
             </div>
-          </div>
+          </form>
         )}
+        {failed === "printers" && failedNote}
       </DashboardCard>
 
       <DashboardCard>
         <h3 className="text-sm font-semibold mb-1">{s.routingTitle}</h3>
-        <p className="text-xs text-ink/70 mb-4">{s.routingSubtitle}</p>
+        <p className="text-sm text-ink/70 mb-3">{s.routingSubtitle}</p>
 
         {categories.length === 0 ? (
-          <p className="text-xs text-ink/70">{s.noCategories}</p>
+          <p className="text-sm text-ink/70">{s.noCategories}</p>
         ) : (
           <div className="flex flex-col gap-2">
             {categories.map((c) => (
-              <div key={c.id} className="flex items-center justify-between gap-3 py-1.5">
-                <span className="text-sm">{c.name}</span>
-                <select
-                  value={c.stationId ?? ""}
-                  onChange={(e) => updateCategoryStation(c.id, e.target.value)}
-                  disabled={savingRouting === c.id}
-                  className="text-xs bg-surface border border-brand/15 rounded-lg px-2 py-1.5 outline-none disabled:opacity-50"
-                >
-                  <option value="">{s.noStation}</option>
-                  {stations.map((st) => (
-                    <option key={st.id} value={st.id}>
-                      {st.name}
-                    </option>
-                  ))}
-                </select>
+              <div key={c.id} className="flex items-center justify-between gap-3">
+                <span className="text-sm min-w-0 break-words">{c.name}</span>
+                <div className="w-40 sm:w-52 shrink-0">
+                  <Select
+                    aria-label={s.categoryStation(c.name)}
+                    value={c.stationId ?? ""}
+                    onChange={(e) => updateCategoryStation(c.id, e.target.value)}
+                    disabled={savingRouting === c.id}
+                  >
+                    {stationOptions}
+                  </Select>
+                </div>
               </div>
             ))}
           </div>
         )}
+        {failed === "routing" && failedNote}
       </DashboardCard>
 
       <DashboardCard>
         <h3 className="text-sm font-semibold mb-1 flex items-center gap-2">
           <KeyRound size={16} aria-hidden /> {s.bridgeTitle}
         </h3>
-        <p className="text-xs text-ink/70 mb-4">{s.bridgeSubtitle}</p>
+        <p className="text-sm text-ink/70 mb-4">{s.bridgeSubtitle}</p>
 
         {newApiKey ? (
           <div className="border border-warning-300 bg-warning-50 rounded-lg p-3 mb-3">
-            <p className="text-xs font-semibold text-warning-800 mb-2">{s.bridgeKeyShownOnce}</p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 text-xs bg-white border border-warning-200 rounded-lg px-2 py-1.5 overflow-x-auto whitespace-nowrap">
+            <p className="text-sm font-semibold text-warning-800 mb-2">{s.bridgeKeyShownOnce}</p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <code className="flex-1 min-w-0 break-all text-xs bg-white border border-warning-200 rounded-lg px-3 py-2">
                 {newApiKey}
               </code>
-              <button
-                onClick={copyBridgeKey}
-                className="shrink-0 flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-warning-200 hover:bg-warning-100"
-              >
-                {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
-                {copied ? s.copied : s.copy}
-              </button>
+              <Button variant="secondary" onClick={copyBridgeKey} className="shrink-0">
+                {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+                <span aria-live="polite">{copied ? s.copied : s.copy}</span>
+              </Button>
             </div>
           </div>
         ) : (
-          <p className="text-xs text-ink/70 mb-3">
+          <p className="text-sm text-ink/70 mb-3">
             {bridgeConfigured ? s.bridgeConfigured : s.bridgeNotConfigured}
           </p>
         )}
 
-        <div className="flex gap-2">
-          <button
-            onClick={generateBridgeKey}
-            disabled={bridgeBusy}
-            className="text-xs font-semibold px-3 h-8 rounded-lg bg-highlight text-brand disabled:opacity-50"
-          >
+        <div className="flex flex-wrap gap-2">
+          <Button variant={bridgeConfigured ? "secondary" : "primary"} onClick={generateBridgeKey} disabled={bridgeBusy}>
             {bridgeConfigured ? s.regenerateBridgeKey : s.generateBridgeKey}
-          </button>
+          </Button>
           {bridgeConfigured && (
-            <button
-              onClick={revokeBridgeKey}
-              disabled={bridgeBusy}
-              className="text-xs font-semibold px-3 h-8 rounded-lg border border-danger-500/30 text-danger-600 hover:bg-danger-50 disabled:opacity-50"
-            >
+            <Button variant="quietDanger" onClick={revokeBridgeKey} disabled={bridgeBusy}>
               {s.revokeBridgeKey}
-            </button>
+            </Button>
           )}
         </div>
+        {failed === "bridge" && failedNote}
       </DashboardCard>
     </div>
   );

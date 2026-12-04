@@ -25,10 +25,10 @@ export function Textarea({ className = "", ...props }: React.TextareaHTMLAttribu
 // Casilla con su texto; toda la fila se puede tocar.
 export function Checkbox({ children, ...props }: Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">) {
   return (
-    <label className="flex items-center gap-3 min-h-11 text-sm cursor-pointer">
+    <label className="flex items-center gap-3 min-h-11 text-sm cursor-pointer has-[:disabled]:opacity-50 has-[:disabled]:cursor-not-allowed">
       <input
         type="checkbox"
-        className="w-5 h-5 shrink-0 accent-brand cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="w-5 h-5 shrink-0 accent-brand cursor-pointer disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         {...props}
       />
       <span>{children}</span>
