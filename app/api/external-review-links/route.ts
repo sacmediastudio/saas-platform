@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { isWebAddress } from "@/lib/web-address";
 
 const PLATFORMS = ["GOOGLE", "TRIPADVISOR", "YELP", "FACEBOOK", "CUSTOM"] as const;
 
 const createSchema = z.object({
   platform: z.enum(PLATFORMS),
   label: z.string().min(1),
-  url: z.string().url(),
+  url: z.string().trim().refine(isWebAddress),
 });
 
 export async function GET() {

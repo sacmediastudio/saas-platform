@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { isWebAddress } from "@/lib/web-address";
 
 const PLATFORMS = ["GOOGLE", "TRIPADVISOR", "YELP", "FACEBOOK", "CUSTOM"] as const;
 
 const updateSchema = z.object({
   platform: z.enum(PLATFORMS).optional(),
   label: z.string().min(1).optional(),
-  url: z.string().url().optional(),
+  url: z.string().trim().refine(isWebAddress).optional(),
   enabled: z.boolean().optional(),
 });
 
