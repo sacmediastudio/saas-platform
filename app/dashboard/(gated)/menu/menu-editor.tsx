@@ -13,6 +13,8 @@ import { usePublicUrl } from "@/lib/use-public-url";
 import DialogA11y from "@/components/use-dialog-a11y";
 import { useConfirm, useNotice } from "@/components/confirm-dialog";
 import PageHeader from "@/components/page-header";
+import { Button, FileButton, IconButton, focusRing, linkButtonClass } from "@/components/button";
+import Field, { Checkbox, Input, Select, Textarea } from "@/components/field";
 
 interface AddOn {
   id?: string;
@@ -207,28 +209,22 @@ export default function MenuEditor({
         subtitle={t.menu.subtitle}
         actions={
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-            <button
-              onClick={() => setImportModalOpen(true)}
-              className="flex items-center justify-center gap-1.5 text-center text-sm font-semibold leading-tight border border-brand/20 px-3.5 py-1.5 min-h-11 rounded-lg hover:bg-surface"
-            >
+            <Button variant="secondary" onClick={() => setImportModalOpen(true)} className="text-center leading-tight py-1.5">
               <Upload size={16} aria-hidden />
               {t.menu.importFromExcel}
-            </button>
-            <button
-              onClick={() => setCategoryModal({ mode: "create" })}
-              className="flex items-center justify-center gap-1.5 text-center text-sm font-semibold leading-tight border border-brand/20 px-3.5 py-1.5 min-h-11 rounded-lg hover:bg-surface"
-            >
+            </Button>
+            <Button variant="secondary" onClick={() => setCategoryModal({ mode: "create" })} className="text-center leading-tight py-1.5">
               <Plus size={16} aria-hidden />
               {t.menu.addCategory}
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={() => setDishModal({ mode: "create" })}
               disabled={categories.length === 0}
-              className="order-first col-span-2 sm:order-none flex items-center justify-center gap-1.5 text-sm font-semibold bg-highlight text-brand px-4 min-h-11 rounded-lg hover:brightness-105 disabled:opacity-40"
+              className="order-first col-span-2 sm:order-none"
             >
               <Plus size={16} aria-hidden />
               {t.menu.addDish}
-            </button>
+            </Button>
           </div>
         }
       />
@@ -236,18 +232,15 @@ export default function MenuEditor({
       <DashboardCard className="flex flex-col gap-5">
         <MenuLinkRow url={publicUrl} />
 
-        {reorderError && <p className="text-danger-600 text-sm">{reorderError}</p>}
+        {reorderError && <p role="alert" className="text-danger-600 text-sm">{reorderError}</p>}
 
         {categories.length === 0 && (
           <div className="rounded-xl border-[1.5px] border-dashed border-brand/25 px-4 py-6 flex flex-col items-center gap-3 text-center">
             <p className="text-sm text-ink/70">{t.menu.noCategories}</p>
-            <button
-              onClick={() => setCategoryModal({ mode: "create" })}
-              className="flex items-center gap-1.5 text-sm font-semibold border border-brand/20 px-4 min-h-11 rounded-lg hover:bg-surface"
-            >
+            <Button variant="secondary" onClick={() => setCategoryModal({ mode: "create" })}>
               <Plus size={16} aria-hidden />
               {t.menu.addCategory}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -271,13 +264,10 @@ export default function MenuEditor({
               {catItems.length === 0 ? (
                 <div className="mx-3 mb-3 rounded-lg border-[1.5px] border-dashed border-brand/25 p-4 flex flex-col items-center gap-2.5">
                   <p className="text-[13px] text-ink/70">{t.menu.emptyCategory}</p>
-                  <button
-                    onClick={() => setDishModal({ mode: "create", categoryId: cat.id })}
-                    className="flex items-center gap-1.5 text-sm font-semibold border border-brand/20 px-4 min-h-11 rounded-lg hover:bg-surface"
-                  >
+                  <Button variant="secondary" onClick={() => setDishModal({ mode: "create", categoryId: cat.id })}>
                     <Plus size={16} aria-hidden />
                     {t.menu.addDish}
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <ul>
@@ -316,7 +306,7 @@ export default function MenuEditor({
                           <button
                             onClick={() => cycleStatus(item)}
                             disabled={saving === item.id}
-                            className={`text-xs px-3 min-h-11 rounded-lg font-semibold ${s.className}`}
+                            className={`text-xs px-3 min-h-11 rounded-lg font-semibold disabled:opacity-50 ${focusRing} ${s.className}`}
                           >
                             {t.dishModal.status[item.status]}
                           </button>
@@ -414,8 +404,8 @@ function DishModal({
     try {
       const publicUrl = await uploadImage(file, 1200);
       setForm((f) => ({ ...f, imageUrl: publicUrl }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo subir la imagen. Intenta con otra foto.");
+    } catch {
+      setError(t.dishModal.imageUploadFailed);
     } finally {
       setProcessingImage(false);
     }
@@ -434,7 +424,7 @@ function DishModal({
         setCropFile(file);
       }
     } catch {
-      setError("No se pudo leer la imagen. Intenta con otra foto.");
+      setError(t.dishModal.imageReadFailed);
     }
   }
 
@@ -448,7 +438,7 @@ function DishModal({
       return;
     }
     if (!form.variablePrice && (!Number.isFinite(price) || price <= 0)) {
-      setError("Ingresa un precio válido (o marca 'Precio variable')");
+      setError(t.dishModal.invalidPrice);
       return;
     }
 
@@ -499,7 +489,8 @@ function DishModal({
   return (
     <ModalShell title={mode === "create" ? t.dishModal.titleCreate : t.dishModal.titleEdit} onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <Field label={t.dishModal.photo}>
+        <div className="flex flex-col gap-1.5">
+          <p className="text-sm font-medium text-ink">{t.dishModal.photo}</p>
           <div className="flex items-center gap-3">
             {form.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -509,61 +500,49 @@ function DishModal({
                 <ImageIcon size={20} aria-hidden />
               </div>
             )}
-            <div className="flex flex-col gap-1">
-              <label className="text-xs px-2.5 py-1.5 rounded-lg border border-brand/15 hover:bg-surface cursor-pointer w-fit">
+            <div className="flex flex-wrap items-center gap-2">
+              <FileButton accept="image/*" onChange={handleImageChange} disabled={processingImage}>
                 {processingImage ? t.common.uploading : t.common.uploadPhoto}
-                <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
-              </label>
+              </FileButton>
               {form.imageUrl && (
-                <button
-                  type="button"
-                  onClick={() => setForm((f) => ({ ...f, imageUrl: null }))}
-                  className="text-xs text-ink/70 hover:text-danger-600 text-left"
-                >
+                <Button variant="quietDanger" onClick={() => setForm((f) => ({ ...f, imageUrl: null }))} className="!px-3">
                   {t.common.removePhoto}
-                </button>
+                </Button>
               )}
             </div>
           </div>
-          <p className="mt-1.5 text-[11px] text-ink/70">{t.dishModal.photoHint}</p>
-        </Field>
+          <p className="text-xs text-ink/70">{t.dishModal.photoHint}</p>
+        </div>
 
         <Field label={t.dishModal.nameEn}>
-          <input
+          <Input
             value={form.nameEn}
             onChange={(e) => setForm({ ...form, nameEn: e.target.value })}
             required={!item || !form.name.trim()}
             placeholder="Classic bruschetta"
-            className={inputClass}
           />
         </Field>
 
         <Field label={t.dishModal.name}>
-          <input
+          <Input
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder={t.dishModal.namePlaceholder}
-            className={inputClass}
           />
         </Field>
 
         <Field label={t.dishModal.category}>
-          <select
-            value={form.categoryId}
-            onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-            required
-            className={inputClass}
-          >
+          <Select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} required>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
 
         <Field label={t.dishModal.price}>
-          <input
+          <Input
             type="number"
             step="0.01"
             min="0"
@@ -572,107 +551,88 @@ function DishModal({
             required={!form.variablePrice}
             disabled={form.variablePrice}
             placeholder="6.50"
-            className={`${inputClass} disabled:opacity-40 disabled:cursor-not-allowed`}
           />
         </Field>
 
-        <label className="flex items-center gap-2 text-sm cursor-pointer -mt-1">
-          <input
-            type="checkbox"
-            checked={form.variablePrice}
-            onChange={(e) => setForm({ ...form, variablePrice: e.target.checked })}
-            className="w-4 h-4 accent-highlight"
-          />
-          <span>
-            Precio variable (ej. por peso) — en el menú público se muestra{" "}
-            <strong>&ldquo;Preguntar&rdquo; / &ldquo;Ask&rdquo;</strong> en vez de un precio
-          </span>
-        </label>
-        {form.variablePrice && (
-          <p className="text-xs text-ink/70 -mt-3">
-            Este plato no se va a poder agregar al carrito de pedidos online — el cliente tiene que
-            preguntar el precio en el local, como con cualquier plato de precio variable.
-          </p>
-        )}
-
-        <label className="flex items-center gap-2 text-sm cursor-pointer">
-          <input
-            type="checkbox"
-            checked={form.featured}
-            onChange={(e) => setForm({ ...form, featured: e.target.checked })}
-            className="w-4 h-4 accent-white"
-          />
-          {t.dishModal.featured}
-        </label>
+        <div className="flex flex-col -mt-1">
+          <Checkbox checked={form.variablePrice} onChange={(e) => setForm({ ...form, variablePrice: e.target.checked })}>
+            {t.dishModal.variablePriceBefore} <strong>{t.dishModal.variablePriceShown}</strong>{" "}
+            {t.dishModal.variablePriceAfter}
+          </Checkbox>
+          {form.variablePrice && (
+            <p className="text-xs text-ink/70 mb-2">{t.dishModal.variablePriceNote}</p>
+          )}
+          <Checkbox checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })}>
+            {t.dishModal.featured}
+          </Checkbox>
+        </div>
 
         <Field label={t.dishModal.descriptionEn}>
-          <textarea
+          <Textarea
             value={form.descriptionEn}
             onChange={(e) => setForm({ ...form, descriptionEn: e.target.value })}
             rows={2}
             placeholder="Tomato, basil, garlic"
-            className={`${inputClass} resize-none`}
           />
         </Field>
 
         <Field label={t.dishModal.description}>
-          <textarea
+          <Textarea
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
             rows={2}
             placeholder="Tomate, albahaca, ajo"
-            className={`${inputClass} resize-none`}
           />
         </Field>
 
         <div>
-          <p className="text-xs text-ink/70 mb-1.5">{t.dishModal.addOnsLabel}</p>
+          <p className="text-sm font-medium text-ink mb-1.5">{t.dishModal.addOnsLabel}</p>
           <div className="flex flex-col gap-2">
             {addOns.map((addOn, i) => (
               <div key={i} className="flex items-center gap-2">
-                <input
-                  value={addOn.name}
-                  onChange={(e) =>
-                    setAddOns((prev) => prev.map((a, j) => (j === i ? { ...a, name: e.target.value } : a)))
-                  }
-                  placeholder={t.dishModal.addOnNamePlaceholder}
-                  className="flex-1 min-w-0 bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40"
-                />
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={addOn.price || ""}
-                  onChange={(e) =>
-                    setAddOns((prev) =>
-                      prev.map((a, j) => (j === i ? { ...a, price: Number(e.target.value) || 0 } : a))
-                    )
-                  }
-                  placeholder="0"
-                  className="w-20 shrink-0 bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40"
-                />
-                <button
-                  type="button"
+                <div className="flex-1 min-w-0">
+                  <Input
+                    aria-label={t.dishModal.addOnNamePlaceholder}
+                    value={addOn.name}
+                    onChange={(e) =>
+                      setAddOns((prev) => prev.map((a, j) => (j === i ? { ...a, name: e.target.value } : a)))
+                    }
+                    placeholder={t.dishModal.addOnNamePlaceholder}
+                  />
+                </div>
+                <div className="w-20 shrink-0">
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    aria-label={t.dishModal.price}
+                    value={addOn.price || ""}
+                    onChange={(e) =>
+                      setAddOns((prev) =>
+                        prev.map((a, j) => (j === i ? { ...a, price: Number(e.target.value) || 0 } : a))
+                      )
+                    }
+                    placeholder="0"
+                  />
+                </div>
+                <IconButton
                   onClick={() => setAddOns((prev) => prev.filter((_, j) => j !== i))}
-                  aria-label={t.dishModal.addOnRemove}
-                  className="text-ink/70 hover:text-danger-600 shrink-0"
+                  label={t.dishModal.addOnRemove}
+                  tone="danger"
+                  className="-mr-2"
                 >
-                  <X size={16} aria-hidden />
-                </button>
+                  <X size={18} aria-hidden />
+                </IconButton>
               </div>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => setAddOns((prev) => [...prev, { name: "", price: 0 }])}
-            className="flex items-center gap-1 text-xs font-medium mt-2 text-ink/70 hover:text-brand"
-          >
-            <Plus size={13} aria-hidden />
+          <Button variant="secondary" onClick={() => setAddOns((prev) => [...prev, { name: "", price: 0 }])} className="mt-2">
+            <Plus size={16} aria-hidden />
             {t.dishModal.addOnAdd}
-          </button>
+          </Button>
         </div>
 
-        {error && <p className="text-danger-600 text-sm">{error}</p>}
+        {error && <p role="alert" className="text-danger-600 text-sm">{error}</p>}
 
         <ModalActions
           saving={saving || processingImage}
@@ -756,39 +716,21 @@ function CategoryModal({
     <ModalShell title={mode === "create" ? t.categoryModal.titleCreate : t.categoryModal.titleEdit} onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <Field label={t.categoryModal.nameEn}>
-          <input
+          <Input
             value={nameEn}
             onChange={(e) => setNameEn(e.target.value)}
             required={!category || !name.trim()}
             placeholder="Desserts"
-            className={inputClass}
             autoFocus
           />
         </Field>
         <Field label={t.categoryModal.name}>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Postres"
-            className={inputClass}
-          />
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Postres" />
         </Field>
-        {error && <p className="text-danger-600 text-sm">{error}</p>}
+        {error && <p role="alert" className="text-danger-600 text-sm">{error}</p>}
         <ModalActions saving={saving} onClose={onClose} submitLabel={mode === "create" ? t.common.create : t.common.save} />
       </form>
     </ModalShell>
-  );
-}
-
-const inputClass =
-  "w-full bg-surface border border-brand/15 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand/40";
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1">
-      <span className="text-xs text-ink/70">{label}</span>
-      {children}
-    </label>
   );
 }
 
@@ -804,20 +746,12 @@ function ModalActions({
   const { t } = useDashboardLang();
   return (
     <div className="flex gap-2 mt-1">
-      <button
-        type="button"
-        onClick={onClose}
-        className="flex-1 py-2 rounded-lg border border-brand/15 text-sm hover:bg-surface"
-      >
+      <Button variant="secondary" onClick={onClose} className="flex-auto">
         {t.common.cancel}
-      </button>
-      <button
-        type="submit"
-        disabled={saving}
-        className="flex-1 py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105 disabled:opacity-50"
-      >
+      </Button>
+      <Button type="submit" disabled={saving} className="flex-auto">
         {saving ? t.common.saving : submitLabel}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -836,11 +770,11 @@ function ModalShell({
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
       <div className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto">
         <DialogA11y onClose={onClose} label={title} />
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between gap-2 mb-2">
           <h2 className="text-base font-semibold">{title}</h2>
-          <button onClick={onClose} aria-label={t.common.close} className="text-ink/70 hover:text-brand">
-            <X size={18} aria-hidden />
-          </button>
+          <IconButton onClick={onClose} label={t.common.close} className="-mr-2">
+            <X size={20} aria-hidden />
+          </IconButton>
         </div>
         {children}
       </div>
@@ -933,19 +867,15 @@ function ImportModal({ onClose }: { onClose: () => void }) {
       {step === "upload" && (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-ink/70">{t.menu.importIntro}</p>
-          <a
-            href="/api/menu-items/template"
-            className="flex items-center justify-center gap-1.5 text-sm font-medium border border-brand/15 h-9 rounded-lg hover:bg-surface"
-          >
+          <a href="/api/menu-items/template" className={linkButtonClass("secondary")}>
             {t.menu.downloadTemplate}
           </a>
-          <label className="flex items-center justify-center gap-1.5 text-sm font-semibold h-10 rounded-lg bg-highlight text-brand hover:brightness-105 cursor-pointer">
-            <Upload size={15} aria-hidden />
+          <FileButton variant="primary" accept=".xlsx,.xls" onChange={handleFileChange} disabled={loading}>
+            <Upload size={16} aria-hidden />
             {loading ? t.menu.reading : t.menu.uploadFilledFile}
-            <input type="file" accept=".xlsx,.xls" onChange={handleFileChange} disabled={loading} className="hidden" />
-          </label>
+          </FileButton>
           <p className="text-xs text-ink/70 text-center -mt-2">{t.menu.fileLimits}</p>
-          {error && <p className="text-danger-600 text-sm">{error}</p>}
+          {error && <p role="alert" className="text-danger-600 text-sm">{error}</p>}
         </div>
       )}
 
@@ -981,22 +911,15 @@ function ImportModal({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
-          {error && <p className="text-danger-600 text-sm">{error}</p>}
+          {error && <p role="alert" className="text-danger-600 text-sm">{error}</p>}
 
           <div className="flex gap-2">
-            <button
-              onClick={() => setStep("upload")}
-              className="flex-1 py-2 rounded-lg border border-brand/15 text-sm hover:bg-surface"
-            >
+            <Button variant="secondary" onClick={() => setStep("upload")} className="flex-auto">
               {t.menu.back}
-            </button>
-            <button
-              onClick={handleConfirm}
-              disabled={loading || validRows.length === 0}
-              className="flex-1 py-2 rounded-lg bg-highlight text-brand text-sm font-medium hover:brightness-105 disabled:opacity-50"
-            >
+            </Button>
+            <Button onClick={handleConfirm} disabled={loading || validRows.length === 0} className="flex-auto">
               {loading ? t.menu.importing : t.menu.importConfirm(validRows.length)}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -1009,12 +932,9 @@ function ImportModal({ onClose }: { onClose: () => void }) {
             {t.menu.importDoneSuffix}
             {result.categoriesCreated > 0 ? t.menu.importCategoriesCreated(result.categoriesCreated) : ""}.
           </p>
-          <button
-            onClick={() => window.location.reload()}
-            className="w-full py-2.5 rounded-lg bg-highlight text-brand text-sm font-semibold hover:brightness-105"
-          >
+          <Button onClick={() => window.location.reload()} className="w-full">
             {t.menu.viewUpdatedMenu}
-          </button>
+          </Button>
         </div>
       )}
     </ModalShell>

@@ -230,10 +230,10 @@ function PinModal({
         {error && <p role="alert" className="text-danger-600 text-sm mt-2">{error}</p>}
 
         <div className="flex gap-2 mt-4">
-          <Button variant="secondary" onClick={onClose} className="flex-1">
+          <Button variant="secondary" onClick={onClose} className="flex-auto">
             {t.common.cancel}
           </Button>
-          <Button onClick={handleSave} disabled={saving || pin.length !== 4} className="flex-1">
+          <Button onClick={handleSave} disabled={saving || pin.length !== 4} className="flex-auto">
             {saving ? t.common.saving : t.common.save}
           </Button>
         </div>
@@ -329,10 +329,10 @@ function InviteModal({
           <p className="text-xs text-ink/70">{t.team.addHint}</p>
 
           <div className="flex gap-2 mt-1">
-            <Button variant="secondary" onClick={onClose} className="flex-1">
+            <Button variant="secondary" onClick={onClose} className="flex-auto">
               {t.common.cancel}
             </Button>
-            <Button type="submit" disabled={saving} className="flex-1">
+            <Button type="submit" disabled={saving} className="flex-auto">
               {saving ? t.team.saving : t.team.add}
             </Button>
           </div>
@@ -457,10 +457,10 @@ function PermissionsModal({
         {error && <p role="alert" className="text-danger-600 text-sm mt-2 shrink-0">{error}</p>}
 
         <div className="flex gap-2 mt-4 shrink-0">
-          <Button variant="secondary" onClick={onClose} className="flex-1">
+          <Button variant="secondary" onClick={onClose} className="flex-auto">
             {t.common.cancel}
           </Button>
-          <Button onClick={handleSave} disabled={saving} className="flex-1">
+          <Button onClick={handleSave} disabled={saving} className="flex-auto">
             {saving ? t.common.saving : t.common.save}
           </Button>
         </div>

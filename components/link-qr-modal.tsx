@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { X, Download } from "lucide-react";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import DialogA11y from "@/components/use-dialog-a11y";
+import { IconButton, linkButtonClass } from "@/components/button";
 
 // Se genera en el navegador (canvas offscreen) — el link ya es público y
 // conocido del lado del cliente, así que no hace falta ida y vuelta al
@@ -28,11 +29,11 @@ export default function LinkQrModal({ url, hint, onClose }: { url: string; hint?
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
       <div className="bg-white border border-brand/10 rounded-xl w-full max-w-sm p-5">
         <DialogA11y onClose={onClose} label={t.qrCode.title} />
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between gap-2 mb-2">
           <h2 className="text-base font-semibold">{t.qrCode.title}</h2>
-          <button onClick={onClose} aria-label={t.common.close} className="text-ink/70 hover:text-brand">
-            <X size={18} aria-hidden />
-          </button>
+          <IconButton onClick={onClose} label={t.common.close} className="-mr-2">
+            <X size={20} aria-hidden />
+          </IconButton>
         </div>
 
         <div className="flex flex-col items-center gap-4">
@@ -49,11 +50,7 @@ export default function LinkQrModal({ url, hint, onClose }: { url: string; hint?
           <p className="text-xs text-ink/70 text-center">{hint ?? t.qrCode.hint}</p>
 
           {dataUrl && (
-            <a
-              href={dataUrl}
-              download="qr.png"
-              className="flex items-center gap-1.5 text-sm font-medium bg-highlight text-brand px-3.5 h-9 rounded-lg hover:brightness-105"
-            >
+            <a href={dataUrl} download="qr.png" className={linkButtonClass("primary")}>
               <Download size={16} aria-hidden />
               {t.qrCode.download}
             </a>

@@ -4,15 +4,13 @@ import { useState } from "react";
 import { Copy, Check, QrCode } from "lucide-react";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import LinkQrModal from "@/components/link-qr-modal";
+import { IconButton } from "@/components/button";
 
 // Anota que el negocio ya compartió su menú. Si falla (sin permiso o sin
 // red) no pasa nada: copiar y ver el QR siguen funcionando igual.
 export function markMenuShared() {
   return fetch("/api/tenant/menu-shared", { method: "POST" }).catch(() => null);
 }
-
-const iconButton =
-  "w-11 h-11 flex items-center justify-center rounded-lg text-brand hover:bg-white shrink-0";
 
 export default function MenuLinkRow({ url, onShared }: { url: string; onShared?: () => void }) {
   const { t } = useDashboardLang();
@@ -39,21 +37,20 @@ export default function MenuLinkRow({ url, onShared }: { url: string; onShared?:
     <div className="flex items-center gap-1 bg-surface rounded-lg pl-3 pr-1 py-0.5 min-w-0">
       {/* Sin "https://" para que se vea más del link; copiar y QR usan el completo. */}
       <span className="text-sm text-brand truncate flex-1 min-w-0">{url.replace(/^https?:\/\//, "")}</span>
-      <button type="button" onClick={copyLink} aria-label={t.menu.copyLink} title={t.menu.copyLink} className={iconButton}>
-        {copied ? <Check size={17} aria-hidden /> : <Copy size={17} aria-hidden />}
-      </button>
-      <button
-        type="button"
+      <IconButton onClick={copyLink} label={t.menu.copyLink} tone="strong" className="enabled:hover:!bg-white">
+        {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
+      </IconButton>
+      <IconButton
         onClick={() => {
           setQrOpen(true);
           share();
         }}
-        aria-label={t.qrCode.buttonLabel}
-        title={t.qrCode.buttonLabel}
-        className={iconButton}
+        label={t.qrCode.buttonLabel}
+        tone="strong"
+        className="enabled:hover:!bg-white"
       >
-        <QrCode size={17} aria-hidden />
-      </button>
+        <QrCode size={18} aria-hidden />
+      </IconButton>
       {qrOpen && <LinkQrModal url={url} onClose={() => setQrOpen(false)} />}
     </div>
   );

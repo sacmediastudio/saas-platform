@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { Button, IconButton } from "@/components/button";
 import DialogA11y from "@/components/use-dialog-a11y";
 
 export const CROP_ASPECT = 3 / 4;
@@ -182,11 +183,11 @@ export default function ImageCropper({
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 px-4">
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5">
         <DialogA11y onClose={busy ? () => {} : onCancel} label={labels.title} />
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-1 flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold">{labels.title}</h2>
-          <button onClick={onCancel} disabled={busy} aria-label={labels.cancel} className="text-ink/70 hover:text-brand disabled:opacity-40">
-            <X size={18} aria-hidden />
-          </button>
+          <IconButton onClick={onCancel} disabled={busy} label={labels.cancel} className="-mr-2">
+            <X size={20} aria-hidden />
+          </IconButton>
         </div>
         <p className="mb-3 text-xs text-ink/70">{labels.hint}</p>
 
@@ -225,7 +226,7 @@ export default function ImageCropper({
           </div>
         </div>
 
-        <label className="mt-4 flex items-center gap-3 text-xs font-medium text-ink/70">
+        <label className="mt-3 flex min-h-11 items-center gap-3 text-sm font-medium text-ink">
           {labels.zoom}
           <input
             type="range"
@@ -234,29 +235,19 @@ export default function ImageCropper({
             step={0.01}
             value={zoom}
             onChange={(e) => applyZoom(Number(e.target.value))}
-            className="flex-1 accent-brand"
+            className="flex-1 accent-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
           />
         </label>
 
-        {error && <p className="mt-3 text-sm text-danger-600">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-danger-600">{error}</p>}
 
         <div className="mt-5 flex gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={busy}
-            className="flex-1 rounded-lg border border-ink/15 py-2.5 text-sm disabled:opacity-40"
-          >
+          <Button variant="secondary" onClick={onCancel} disabled={busy} className="flex-auto">
             {labels.cancel}
-          </button>
-          <button
-            type="button"
-            onClick={apply}
-            disabled={busy || !natural}
-            className="flex-1 rounded-lg bg-highlight py-2.5 text-sm font-semibold text-brand disabled:opacity-40"
-          >
+          </Button>
+          <Button onClick={apply} disabled={busy || !natural} className="flex-auto">
             {busy ? labels.applying : labels.apply}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
