@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { invalidLink, linkProblem } from "@/lib/smartlink-links";
 
 const updateSchema = z.object({
-  label: z.string().min(1).optional(),
-  value: z.string().min(1).optional(),
+  label: z.string().trim().min(1).optional(),
+  // "Guardar contacto" no usa valor y lo manda vacío.
+  value: z.string().trim().optional(),
 });
 
 async function findOwned(tenantId: string, id: string) {
@@ -20,6 +22,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const parsed = updateSchema.safeParse(await req.json());
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  }
+
+  const { value } = parsed.data;
+  if (value !== undefined) {
+    const problem = linkProblem(existing.type, value);
+    if (problem) return NextResponse.json(invalidLink(problem), { status: 400 });
   }
 
   const item = await db.smartLinkItem.update({ where: { id: params.id }, data: parsed.data });

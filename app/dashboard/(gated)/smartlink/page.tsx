@@ -12,18 +12,13 @@ export default async function SmartLinkPage() {
   const tenant = await db.tenant.findUnique({ where: { id: session.tenantId } });
   if (!tenant) redirect("/login");
 
-  const [items, viewsTrend, totalViews, clicksByType] = await Promise.all([
+  const [items, viewsTrend, totalViews] = await Promise.all([
     db.smartLinkItem.findMany({
       where: { tenantId: session.tenantId },
       orderBy: { sortOrder: "asc" },
     }),
     getViewsTrend(session.tenantId, "LINK"),
     getTotalViews(session.tenantId, "LINK"),
-    db.smartLinkItem.groupBy({
-      by: ["type"],
-      where: { tenantId: session.tenantId },
-      _sum: { clickCount: true },
-    }),
   ]);
 
   return (
@@ -33,7 +28,6 @@ export default async function SmartLinkPage() {
       viewsLast7Days={viewsTrend.current}
       viewsChangePercent={viewsTrend.changePercent}
       totalViews={totalViews}
-      clicksByType={Object.fromEntries(clicksByType.map((c) => [c.type, c._sum.clickCount ?? 0]))}
     />
   );
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
+import { invalidLink, linkProblem } from "@/lib/smartlink-links";
 
 const TYPES = [
   "WEBSITE",
@@ -20,16 +21,11 @@ const TYPES = [
   "CUSTOM",
 ] as const;
 
-const createSchema = z
-  .object({
-    type: z.enum(TYPES),
-    label: z.string().min(1),
-    value: z.string().optional(),
-  })
-  .refine((data) => data.type === "VCARD" || (data.value && data.value.length > 0), {
-    message: "Este tipo de link necesita un valor",
-    path: ["value"],
-  });
+const createSchema = z.object({
+  type: z.enum(TYPES),
+  label: z.string().trim().min(1),
+  value: z.string().trim().optional(),
+});
 
 export async function GET() {
   const session = await requirePermission("SMARTLINK");
@@ -47,10 +43,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const count = await db.smartLinkItem.count({ where: { tenantId: session.tenantId } });
+  const problem = linkProblem(parsed.data.type, parsed.data.value ?? "");
+  if (problem) return NextResponse.json(invalidLink(problem), { status: 400 });
+
+  // Después del último: contar repetiría la posición si antes se borró alguno.
+  const last = await db.smartLinkItem.aggregate({
+    where: { tenantId: session.tenantId },
+    _max: { sortOrder: true },
+  });
 
   const item = await db.smartLinkItem.create({
-    data: { tenantId: session.tenantId, sortOrder: count, ...parsed.data },
+    data: { tenantId: session.tenantId, sortOrder: (last._max.sortOrder ?? -1) + 1, ...parsed.data },
   });
 
   return NextResponse.json({ item }, { status: 201 });

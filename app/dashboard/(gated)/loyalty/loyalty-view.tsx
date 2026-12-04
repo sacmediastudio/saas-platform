@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Gift, Check, Copy, QrCode } from "lucide-react";
+import { Gift } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { uploadImage } from "@/lib/upload-image";
-import LinkQrModal from "@/components/link-qr-modal";
+import PublicLinkRow from "@/components/public-link-row";
 import { usePublicUrl } from "@/lib/use-public-url";
 import { useConfirm } from "@/components/confirm-dialog";
 import PageHeader from "@/components/page-header";
@@ -177,18 +177,21 @@ export default function LoyaltyView({
                 )}
               </div>
 
-              <LinkRow
+              <PublicLinkRow
                 title={t.loyalty.registerLinkLabel}
                 url={registerUrl}
                 hint={t.loyalty.registerLinkHint}
                 copyLabel={t.loyalty.copyRegisterLink}
+                copiedText={t.loyalty.linkCopied}
+                qr
                 qrHint={t.loyalty.registerQrHint}
               />
-              <LinkRow
+              <PublicLinkRow
                 title={t.loyalty.lookupLinkLabel}
                 url={publicUrl}
                 hint={t.loyalty.shareLinkHint}
                 copyLabel={t.loyalty.copyLookupLink}
+                copiedText={t.loyalty.linkCopied}
               />
             </>
           )}
@@ -240,58 +243,6 @@ export default function LoyaltyView({
           )}
         </DashboardCard>
       )}
-    </div>
-  );
-}
-
-// Un enlace público con su botón de copiar y, si corresponde, el de QR.
-function LinkRow({
-  title,
-  url,
-  hint,
-  copyLabel,
-  qrHint,
-}: {
-  title: string;
-  url: string;
-  hint: string;
-  copyLabel: string;
-  qrHint?: string;
-}) {
-  const { t } = useDashboardLang();
-  const [copied, setCopied] = useState(false);
-  const [qrOpen, setQrOpen] = useState(false);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      return; // el navegador bloqueó el portapapeles
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-
-  return (
-    <div>
-      <p className="text-sm font-medium mb-1.5">{title}</p>
-      <div className="flex items-center gap-1 bg-surface rounded-lg pl-3 pr-1 py-0.5">
-        {/* Sin "https://" para que se vea más del link; copiar y QR usan el completo. */}
-        <span className="text-sm text-brand truncate flex-1 min-w-0">{url.replace(/^https?:\/\//, "")}</span>
-        <IconButton onClick={copy} label={copyLabel} tone="strong" className="enabled:hover:!bg-white">
-          {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
-        </IconButton>
-        {qrHint && (
-          <IconButton onClick={() => setQrOpen(true)} label={t.qrCode.buttonLabel} tone="strong" className="enabled:hover:!bg-white">
-            <QrCode size={18} aria-hidden />
-          </IconButton>
-        )}
-      </div>
-      <span role="status" className="sr-only">
-        {copied ? t.loyalty.linkCopied : ""}
-      </span>
-      <p className="text-xs text-ink/70 mt-1.5">{hint}</p>
-      {qrOpen && <LinkQrModal url={url} hint={qrHint} onClose={() => setQrOpen(false)} />}
     </div>
   );
 }

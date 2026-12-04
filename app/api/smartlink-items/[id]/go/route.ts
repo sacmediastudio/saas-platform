@@ -1,16 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-
-function hrefFor(type: string, value: string | null): string {
-  if (type === "WHATSAPP") {
-    const digits = (value ?? "").replace(/\D/g, "");
-    return `https://wa.me/${digits}`;
-  }
-  if (type === "PHONE") {
-    return `tel:${(value ?? "").replace(/\s+/g, "")}`;
-  }
-  return value ?? "/";
-}
+import { linkDestination } from "@/lib/smartlink-links";
 
 function buildVCard(tenant: {
   name: string;
@@ -37,7 +27,7 @@ function buildVCard(tenant: {
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const item = await db.smartLinkItem.findUnique({
     where: { id: params.id },
-    include: { tenant: { select: { name: true, contactPhone: true, contactEmail: true, address: true } } },
+    include: { tenant: { select: { slug: true, name: true, contactPhone: true, contactEmail: true, address: true } } },
   });
   if (!item) return NextResponse.redirect(new URL("/", _req.url));
 
@@ -56,5 +46,10 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     });
   }
 
-  return NextResponse.redirect(hrefFor(item.type, item.value));
+  const destination = linkDestination(item.type, item.value);
+  // Sin destino válido se vuelve a la página de enlaces. La ruta va relativa
+  // para no depender del dominio interno del servidor.
+  if (!destination) return new NextResponse(null, { status: 307, headers: { Location: `/link/${item.tenant.slug}` } });
+
+  return NextResponse.redirect(destination);
 }
