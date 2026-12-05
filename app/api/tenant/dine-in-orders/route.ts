@@ -41,7 +41,7 @@ const schema = z.object({
 // POST /api/tenant/dine-in-orders — "Enviar a cocina" desde Zertoo
 // Waiter (Fase 2). A diferencia de /api/public/menu-orders (que un
 // cliente arma solo, sin identidad de staff), acá el pedido lo arma un
-// mesero ya "fichado" con su PIN — llega directo en ACCEPTED (un
+// mesero ya "fichado" con su PIN — llega directo en preparación (un
 // mesero tipeándolo YA es la aceptación, no hace falta que alguien más
 // lo revise en "Nuevos"), sin avisos por WhatsApp al cliente (no hay
 // teléfono real) ni al negocio (el mesero que lo creó ya lo sabe).
@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
             // /api/print-bridge/jobs solo mira ACCEPTED/PREPARING — si el
             // pedido ya estaba en READY, hay que devolverlo para atrás o
             // las líneas nuevas (printedAt null) nunca se imprimirían.
-            ...(wasReady ? { status: "ACCEPTED" as const, readyAt: null } : {}),
+            ...(wasReady ? { status: "PREPARING" as const, preparingAt: new Date(), readyAt: null } : {}),
           },
           include: { items: true },
         });
@@ -123,8 +123,9 @@ export async function POST(req: NextRequest) {
         customerEmail: "",
         customerPhone: "",
         notes: data.notes,
-        status: "ACCEPTED",
+        status: "PREPARING",
         acceptedAt: new Date(),
+        preparingAt: new Date(),
         subtotal: built.subtotal,
         deliveryFee: 0,
         total: built.subtotal,

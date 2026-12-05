@@ -969,6 +969,7 @@ enum OrderFulfillment {
   PICKUP
   DELIVERY
   DINE_IN
+  TAKEOUT // para llevar: lo toma el equipo en la caja, sin cuenta de Eats
 }
 
 enum OrderStatus {
@@ -1044,6 +1045,8 @@ model MenuOrder {
   waiter   User?            @relation("WaiterOrders", fields: [waiterId], references: [id], onDelete: SetNull)
   items    MenuOrderItem[]
   payments OrderPayment[]
+  voids    OrderItemVoid[]
+  refunds  OrderRefund[]
 
   @@index([tenantId])
   @@index([tenantId, status])
@@ -1146,9 +1149,9 @@ model MenuOrderItem {
 }
 
 // Un cobro contra un MenuOrder DINE_IN — una fila si se paga todo junto,
-// varias si se hace split check (cada parte, su propio método). No hay
-// reembolsos/anulaciones acá a propósito: MVP de un restaurante piloto,
-// no un sistema de contabilidad.
+// varias si se hace split check (cada parte, su propio método). Los
+// cobros no se editan ni se borran: una devolución queda aparte, en
+// OrderRefund.
 model OrderPayment {
   id        String        @id @default(cuid())
   orderId   String
@@ -1163,6 +1166,54 @@ model OrderPayment {
 
   @@index([orderId])
   @@map("order_payments")
+}
+
+// Reembolso registrado sobre un pedido ya cobrado, autorizado con el
+// código de administrador. Zertoo no mueve dinero: el efectivo se
+// entrega en caja y las devoluciones con tarjeta se hacen en el
+// terminal; acá queda el registro.
+model OrderRefund {
+  id            String        @id @default(cuid())
+  tenantId      String
+  orderId       String
+  amount        Float
+  method        PaymentMethod
+  reason        String?
+  approvedById  String
+  requestedById String
+  createdAt     DateTime      @default(now())
+
+  order MenuOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([orderId])
+  @@map("order_refunds")
+}
+
+// Registro de un producto eliminado de una cuenta con código de
+// administrador: quién lo autorizó y, si el ticket ya había salido
+// impreso, el aviso de «anulado» pendiente para la estación
+// (printedAt = null).
+model OrderItemVoid {
+  id            String    @id @default(cuid())
+  tenantId      String
+  orderId       String
+  name          String
+  price         Float
+  quantity      Int
+  addOns        Json?
+  notes         String?
+  stationId     String?
+  approvedById  String
+  requestedById String
+  createdAt     DateTime  @default(now())
+  printedAt     DateTime?
+
+  order MenuOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, printedAt])
+  @@index([orderId])
+  @@map("order_item_voids")
 }
 
 // Estación de preparación (Cocina, Barra, Caja) a la que se enrutan

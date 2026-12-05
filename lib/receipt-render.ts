@@ -25,7 +25,7 @@ export interface ReceiptData {
   logoUrl: string | null;
   currencySymbol: string;
   orderCode: string;
-  fulfillment: "PICKUP" | "DELIVERY" | "DINE_IN";
+  fulfillment: "PICKUP" | "DELIVERY" | "DINE_IN" | "TAKEOUT";
   tableName: string | null;
   waiterName: string | null;
   customerName: string;
@@ -34,6 +34,7 @@ export interface ReceiptData {
   items: { name: string; quantity: number; price: number; addOns: string[]; notes: string | null }[];
   total: number;
   payments: { method: "CASH" | "CARD"; amount: number; tendered: number | null }[];
+  refunds?: { method: "CASH" | "CARD"; amount: number }[];
   printedAt: Date;
 }
 
@@ -43,6 +44,7 @@ export async function loadReceiptData(orderId: string, tenantId: string): Promis
     include: {
       items: { orderBy: { id: "asc" } },
       payments: { orderBy: { createdAt: "asc" } },
+      refunds: { orderBy: { createdAt: "asc" } },
       waiter: { select: { name: true } },
       table: { select: { name: true } },
       tenant: { select: { name: true, address: true, contactPhone: true, logoUrl: true, currency: true } },
@@ -72,6 +74,7 @@ export async function loadReceiptData(orderId: string, tenantId: string): Promis
     })),
     total: order.total,
     payments: order.payments.map((p) => ({ method: p.method, amount: p.amount, tendered: p.tendered })),
+    refunds: order.refunds.map((r) => ({ method: r.method, amount: r.amount })),
     printedAt: order.paidAt ?? new Date(),
   };
 }
@@ -181,6 +184,7 @@ const divider = () => el("div", { display: "flex", height: 2, backgroundColor: "
 
 // Una mesa llamada solo con un número ("5") se imprime como "Mesa 5".
 function orderTypeLabel(d: Pick<ReceiptData, "fulfillment" | "tableName">): string {
+  if (d.fulfillment === "TAKEOUT") return "Para llevar";
   if (d.fulfillment !== "DINE_IN") return d.fulfillment === "DELIVERY" ? "Delivery" : "Pickup";
   if (!d.tableName) return "Mesa";
   return /^\d+$/.test(d.tableName) ? `Mesa ${d.tableName}` : d.tableName;
@@ -223,6 +227,18 @@ function buildTree(d: ReceiptData, logo: { src: string; width: number; height: n
     }
   }
 
+  const refunds = d.refunds ?? [];
+  const refundRows: Node[] = refunds.map((r) =>
+    row(
+      text(`Reembolso (${r.method === "CASH" ? "efectivo" : "tarjeta"})`, { fontSize: 24 }),
+      text(`-${money(sym, r.amount)}`, { fontSize: 24 })
+    )
+  );
+  if (refunds.length) {
+    const net = d.total - refunds.reduce((sum, r) => sum + r.amount, 0);
+    refundRows.push(row(text("Total neto", { fontWeight: 700, fontSize: 28 }), text(money(sym, net), { fontWeight: 700, fontSize: 28 }), { marginTop: 4 }));
+  }
+
   return el(
     "div",
     {
@@ -247,6 +263,7 @@ function buildTree(d: ReceiptData, logo: { src: string; width: number; height: n
       divider(),
       row(text("Total", { fontWeight: 700, fontSize: 30 }), text(money(sym, d.total), { fontWeight: 700, fontSize: 30 })),
       el("div", { display: "flex", flexDirection: "column", marginTop: 6 }, paymentRows),
+      ...(refundRows.length ? [divider(), el("div", { display: "flex", flexDirection: "column" }, refundRows)] : []),
       divider(),
       text(d.businessName, { fontWeight: 600, fontSize: 24, justifyContent: "center", textAlign: "center" }),
       ...(d.address || d.phone
@@ -298,7 +315,7 @@ export interface StationTicketData {
   stationName: string;
   currencySymbol: string;
   orderCode: string;
-  fulfillment: "PICKUP" | "DELIVERY" | "DINE_IN";
+  fulfillment: "PICKUP" | "DELIVERY" | "DINE_IN" | "TAKEOUT";
   tableName: string | null;
   waiterName: string | null;
   customerName: string;
@@ -307,6 +324,8 @@ export interface StationTicketData {
   orderNotes: string | null;
   items: ReceiptData["items"];
   printedAt: Date;
+  // Aviso de productos eliminados: no hay que prepararlos.
+  voided?: boolean;
 }
 
 const centered = (value: string, style: Style) => text(value, { justifyContent: "center", textAlign: "center", ...style });
@@ -322,6 +341,14 @@ const noteBox = (value: string, fontSize: number) =>
 function buildKitchenTree(d: StationTicketData): Node {
   const who = d.fulfillment === "DINE_IN" ? (d.waiterName ? `Mesero: ${d.waiterName}` : null) : d.customerName;
   return ticketPage([
+    ...(d.voided
+      ? [
+          column(
+            [centered("ANULADO", { fontWeight: 700, fontSize: 72 }), centered("No preparar", { fontWeight: 600, fontSize: 32 })],
+            { backgroundColor: "#000", color: "#fff", padding: "6px 0 14px 0", marginBottom: 14 }
+          ),
+        ]
+      : []),
     centered(d.stationName.toUpperCase(), { fontWeight: 600, fontSize: 30 }),
     centered(orderTypeLabel(d), { fontWeight: 700, fontSize: 54 }),
     ...(who ? [centered(who, { fontWeight: 600, fontSize: 32 })] : []),
@@ -389,5 +416,6 @@ function buildFullTree(d: StationTicketData): Node {
 }
 
 export function renderStationTicket(d: StationTicketData): Promise<ReceiptRaster> {
-  return rasterize(d.style === "FULL" ? buildFullTree(d) : buildKitchenTree(d));
+  // El aviso de anulado sale siempre grande y sin precios.
+  return rasterize(d.style === "FULL" && !d.voided ? buildFullTree(d) : buildKitchenTree(d));
 }

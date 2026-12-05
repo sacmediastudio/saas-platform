@@ -55,7 +55,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
     const existing = await db.menuOrder.findFirst({
       where: { id: params.id, tenantId: session.tenantId },
-      include: { tenant: true, location: true },
+      include: { tenant: true, location: true, payments: true, refunds: true },
     });
     if (!existing) return NextResponse.json({ error: "No encontrado" }, { status: 404, headers: CORS_HEADERS });
 
@@ -68,10 +68,25 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       return NextResponse.json({ error: "Cobra el pedido antes de completarlo." }, { status: 400, headers: CORS_HEADERS });
     }
 
+    // Un pedido pagado y sin entregar no se cancela sin devolver el dinero
+    // (el reembolso total lo cancela solo, ver lib/sales.ts).
+    if ((parsed.data.status === "CANCELLED" || parsed.data.status === "REJECTED") && existing.paidAt && existing.status !== "COMPLETED") {
+      const kept = existing.payments.reduce((sum, p) => sum + p.amount, 0) - existing.refunds.reduce((sum, r) => sum + r.amount, 0);
+      if (kept > 0.01) {
+        return NextResponse.json({ error: "Este pedido ya está pagado. Reembólsalo desde Ventas para cancelarlo." }, { status: 400, headers: CORS_HEADERS });
+      }
+    }
+
     const timestampField = STATUS_TIMESTAMP_FIELD[parsed.data.status];
+    const now = new Date();
     const order = await db.menuOrder.update({
       where: { id: params.id },
-      data: { status: parsed.data.status, ...(timestampField ? { [timestampField]: new Date() } : {}) },
+      data:
+        // Aceptar un pedido ya es ponerlo en preparación: no hay un
+        // segundo paso que marcar.
+        parsed.data.status === "ACCEPTED"
+          ? { status: "PREPARING", acceptedAt: now, preparingAt: now }
+          : { status: parsed.data.status, ...(timestampField ? { [timestampField]: now } : {}) },
       include: { items: true },
     });
 
@@ -81,9 +96,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
     // Avisos al CLIENTE por WhatsApp — no deben tumbar el cambio de
     // estado si Twilio falla, solo queda logueado (mismo criterio que
-    // /api/public/menu-orders). No aplica a DINE_IN (Fase 2): ahí no hay
-    // un teléfono de cliente real que avisar, el mesero está presente.
-    if (order.fulfillment !== "DINE_IN" && parsed.data.status === "ACCEPTED" && parsed.data.etaMinutes) {
+    // /api/public/menu-orders). Solo pickup y delivery: en mesa y «para
+    // llevar» el cliente está en el local y no hay teléfono que avisar.
+    const online = order.fulfillment === "PICKUP" || order.fulfillment === "DELIVERY";
+    if (online && parsed.data.status === "ACCEPTED" && parsed.data.etaMinutes) {
       await sendOrderConfirmedWithEtaWhatsApp({
         toPhone: order.customerPhone,
         customerName: order.customerName,
@@ -91,13 +107,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         etaMinutes: parsed.data.etaMinutes,
         language: order.language,
       }).catch((err) => console.error("No se pudo avisar la confirmación por WhatsApp:", err));
-    } else if (order.fulfillment !== "DINE_IN" && parsed.data.status === "READY") {
+    } else if (online && parsed.data.status === "READY" && !existing.readyAt) {
+      // Solo la primera vez: si se agregó algo después, no se avisa de nuevo.
       const notes = READY_FULFILLMENT_NOTE[order.language] ?? READY_FULFILLMENT_NOTE.es;
       await sendOrderReadyWhatsApp({
         toPhone: order.customerPhone,
         customerName: order.customerName,
         businessName,
-        fulfillmentNote: notes[order.fulfillment],
+        fulfillmentNote: notes[order.fulfillment as "PICKUP" | "DELIVERY"],
         language: order.language,
       }).catch((err) => console.error("No se pudo avisar que el pedido está listo por WhatsApp:", err));
     }

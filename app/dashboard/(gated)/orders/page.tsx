@@ -71,6 +71,7 @@ export default async function OrdersPage() {
           customerEmail: o.customerEmail,
           customerPhone: o.customerPhone,
           fulfillment: o.fulfillment,
+          paidAt: o.paidAt?.toISOString() ?? null,
           deliveryAddress: o.deliveryAddress,
           notes: o.notes,
           status: o.status,

@@ -4,8 +4,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { requireModuleEnabled } from "@/lib/modules";
 import { withAuthErrors } from "@/lib/api-route";
-import { hashPin } from "@/lib/pin";
-import { rateLimit } from "@/lib/rate-limit";
+import { checkAdminPin } from "@/lib/admin-pin";
 import { ORDER_PAYMENT_CORS } from "@/lib/order-payments";
 
 export async function OPTIONS() {
@@ -41,21 +40,13 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const parsed = schema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return json({ error: "Código inválido", code: "INVALID_PIN_FORMAT" }, 400);
 
-    // 5 intentos cada 10 minutos por usuario: un PIN de 4 dígitos son
-    // solo 10.000 combinaciones, sin freno se adivina rápido.
-    const { allowed, retryAfterSeconds } = rateLimit(`discard:${session.userId}`, 5, 10 * 60_000);
-    if (!allowed) {
+    const admin = await checkAdminPin(session.tenantId, session.userId, parsed.data.pin);
+    if (!admin.ok) {
       return NextResponse.json(
-        { error: "Demasiados intentos. Espera unos minutos e intenta de nuevo.", code: "RATE_LIMITED" },
-        { status: 429, headers: { ...ORDER_PAYMENT_CORS, "Retry-After": String(retryAfterSeconds) } }
+        { error: admin.error, code: admin.code },
+        { status: admin.status, headers: { ...ORDER_PAYMENT_CORS, ...(admin.retryAfterSeconds ? { "Retry-After": String(admin.retryAfterSeconds) } : {}) } }
       );
     }
-
-    const admin = await db.user.findFirst({
-      where: { tenantId: session.tenantId, role: "OWNER", pinHash: hashPin(parsed.data.pin) },
-      select: { id: true },
-    });
-    if (!admin) return json({ error: "Código de administrador incorrecto", code: "WRONG_ADMIN_PIN" }, 400);
 
     const order = await db.menuOrder.findFirst({
       where: { id: params.id, tenantId: session.tenantId },

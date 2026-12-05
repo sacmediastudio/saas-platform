@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Bike, Store, MapPin, Zap, Printer as PrinterIcon, Utensils, X } from "lucide-react";
+import { Check, Bike, Store, MapPin, Zap, Printer as PrinterIcon, Utensils, X, ShoppingBag } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { formatCurrency } from "@/lib/currency";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
@@ -31,7 +31,8 @@ interface Order {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
-  fulfillment: "PICKUP" | "DELIVERY" | "DINE_IN";
+  fulfillment: "PICKUP" | "DELIVERY" | "DINE_IN" | "TAKEOUT";
+  paidAt: string | null;
   deliveryAddress: string | null;
   notes: string | null;
   status: "NEW" | "ACCEPTED" | "PREPARING" | "READY" | "REJECTED" | "COMPLETED" | "CANCELLED";
@@ -295,15 +296,18 @@ export default function OrdersView({
               const meta = STATUS_META[order.status];
               // READY ya no tiene "Completar" a secas: un pedido solo se cierra
               // al cobrarse, y el cobro se hace desde la app Zertoo Orders.
-              const pendingPayment = order.status === "READY";
-              const action = pendingPayment ? undefined : NEXT_ACTION[order.status];
+              // «Para llevar» puede estar pagado antes de entregarse.
+              const paid = Boolean(order.paidAt);
+              const open = order.status === "NEW" || order.status === "ACCEPTED" || order.status === "PREPARING" || order.status === "READY";
+              const pendingPayment = order.status === "READY" && !paid;
+              const action = pendingPayment ? undefined : (NEXT_ACTION[order.status] ?? (order.status === "PREPARING" && paid ? NEXT_ACTION.ACCEPTED : undefined));
               return (
                 <div key={order.id} className="border border-brand/10 rounded-lg p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                     <div className="min-w-0 flex-1 break-words">
                       <p className="text-sm font-semibold">{order.customerName}</p>
                       <p className="text-xs text-ink/70">
-                        {order.customerEmail} · {order.customerPhone}
+                        {[order.customerEmail, order.customerPhone].filter(Boolean).join(" · ")}
                       </p>
                     </div>
                     <span className={`text-xs px-2 py-1 rounded-lg font-medium ${meta.className}`}>{meta.label}</span>
@@ -325,6 +329,11 @@ export default function OrdersView({
                     {order.fulfillment === "DELIVERY" && (
                       <>
                         <Bike size={13} aria-hidden /> {t.orders.delivery} — {order.deliveryAddress}
+                      </>
+                    )}
+                    {order.fulfillment === "TAKEOUT" && (
+                      <>
+                        <ShoppingBag size={13} aria-hidden /> {t.orders.takeoutShort}
                       </>
                     )}
                     {order.fulfillment === "DINE_IN" && (
@@ -370,9 +379,11 @@ export default function OrdersView({
                       <Button onClick={() => handleAction(order, action)} disabled={busyId === order.id} className="flex-1 sm:flex-none">
                         {action.label}
                       </Button>
-                      <Button variant="quietDanger" onClick={() => cancelOrder(order)} disabled={busyId === order.id}>
-                        {t.orders.cancel}
-                      </Button>
+                      {!(paid && open) && (
+                        <Button variant="quietDanger" onClick={() => cancelOrder(order)} disabled={busyId === order.id}>
+                          {t.orders.cancel}
+                        </Button>
+                      )}
                     </div>
                   )}
                 </div>

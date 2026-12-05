@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     if (!parsed.success) return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
 
     const { itemIds, receiptOrderIds } = splitPrintAcks(parsed.data.orderIds);
-    const [receipts, items] = await Promise.all([
+    const [receipts, items, voids] = await Promise.all([
       db.menuOrder.updateMany({
         where: { id: { in: receiptOrderIds }, tenantId },
         data: { receiptPrintPending: false },
@@ -26,7 +26,8 @@ export async function POST(req: Request) {
         where: { id: { in: itemIds }, order: { tenantId } },
         data: { printedAt: new Date() },
       }),
+      db.orderItemVoid.updateMany({ where: { id: { in: itemIds }, tenantId }, data: { printedAt: new Date() } }),
     ]);
-    return NextResponse.json({ acknowledged: receipts.count + items.count });
+    return NextResponse.json({ acknowledged: receipts.count + items.count + voids.count });
   });
 }

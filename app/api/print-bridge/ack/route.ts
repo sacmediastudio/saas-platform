@@ -17,11 +17,15 @@ export async function POST(req: Request) {
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
 
-    const result = await db.menuOrderItem.updateMany({
-      where: { id: { in: parsed.data.itemIds }, order: { tenantId } },
-      data: { printedAt: new Date() },
-    });
+    // La lista puede traer líneas de pedido y avisos de «anulado».
+    const [items, voids] = await Promise.all([
+      db.menuOrderItem.updateMany({
+        where: { id: { in: parsed.data.itemIds }, order: { tenantId } },
+        data: { printedAt: new Date() },
+      }),
+      db.orderItemVoid.updateMany({ where: { id: { in: parsed.data.itemIds }, tenantId }, data: { printedAt: new Date() } }),
+    ]);
 
-    return NextResponse.json({ acknowledged: result.count });
+    return NextResponse.json({ acknowledged: items.count + voids.count });
   });
 }

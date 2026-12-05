@@ -141,13 +141,13 @@ export async function POST(req: NextRequest) {
 
   // Auto Accept (Fase 1, ítem 3) — solo tiene efecto si el módulo Orders
   // está activo, aunque el toggle haya quedado guardado en true. Salta
-  // directo a ACCEPTED sin pasar por "Nuevos" en el tablero en vivo; no
+  // directo a preparación sin pasar por "Nuevos" en el tablero en vivo; no
   // dispara el WhatsApp de "confirmado en X minutos" porque ese requiere
   // un ETA que acá nadie eligió a mano.
   if (tenant.ordersAutoAccept && getEnabledModules(tenant).includes("ORDERS")) {
     order = await db.menuOrder.update({
       where: { id: order.id },
-      data: { status: "ACCEPTED", acceptedAt: new Date() },
+      data: { status: "PREPARING", acceptedAt: new Date(), preparingAt: new Date() },
       include: { items: true },
     });
   }

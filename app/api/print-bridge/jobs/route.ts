@@ -28,8 +28,19 @@ export async function GET(req: Request) {
       orderBy: { createdAt: "asc" },
     });
 
+    // Productos eliminados cuyo ticket ya había salido: la estación recibe
+    // un aviso de «anulado», aunque el pedido ya no esté en preparación.
+    const voids = await db.orderItemVoid.findMany({
+      where: { tenantId, printedAt: null },
+      include: { order: { include: { table: { select: { name: true } }, waiter: { select: { name: true } } } } },
+      orderBy: { createdAt: "asc" },
+      take: 50,
+    });
+
     const stationIds = [
-      ...new Set(orders.flatMap((o) => o.items.map((i) => i.stationId).filter((id): id is string => Boolean(id)))),
+      ...new Set(
+        [...orders.flatMap((o) => o.items), ...voids].map((i) => i.stationId).filter((id): id is string => Boolean(id))
+      ),
     ];
     const stations = stationIds.length
       ? await db.preparationStation.findMany({
@@ -55,9 +66,12 @@ export async function GET(req: Request) {
       dataBase64?: string;
     }[] = [];
 
-    const allJobs = orders.flatMap((order) => {
-      const byStation = new Map<string, typeof order.items>();
-      for (const item of order.items) {
+    type TicketOrder = (typeof voids)[number]["order"];
+    type TicketLine = { id: string; name: string; quantity: number; price: number; addOns: unknown; notes: string | null; stationId: string | null };
+
+    function buildJobs(order: TicketOrder, lines: TicketLine[], voided: boolean) {
+      const byStation = new Map<string, TicketLine[]>();
+      for (const item of lines) {
         const key = item.stationId ?? "__unassigned__";
         if (!byStation.has(key)) byStation.set(key, []);
         byStation.get(key)!.push(item);
@@ -67,16 +81,28 @@ export async function GET(req: Request) {
         // MVP: una sola impresora por estación — si hay más de una
         // registrada, se usa la primera (ampliar cuando haga falta).
         const printer = station?.printers[0] ?? null;
+        const stationName = station?.name ?? "Sin estación";
         return {
           orderId: order.id,
           stationId: station?.id ?? null,
-          stationName: station?.name ?? "Sin estación",
+          stationName: voided ? `ANULADO - ${stationName}` : stationName,
           printer: printer ? { ipAddress: printer.ipAddress, port: printer.port } : null,
           items: items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, addOns: i.addOns, notes: i.notes })),
-          source: { order, station, items },
+          source: { order, station, items, voided },
         };
       });
-    });
+    }
+
+    const voidsByOrder = new Map<string, typeof voids>();
+    for (const v of voids) {
+      if (!voidsByOrder.has(v.orderId)) voidsByOrder.set(v.orderId, []);
+      voidsByOrder.get(v.orderId)!.push(v);
+    }
+    // Los anulados van primero, para que lleguen antes que su reemplazo.
+    const allJobs = [
+      ...Array.from(voidsByOrder.values()).flatMap((list) => buildJobs(list[0].order, list, true).filter((j) => j.printer)),
+      ...orders.flatMap((order) => buildJobs(order, order.items, false)),
+    ];
 
     const jobs = [];
     for (const { source, ...job } of allJobs) {
@@ -85,11 +111,12 @@ export async function GET(req: Request) {
         continue;
       }
       try {
-        const { order, station, items } = source;
+        const { order, station, items, voided } = source;
         const raster = await renderStationTicket({
           style: ticketStyleFor(station),
           businessName: tenant.name,
           stationName: station.name,
+          voided,
           currencySymbol: CURRENCY_SYMBOL[tenant.currency] ?? `${tenant.currency} `,
           orderCode: order.id.slice(-5).toUpperCase(),
           fulfillment: order.fulfillment,
@@ -98,7 +125,7 @@ export async function GET(req: Request) {
           customerName: order.customerName,
           customerPhone: order.customerPhone,
           deliveryAddress: order.deliveryAddress,
-          orderNotes: order.notes,
+          orderNotes: voided ? null : order.notes,
           items: items.map((i) => ({
             name: i.name,
             quantity: i.quantity,

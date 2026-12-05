@@ -107,6 +107,11 @@ function getBuckets(period: OrderPeriod, now: Date, customRange?: CustomRange): 
   return buckets;
 }
 
+// Las ventas se muestran netas: lo reembolsado no cuenta.
+function netTotal(order: { total: number; refunds: { amount: number }[] }): number {
+  return order.total - order.refunds.reduce((sum, r) => sum + r.amount, 0);
+}
+
 export async function getOrderStats(
   tenantId: string,
   period: OrderPeriod,
@@ -128,11 +133,11 @@ export async function getOrderStats(
   const [currentOrders, previousOrders] = await Promise.all([
     db.menuOrder.findMany({
       where: { tenantId, createdAt: { gte: rangeStart, lt: rangeEnd } },
-      select: { createdAt: true, total: true, fulfillment: true },
+      select: { createdAt: true, total: true, fulfillment: true, refunds: { select: { amount: true } } },
     }),
     db.menuOrder.findMany({
       where: { tenantId, createdAt: { gte: previousRangeStart, lt: rangeStart } },
-      select: { total: true },
+      select: { total: true, refunds: { select: { amount: true } } },
     }),
   ]);
 
@@ -141,17 +146,17 @@ export async function getOrderStats(
     return {
       label: b.label,
       orders: inBucket.length,
-      sales: Math.round(inBucket.reduce((sum, o) => sum + o.total, 0) * 100) / 100,
+      sales: Math.round(inBucket.reduce((sum, o) => sum + netTotal(o), 0) * 100) / 100,
     };
   });
 
   const totalOrders = currentOrders.length;
   const totalDeliveries = currentOrders.filter((o) => o.fulfillment === "DELIVERY").length;
-  const totalPickup = currentOrders.filter((o) => o.fulfillment === "PICKUP").length;
-  const totalSales = Math.round(currentOrders.reduce((sum, o) => sum + o.total, 0) * 100) / 100;
+  const totalPickup = currentOrders.filter((o) => o.fulfillment === "PICKUP" || o.fulfillment === "TAKEOUT").length;
+  const totalSales = Math.round(currentOrders.reduce((sum, o) => sum + netTotal(o), 0) * 100) / 100;
 
   const previousTotalOrders = previousOrders.length;
-  const previousTotalSales = previousOrders.reduce((sum, o) => sum + o.total, 0);
+  const previousTotalSales = previousOrders.reduce((sum, o) => sum + netTotal(o), 0);
 
   const changeOrdersPercent =
     previousTotalOrders > 0 ? Math.round(((totalOrders - previousTotalOrders) / previousTotalOrders) * 100) : null;

@@ -375,6 +375,41 @@ function formatMoney(amount: number, currency: string): string {
   }
 }
 
+// Recibo de una venta, pedido desde la app. A diferencia de sendEmail(),
+// devuelve qué pasó: quien lo envía necesita saber si salió o no.
+export async function sendReceiptEmail(params: {
+  to: string;
+  subject: string;
+  html: string;
+  replyTo?: string | null;
+  logFallback: string;
+}): Promise<"sent" | "not_configured" | "failed"> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.log(`\n[EMAIL NO CONFIGURADO] ${params.logFallback}\n`);
+    return process.env.NODE_ENV === "production" ? "not_configured" : "sent";
+  }
+
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.RESEND_FROM_EMAIL || "Zertoo <onboarding@resend.dev>",
+        to: params.to,
+        subject: params.subject,
+        html: params.html,
+        ...(params.replyTo ? { reply_to: params.replyTo } : {}),
+      }),
+    });
+    if (res.ok) return "sent";
+    console.error("Error enviando recibo:", res.status, await res.text().catch(() => ""));
+  } catch (err) {
+    console.error("Error enviando recibo:", err);
+  }
+  return "failed";
+}
+
 export interface PromoAlertEmail {
   to: string;
   lang: string;
