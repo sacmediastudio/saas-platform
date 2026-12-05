@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { requireTenant, requirePermission } from "./auth";
 import { requireModuleEnabled } from "./modules";
@@ -39,16 +40,29 @@ export function orderJson(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: ORDER_PAYMENT_CORS });
 }
 
+/**
+ * Bloquea la fila del pedido hasta que termine la transacción: cobrar y
+ * eliminar productos a la vez se hacen uno después del otro, y cada uno
+ * lee el total y los cobros ya actualizados.
+ */
+export async function lockOrder(tx: Prisma.TransactionClient, orderId: string) {
+  await tx.$queryRaw`SELECT "id" FROM "menu_orders" WHERE "id" = ${orderId} FOR UPDATE`;
+}
+
 // Una mesa la cobra quien tiene WAITER; un pedido de pickup/delivery,
 // quien tiene ORDERS (no hay mesero de por medio).
-export async function requireOrderAccess(orderId: string) {
+// `salesToo`: también vale ORDERS en una mesa (reimprimir desde Ventas).
+export async function requireOrderAccess(orderId: string, { salesToo = false } = {}) {
   const base = await requireTenant();
   const order = await db.menuOrder.findFirst({
     where: { id: orderId, tenantId: base.tenantId },
     include: { payments: true },
   });
   if (!order) return { ok: false as const, response: orderJson({ error: "Pedido no encontrado" }, 404) };
-  const session = await requirePermission(order.fulfillment === "DINE_IN" ? "WAITER" : "ORDERS");
+  const permission = order.fulfillment === "DINE_IN" ? "WAITER" : "ORDERS";
+  const session = salesToo
+    ? await requirePermission("ORDERS").catch(() => requirePermission(permission))
+    : await requirePermission(permission);
   await requireModuleEnabled(session.tenantId, "ORDERS");
   return { ok: true as const, session, order };
 }
@@ -68,12 +82,6 @@ export function handleOrderPayment(req: NextRequest, orderId: string) {
 
     const access = await requireOrderAccess(orderId);
     if (!access.ok) return access.response;
-    const { order } = access;
-
-    if (order.paidAt) return orderJson({ error: "Este pedido ya está pagado." }, 400);
-    if (order.status === "REJECTED" || order.status === "CANCELLED") {
-      return orderJson({ error: "Este pedido ya no está activo." }, 400);
-    }
 
     for (const p of parsed.data.payments) {
       if (p.tendered !== undefined && (p.method !== "CASH" || p.tendered < p.amount - EPSILON)) {
@@ -81,18 +89,24 @@ export function handleOrderPayment(req: NextRequest, orderId: string) {
       }
     }
 
-    const alreadyPaid = order.payments.reduce((sum, p) => sum + p.amount, 0);
     const newAmount = parsed.data.payments.reduce((sum, p) => sum + p.amount, 0);
-    if (alreadyPaid + newAmount > order.total + EPSILON) {
-      return orderJson({ error: "El monto supera el total del pedido." }, 400);
-    }
+    const result = await db.$transaction(async (tx) => {
+      // El total y lo ya cobrado se leen con la fila bloqueada: pueden haber
+      // cambiado desde otro equipo.
+      await lockOrder(tx, orderId);
+      const order = await tx.menuOrder.findUniqueOrThrow({ where: { id: orderId }, include: { payments: true } });
 
-    const fullyPaid = alreadyPaid + newAmount >= order.total - EPSILON;
-    // «Para llevar» se puede cobrar antes de prepararlo: queda pagado pero
-    // sigue abierto hasta que se entrega. El resto se cierra al cobrarse.
-    const isTakeout = order.fulfillment === "TAKEOUT";
-    const closed = { status: "COMPLETED" as const, completedAt: new Date() };
-    const updated = await db.$transaction(async (tx) => {
+      if (order.paidAt) return { error: "Este pedido ya está pagado." };
+      if (order.status === "REJECTED" || order.status === "CANCELLED") return { error: "Este pedido ya no está activo." };
+      const alreadyPaid = order.payments.reduce((sum, p) => sum + p.amount, 0);
+      if (alreadyPaid + newAmount > order.total + EPSILON) return { error: "El monto supera el total del pedido." };
+
+      const fullyPaid = alreadyPaid + newAmount >= order.total - EPSILON;
+      // «Para llevar» se puede cobrar antes de prepararlo: queda pagado pero
+      // sigue abierto hasta que se entrega. El resto se cierra al cobrarse.
+      const isTakeout = order.fulfillment === "TAKEOUT";
+      const closed = { status: "COMPLETED" as const, completedAt: new Date() };
+
       await tx.orderPayment.createMany({
         data: parsed.data.payments.map((p) => ({
           orderId: order.id,
@@ -105,21 +119,24 @@ export function handleOrderPayment(req: NextRequest, orderId: string) {
         // Si ya estaba listo, se lo está llevando ahora.
         await tx.menuOrder.updateMany({ where: { id: order.id, status: "READY" }, data: closed });
       }
-      return tx.menuOrder.update({
-        where: { id: order.id },
-        data: fullyPaid ? { paidAt: new Date(), receiptPrintPending: true, ...(isTakeout ? {} : closed) } : {},
-        include: { items: true, payments: true },
-      });
+      return {
+        order: await tx.menuOrder.update({
+          where: { id: order.id },
+          data: fullyPaid ? { paidAt: new Date(), receiptPrintPending: true, ...(isTakeout ? {} : closed) } : {},
+          include: { items: true, payments: true },
+        }),
+      };
     });
 
-    return orderJson({ order: updated });
+    if ("error" in result) return orderJson({ error: result.error }, 400);
+    return orderJson({ order: result.order });
   }, ORDER_PAYMENT_CORS);
 }
 
 /** POST .../receipt-print — vuelve a poner en cola el recibo de un pedido ya pagado. */
 export function handleReceiptReprint(orderId: string) {
   return withAuthErrors(async () => {
-    const access = await requireOrderAccess(orderId);
+    const access = await requireOrderAccess(orderId, { salesToo: true });
     if (!access.ok) return access.response;
     if (!access.order.paidAt) return orderJson({ error: "El pedido todavía no está pagado." }, 400);
 

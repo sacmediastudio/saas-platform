@@ -86,6 +86,7 @@ export default function OrdersView({
   const NEXT_ACTION: Partial<Record<Order["status"], { label: string; next: Order["status"] }>> = {
     NEW: { label: t.orders.confirm, next: "ACCEPTED" },
     ACCEPTED: { label: t.orders.markReady, next: "READY" },
+    PREPARING: { label: t.orders.markReady, next: "READY" },
     READY: { label: t.orders.complete, next: "COMPLETED" },
   };
 
@@ -300,7 +301,7 @@ export default function OrdersView({
               const paid = Boolean(order.paidAt);
               const open = order.status === "NEW" || order.status === "ACCEPTED" || order.status === "PREPARING" || order.status === "READY";
               const pendingPayment = order.status === "READY" && !paid;
-              const action = pendingPayment ? undefined : (NEXT_ACTION[order.status] ?? (order.status === "PREPARING" && paid ? NEXT_ACTION.ACCEPTED : undefined));
+              const action = pendingPayment ? undefined : NEXT_ACTION[order.status];
               return (
                 <div key={order.id} className="border border-brand/10 rounded-lg p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2 mb-2">

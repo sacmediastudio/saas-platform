@@ -4,7 +4,7 @@ import { db } from "./db";
 import { withAuthErrors } from "./api-route";
 import { buildOrderItems } from "./order-builder";
 import { checkAdminPin } from "./admin-pin";
-import { ORDER_PAYMENT_CORS, orderJson as json, requireOrderAccess } from "./order-payments";
+import { ORDER_PAYMENT_CORS, lockOrder, orderJson as json, requireOrderAccess } from "./order-payments";
 
 // Editar una cuenta abierta (mesa, pickup o delivery) mientras no esté
 // cobrada. Agregar productos lo puede hacer cualquiera que atienda el
@@ -119,6 +119,8 @@ export function handleRemoveItem(req: NextRequest, orderId: string, itemId: stri
     if (!admin.ok) return fail(admin.code, admin.error, admin.status);
 
     const result = await db.$transaction(async (tx) => {
+      // Un cobro desde otro equipo espera a que esto termine, y al revés.
+      await lockOrder(tx, orderId);
       const order = await tx.menuOrder.findFirst({ where: { id: orderId, tenantId }, include: { items: true, payments: true } });
       if (!order) throw new EditError("NOT_FOUND", "Pedido no encontrado", 404);
       assertEditable(order);
@@ -139,7 +141,10 @@ export function handleRemoveItem(req: NextRequest, orderId: string, itemId: stri
         throw new EditError("BELOW_PAID", "El total quedaría por debajo de lo que ya se cobró.");
       }
 
-      // Si el ticket ya salió impreso, la estación recibe el aviso de «anulado».
+      // La estación recibe el aviso de «anulado» si el ticket salió o pudo
+      // haber salido: la confirmación llega después de imprimir. Un pedido
+      // sin aceptar todavía no se manda a imprimir.
+      const mayBePrinted = Boolean(item.printedAt) || order.status !== "NEW";
       const hasPrinter = item.stationId ? (await tx.printer.count({ where: { tenantId, stationId: item.stationId } })) > 0 : false;
       await tx.orderItemVoid.create({
         data: {
@@ -153,13 +158,15 @@ export function handleRemoveItem(req: NextRequest, orderId: string, itemId: stri
           stationId: item.stationId,
           approvedById: admin.adminId,
           requestedById: userId,
-          printedAt: item.printedAt && hasPrinter ? null : new Date(),
+          printedAt: mayBePrinted && hasPrinter ? null : new Date(),
         },
       });
 
       // Quitar el último producto cancela la cuenta (igual que eliminar un
       // pedido): las líneas se conservan para el historial.
       const settled = !emptiesOrder && paid > 0 && total <= paid + EPSILON;
+      // «Para llevar» saldado pero sin entregar sigue abierto, como al cobrarlo.
+      const completes = settled && (order.fulfillment !== "TAKEOUT" || order.status === "READY");
       const updated = await tx.menuOrder.updateMany({
         // Si alguien más cobró o cambió la cuenta entretanto, no se toca.
         where: { id: orderId, paidAt: null, status: order.status, total: order.total },
@@ -169,7 +176,8 @@ export function handleRemoveItem(req: NextRequest, orderId: string, itemId: stri
               subtotal,
               total,
               // Lo ya cobrado cubre el nuevo total: la cuenta queda saldada.
-              ...(settled ? { paidAt: new Date(), status: "COMPLETED" as const, completedAt: new Date(), receiptPrintPending: true } : {}),
+              ...(settled ? { paidAt: new Date(), receiptPrintPending: true } : {}),
+              ...(completes ? { status: "COMPLETED" as const, completedAt: new Date() } : {}),
             },
       });
       if (updated.count === 0) throw changed();
@@ -180,7 +188,7 @@ export function handleRemoveItem(req: NextRequest, orderId: string, itemId: stri
 
       return {
         cancelled: emptiesOrder,
-        completed: settled,
+        completed: completes,
         order: await tx.menuOrder.findUnique({ where: { id: orderId }, include: { items: true, payments: true } }),
       };
     });

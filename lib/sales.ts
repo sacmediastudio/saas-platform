@@ -96,12 +96,13 @@ export function handleSalesToday() {
   }, ORDER_PAYMENT_CORS);
 }
 
-/** Cancela un pedido sin entregar y avisa a las estaciones que ya habían recibido su ticket. */
+/** Cancela un pedido sin entregar y avisa a las estaciones que recibieron, o pueden estar recibiendo, su ticket. */
 async function cancelUnservedOrder(tx: Prisma.TransactionClient, order: SaleRow, adminId: string, userId: string) {
   const { tenantId } = order;
   const printers = await tx.printer.findMany({ where: { tenantId }, select: { stationId: true } });
   const withPrinter = new Set(printers.map((p) => p.stationId));
-  const sent = order.items.filter((i) => i.printedAt && i.stationId && withPrinter.has(i.stationId));
+  // Sin mirar printedAt: la confirmación llega después de imprimir.
+  const sent = order.items.filter((i) => i.stationId && withPrinter.has(i.stationId));
   if (sent.length > 0) {
     await tx.orderItemVoid.createMany({
       data: sent.map((i) => ({

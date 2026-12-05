@@ -44,7 +44,8 @@ export async function buildOrderItems(tenantId: string, cartItems: CartItemInput
     where: { id: { in: cartItems.map((i) => i.menuItemId) }, tenantId },
     include: { addOns: true, category: { select: { stationId: true } } },
   });
-  if (menuItems.length !== cartItems.length) {
+  // Un mismo plato puede venir en varias líneas (con distintos extras o notas).
+  if (menuItems.length !== new Set(cartItems.map((i) => i.menuItemId)).size) {
     return { ok: false, error: "Algún plato ya no está disponible." };
   }
   const variablePriceItem = menuItems.find((m) => m.variablePrice);

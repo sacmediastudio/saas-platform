@@ -21,6 +21,8 @@ export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
 }
 
+const OPEN_STATUSES = ["NEW", "ACCEPTED", "PREPARING", "READY"] as const;
+
 const schema = z.object({
   tableId: z.string().min(1),
   waiterId: z.string().min(1),
@@ -84,32 +86,42 @@ export async function POST(req: NextRequest) {
         tenantId: session.tenantId,
         tableId: table.id,
         fulfillment: "DINE_IN",
-        status: { in: ["NEW", "ACCEPTED", "PREPARING", "READY"] },
+        status: { in: [...OPEN_STATUSES] },
       },
     });
 
     if (existingOrder) {
-      const newSubtotal = existingOrder.subtotal + built.subtotal;
-      const wasReady = existingOrder.status === "READY";
       const order = await db.$transaction(async (tx) => {
+        // Se suma sobre el total actual y solo si la cuenta sigue abierta:
+        // entretanto pueden haber eliminado un producto o haberla cobrado.
+        const updated = await tx.menuOrder.updateMany({
+          where: { id: existingOrder.id, paidAt: null, status: { in: [...OPEN_STATUSES] } },
+          data: {
+            waiterId: waiter.id,
+            subtotal: { increment: built.subtotal },
+            total: { increment: built.subtotal },
+            notes: data.notes ? [existingOrder.notes, data.notes].filter(Boolean).join(" / ") : undefined,
+          },
+        });
+        if (updated.count === 0) return null;
         await tx.menuOrderItem.createMany({
           data: built.items.map((i) => ({ ...i, orderId: existingOrder.id })),
         });
-        return tx.menuOrder.update({
-          where: { id: existingOrder.id },
-          data: {
-            waiterId: waiter.id,
-            subtotal: newSubtotal,
-            total: newSubtotal,
-            notes: data.notes ? [existingOrder.notes, data.notes].filter(Boolean).join(" / ") : existingOrder.notes,
-            // /api/print-bridge/jobs solo mira ACCEPTED/PREPARING — si el
-            // pedido ya estaba en READY, hay que devolverlo para atrás o
-            // las líneas nuevas (printedAt null) nunca se imprimirían.
-            ...(wasReady ? { status: "PREPARING" as const, preparingAt: new Date(), readyAt: null } : {}),
-          },
-          include: { items: true },
+        // /api/print-bridge/jobs solo mira ACCEPTED/PREPARING — si el pedido
+        // ya estaba en READY, hay que devolverlo para atrás o las líneas
+        // nuevas (printedAt null) nunca se imprimirían.
+        await tx.menuOrder.updateMany({
+          where: { id: existingOrder.id, status: "READY" },
+          data: { status: "PREPARING", preparingAt: new Date(), readyAt: null },
         });
+        return tx.menuOrder.findUnique({ where: { id: existingOrder.id }, include: { items: true } });
       });
+      if (!order) {
+        return NextResponse.json(
+          { error: "La cuenta de la mesa cambió mientras enviabas. Revísala e intenta de nuevo." },
+          { status: 409, headers: CORS_HEADERS }
+        );
+      }
       return NextResponse.json({ order }, { status: 200, headers: CORS_HEADERS });
     }
 
