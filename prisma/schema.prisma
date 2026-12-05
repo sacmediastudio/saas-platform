@@ -189,6 +189,7 @@ model Tenant {
   // Reels (videos cortos de hasta 15 s, máximo 3 por negocio) que se
   // muestran en la app y la web de Zertoo Eats.
   reels                Reel[]
+  follows              RestaurantFollow[]
 
   // Solo aplica al módulo de Citas: minutos de "colchón" que se dejan
   // libres después de cada cita antes de que se pueda reservar la
@@ -677,11 +678,44 @@ model Promotion {
   startsAt    DateTime?
   endsAt      DateTime?
   createdAt   DateTime      @default(now())
+  // Última vez que se avisó de esta promo a quienes le dieron "me gusta"
+  // al restaurante (ver lib/follows.ts): apagarla y prenderla seguido no
+  // vuelve a mandar el aviso.
+  followersNotifiedAt DateTime?
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
   @@map("promotions")
+}
+
+// "Me gusta" a un restaurante desde la app de Zertoo Eats: quien lo da
+// recibe un aviso cuando el negocio activa una promo o un especial. No
+// requiere cuenta: se identifica por dispositivo. El push va al token del
+// dispositivo; el correo solo se guarda si la persona inició sesión en su
+// cuenta de Zertoo Eats (correo verificado).
+model RestaurantFollow {
+  id          String   @id @default(cuid())
+  tenantId    String
+  deviceId    String
+  pushToken   String?
+  email       String?
+  lang        String   @default("es")
+  // Apagó "Avisarme de promos y specials" en su perfil de la app.
+  muted       Boolean  @default(false)
+  // Pidió dejar de recibir correos desde el enlace del propio correo.
+  emailOptOut Boolean  @default(false)
+  unsubToken  String   @unique @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, deviceId])
+  @@index([deviceId])
+  @@index([email])
+  @@index([pushToken])
+  @@map("restaurant_follows")
 }
 
 // Pop-up publicitario de la app de Zertoo Eats: un espacio que solo el

@@ -374,3 +374,75 @@ function formatMoney(amount: number, currency: string): string {
     return `${amount.toFixed(2)} ${currency}`;
   }
 }
+
+export interface PromoAlertEmail {
+  to: string;
+  lang: string;
+  businessName: string;
+  headline: string;
+  title: string;
+  special: boolean;
+  description: string | null;
+  imageUrl: string | null;
+  businessUrl: string;
+  unsubscribeUrl: string;
+}
+
+function promoAlertContent(p: PromoAlertEmail) {
+  const en = p.lang === "en";
+  const kind = p.special ? (en ? "New special" : "Nuevo especial") : en ? "New promo" : "Nueva promo";
+  const business = escapeHtml(p.businessName);
+  return {
+    subject: `${p.businessName}: ${p.headline}`,
+    html: `
+      <div style="font-family: sans-serif; max-width: 420px; margin: 0 auto; padding: 24px; color: #343233;">
+        <p style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: ${p.special ? "#E5352B" : "#C2570A"}; margin: 0 0 4px;">${kind}</p>
+        <p style="font-size: 14px; margin: 0 0 16px;">${business}</p>
+        ${p.imageUrl ? `<img src="${escapeHtml(p.imageUrl)}" alt="" style="width: 100%; border-radius: 12px; margin-bottom: 16px;" />` : ""}
+        <p style="font-size: 20px; font-weight: 800; color: #002D09; margin: 0 0 8px;">${escapeHtml(p.title)}</p>
+        ${p.description ? `<p style="font-size: 14px; line-height: 1.6; margin: 0 0 16px;">${escapeHtml(p.description)}</p>` : ""}
+        <p style="margin: 24px 0;">
+          <a href="${escapeHtml(p.businessUrl)}" style="display: inline-block; background: #E7FF00; color: #002D09; font-weight: 700; font-size: 14px; text-decoration: none; padding: 12px 24px; border-radius: 999px;">
+            ${en ? "View on Zertoo Eats" : "Ver en Zertoo Eats"}
+          </a>
+        </p>
+        <p style="font-size: 11px; color: #777; margin-top: 32px; border-top: 1px solid #eee; padding-top: 12px;">
+          ${en ? `You get this email because you liked ${business} in the Zertoo Eats app.` : `Recibes este correo porque le diste me gusta a ${business} en la app Zertoo Eats.`}
+          <a href="${escapeHtml(p.unsubscribeUrl)}" style="color: #777;">${en ? "Stop these emails" : "Dejar de recibir estos correos"}</a>
+        </p>
+      </div>
+    `,
+  };
+}
+
+/** Avisos de promo a quienes le dieron "me gusta" al negocio. Devuelve cuántos aceptó Resend. */
+export async function sendPromoAlertEmails(alerts: PromoAlertEmail[]): Promise<number> {
+  if (alerts.length === 0) return 0;
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    for (const p of alerts) {
+      console.log(`\n[EMAIL NO CONFIGURADO] Aviso de promo para ${p.to}: ${promoAlertContent(p).subject}\n${p.unsubscribeUrl}\n`);
+    }
+    return 0;
+  }
+
+  // La API por lotes de Resend admite hasta 100 correos por llamada.
+  let sent = 0;
+  for (let i = 0; i < alerts.length; i += 100) {
+    const batch = alerts.slice(i, i + 100);
+    const res = await fetch("https://api.resend.com/emails/batch", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify(
+        batch.map((p) => ({
+          from: process.env.RESEND_FROM_EMAIL || "Zertoo <onboarding@resend.dev>",
+          to: p.to,
+          ...promoAlertContent(p),
+        }))
+      ),
+    }).catch(() => null);
+    if (res?.ok) sent += batch.length;
+    else console.error("No se pudieron enviar avisos de promo por correo:", res?.status, await res?.text().catch(() => ""));
+  }
+  return sent;
+}

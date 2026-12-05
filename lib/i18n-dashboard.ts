@@ -792,6 +792,9 @@ export const dashboardTranslations = {
       title: "Promotions",
       subtitle: "Show up in the Zertoo Eats app's Promos section and in push notifications, for as long as you keep them active.",
       addPromotion: "Add promotion",
+      followersAlert: (n: number) =>
+        `${n === 1 ? "1 person liked" : `${n} people liked`} your restaurant on Zertoo Eats. When you turn on a promo or special, they get an alert (at most once a day for each one).`,
+      followersNone: "When someone likes your restaurant on Zertoo Eats, they'll get an alert each time you turn on a promo or special.",
       empty: "You don't have any promotions yet. Add the first one.",
       active: "Active",
       activeNamed: (title: string) => `Active: ${title}`,
@@ -1919,6 +1922,9 @@ export const dashboardTranslations = {
       title: "Promociones",
       subtitle: "Aparecen en la sección Promos de la app Zertoo Eats y en las notificaciones push, mientras las mantengas activas.",
       addPromotion: "Agregar promoción",
+      followersAlert: (n: number) =>
+        `${n === 1 ? "A 1 persona le gusta" : `A ${n} personas les gusta`} tu restaurante en Zertoo Eats. Cuando actives una promo o un especial, les llega un aviso (como máximo una vez al día por cada una).`,
+      followersNone: "Cuando alguien le dé me gusta a tu restaurante en Zertoo Eats, recibirá un aviso cada vez que actives una promo o un especial.",
       empty: "Todavía no tienes ninguna promoción. Agrega la primera.",
       active: "Activa",
       activeNamed: (title: string) => `Activa: ${title}`,

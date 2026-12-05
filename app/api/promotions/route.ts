@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { authRoute } from "@/lib/api-route";
+import { notifyFollowersInBackground } from "@/lib/follows";
 
 const createSchema = z.object({
   kind: z.enum(["PROMO", "SPECIAL"]).default("PROMO"),
@@ -38,6 +39,8 @@ export const POST = authRoute(async function POST(req: NextRequest) {
       endsAt: endsAt ? new Date(endsAt) : undefined,
     },
   });
+
+  notifyFollowersInBackground(promotion.id);
 
   return NextResponse.json({ promotion }, { status: 201 });
 });

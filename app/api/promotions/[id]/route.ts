@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { authRoute } from "@/lib/api-route";
+import { notifyFollowersInBackground } from "@/lib/follows";
 
 const updateSchema = z.object({
   kind: z.enum(["PROMO", "SPECIAL"]).optional(),
@@ -37,6 +38,8 @@ export const PATCH = authRoute(async function PATCH(req: NextRequest, { params }
       ...(endsAt !== undefined ? { endsAt: endsAt ? new Date(endsAt) : null } : {}),
     },
   });
+  // Solo al prenderla; editar el texto de una promo activa no vuelve a avisar.
+  if (!existing.active && promotion.active) notifyFollowersInBackground(promotion.id);
   return NextResponse.json({ promotion });
 });
 

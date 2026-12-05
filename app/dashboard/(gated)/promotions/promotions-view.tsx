@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Pencil, Trash2, X, Image as ImageIcon } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Heart, Image as ImageIcon } from "lucide-react";
 import DashboardCard from "@/components/dashboard-card";
 import { useDashboardLang } from "@/lib/dashboard-lang-context";
 import { uploadImage } from "@/lib/upload-image";
@@ -24,7 +24,13 @@ interface Promotion {
   createdAt: string;
 }
 
-export default function PromotionsView({ initialPromotions }: { initialPromotions: Promotion[] }) {
+export default function PromotionsView({
+  initialPromotions,
+  followers,
+}: {
+  initialPromotions: Promotion[];
+  followers: number;
+}) {
   const { t } = useDashboardLang();
   const ask = useConfirm();
   const [promotions, setPromotions] = useState(initialPromotions);
@@ -74,6 +80,11 @@ export default function PromotionsView({ initialPromotions }: { initialPromotion
           </Button>
         }
       />
+
+      <p className="flex items-start gap-2 text-sm text-ink/70">
+        <Heart size={16} className="mt-0.5 shrink-0" aria-hidden />
+        <span>{followers > 0 ? t.promotions.followersAlert(followers) : t.promotions.followersNone}</span>
+      </p>
 
       <DashboardCard>
         {promotions.length === 0 ? (

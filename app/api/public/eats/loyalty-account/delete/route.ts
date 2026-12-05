@@ -33,6 +33,8 @@ export async function DELETE(req: NextRequest) {
   }
 
   await db.loyaltyAccountVerification.delete({ where: { email } });
+  // Los "me gusta" quedan, pero sin el correo de la cuenta borrada.
+  await db.restaurantFollow.updateMany({ where: { email }, data: { email: null } });
 
   return NextResponse.json({ ok: true });
 }
