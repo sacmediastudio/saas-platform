@@ -20,7 +20,9 @@
 # fonts-dejavu-core: familia de fuentes libre (cubre acentos y ñ del
 # español, y buena cobertura latina en general), la misma que ya se
 # usa por nombre ("DejaVu Sans") en lib/apple-wallet.ts.
-aptPkgs = ["fontconfig", "fonts-dejavu-core"]
+# ffmpeg: convierte los reels a 1080p (lib/reel-optimizer.ts). El paquete
+# trae también ffprobe y el filtro zscale que se usa con videos HDR.
+aptPkgs = ["fontconfig", "fonts-dejavu-core", "ffmpeg"]
 # Por si el hook de dpkg no alcanza a correr antes de la fase
 # siguiente, se fuerza la regeneración del cache explícitamente.
 cmds = ["fc-cache -f -v"]

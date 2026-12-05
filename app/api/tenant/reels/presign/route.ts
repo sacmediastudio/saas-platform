@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { withAuthErrors } from "@/lib/api-route";
 import { createPresignedReelUpload, isS3Configured } from "@/lib/s3";
-import { REEL_ALLOWED_TYPES, REEL_MAX_PER_TENANT, REEL_MAX_SIZE_BYTES } from "@/lib/reels";
+import { REEL_ALLOWED_TYPES, REEL_MAX_PER_TENANT, REEL_MAX_SIZE_BYTES, REEL_MAX_SIZE_MB } from "@/lib/reels";
 
 const schema = z.object({
   fileName: z.string().min(1).max(200),
@@ -24,7 +24,7 @@ export function POST(req: NextRequest) {
     }
     const parsed = schema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ error: "Formato no permitido (MP4 o MOV, hasta 50 MB).", code: "videoFormat" }, { status: 400 });
+      return NextResponse.json({ error: `Formato no permitido (MP4 o MOV, hasta ${REEL_MAX_SIZE_MB} MB).`, code: "videoFormat" }, { status: 400 });
     }
     const count = await db.reel.count({ where: { tenantId: session.tenantId } });
     if (count >= REEL_MAX_PER_TENANT) {

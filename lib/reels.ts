@@ -6,7 +6,12 @@ export const REEL_MAX_PER_TENANT = 3;
 export const REEL_MAX_DURATION_SEC = 25;
 // Pequeña tolerancia: algunos teléfonos graban "25.02 s" en un clip de 25.
 export const REEL_DURATION_TOLERANCE_SEC = 0.5;
-export const REEL_MAX_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
+// 200 MB para aceptar videos en 4K: el servidor los convierte a 1080p
+// después de subidos (ver lib/reel-optimizer.ts).
+export const REEL_MAX_SIZE_MB = 200;
+export const REEL_MAX_SIZE_BYTES = REEL_MAX_SIZE_MB * 1024 * 1024;
+// Así termina el nombre de un video ya convertido: `<archivo original>-1080p.mp4`.
+export const REEL_OPTIMIZED_SUFFIX = "-1080p.mp4";
 export const REEL_ALLOWED_TYPES = ["video/mp4", "video/quicktime"] as const;
 export const REEL_ALLOWED_EXTENSIONS = [".mp4", ".mov"] as const;
 export const REEL_CAPTION_MAX = 80;

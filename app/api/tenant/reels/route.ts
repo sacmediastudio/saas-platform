@@ -11,8 +11,10 @@ import {
   REEL_MAX_DURATION_SEC,
   REEL_MAX_PER_TENANT,
   REEL_MAX_SIZE_BYTES,
+  REEL_MAX_SIZE_MB,
   readMp4DurationSeconds,
 } from "@/lib/reels";
+import { queueReelOptimization } from "@/lib/reel-optimizer";
 
 const createSchema = z.object({
   videoUrl: z.string().url(),
@@ -32,7 +34,7 @@ export function GET() {
 }
 
 // POST /api/tenant/reels — registra un reel DESPUÉS de que el navegador
-// subió el video y la portada. Las reglas (máx. 3, 25 s, 50 MB, MP4/MOV)
+// subió el video y la portada. Las reglas (máx. 3, 25 s, 200 MB, MP4/MOV)
 // se comprueban acá contra el archivo real, no solo contra lo que dice
 // el navegador; si algo no cumple, se borran los archivos subidos.
 export function POST(req: NextRequest) {
@@ -57,7 +59,7 @@ export function POST(req: NextRequest) {
 
     const head = await headObject(videoKey);
     if (!head) return NextResponse.json({ error: "No se encontró el video subido. Intenta de nuevo." }, { status: 400 });
-    if (head.size > REEL_MAX_SIZE_BYTES) return reject("El video pesa más de 50 MB.", "videoTooBig");
+    if (head.size > REEL_MAX_SIZE_BYTES) return reject(`El video pesa más de ${REEL_MAX_SIZE_MB} MB.`, "videoTooBig");
     if (!head.contentType || !(REEL_ALLOWED_TYPES as readonly string[]).includes(head.contentType)) {
       return reject("Formato de video no permitido (solo MP4 o MOV).", "videoFormat");
     }
@@ -90,6 +92,9 @@ export function POST(req: NextRequest) {
         caption: data.caption || null,
       },
     });
+    // La conversión a 1080p sigue en segundo plano: el reel se ve de
+    // inmediato con el archivo original y cambia al convertido al terminar.
+    queueReelOptimization(reel.id);
     return NextResponse.json({ reel }, { status: 201 });
   });
 }

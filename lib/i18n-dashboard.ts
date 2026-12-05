@@ -315,8 +315,8 @@ export const dashboardTranslations = {
       emailTakenMeanwhile: "That email was registered on another account in the meantime. Ask for the change with a different email.",
       closingBeforeOpening: "Closing time must be later than opening time.",
       reelLimit: "You reached the reel limit. Delete one to upload another.",
-      videoTooBig: "The video is larger than 50 MB.",
-      videoFormat: "That video format isn't allowed (MP4 or MOV only, up to 50 MB).",
+      videoTooBig: "The video is larger than 200 MB.",
+      videoFormat: "That video format isn't allowed (MP4 or MOV only, up to 200 MB).",
       videoTooLong: "The video is longer than 25 seconds.",
     },
     businessHours: {
@@ -759,7 +759,7 @@ export const dashboardTranslations = {
       specs: [
         "Format: MP4 or MOV (MP4 with H.264 works best on every device).",
         "Length: up to 25 seconds.",
-        "Size: up to 50 MB.",
+        "Size: up to 200 MB. Larger resolutions such as 4K are converted to 1080p automatically.",
         "Vertical video (9:16, for example 1080 × 1920) — horizontal videos are not accepted.",
       ],
       add: "Add reel",
@@ -781,7 +781,7 @@ export const dashboardTranslations = {
       seconds: (n: number) => `${n.toFixed(0)} s`,
       errors: {
         type: "That file type isn't supported. Use MP4 or MOV.",
-        size: "The video is larger than 50 MB.",
+        size: "The video is larger than 200 MB.",
         duration: "The video is longer than 25 seconds.",
         orientation: "The video must be vertical (taller than wide).",
         unreadable: "We couldn't read this video. Export it as MP4 (H.264) and try again.",
@@ -1445,8 +1445,8 @@ export const dashboardTranslations = {
       emailTakenMeanwhile: "Ese correo se registró en otra cuenta mientras tanto. Pide el cambio con otro correo.",
       closingBeforeOpening: "La hora de cierre debe ser posterior a la de apertura.",
       reelLimit: "Llegaste al límite de reels. Elimina uno para subir otro.",
-      videoTooBig: "El video pesa más de 50 MB.",
-      videoFormat: "Formato de video no permitido (solo MP4 o MOV, hasta 50 MB).",
+      videoTooBig: "El video pesa más de 200 MB.",
+      videoFormat: "Formato de video no permitido (solo MP4 o MOV, hasta 200 MB).",
       videoTooLong: "El video dura más de 25 segundos.",
     },
     businessHours: {
@@ -1889,7 +1889,7 @@ export const dashboardTranslations = {
       specs: [
         "Formato: MP4 o MOV (MP4 con H.264 funciona mejor en todos los dispositivos).",
         "Duración: hasta 25 segundos.",
-        "Tamaño: hasta 50 MB.",
+        "Tamaño: hasta 200 MB. Las resoluciones mayores, como 4K, se convierten a 1080p automáticamente.",
         "Video vertical (9:16, por ejemplo 1080 × 1920) — los videos horizontales no se aceptan.",
       ],
       add: "Agregar reel",
@@ -1911,7 +1911,7 @@ export const dashboardTranslations = {
       seconds: (n: number) => `${n.toFixed(0)} s`,
       errors: {
         type: "Ese tipo de archivo no es compatible. Usa MP4 o MOV.",
-        size: "El video pesa más de 50 MB.",
+        size: "El video pesa más de 200 MB.",
         duration: "El video dura más de 25 segundos.",
         orientation: "El video tiene que ser vertical (más alto que ancho).",
         unreadable: "No pudimos leer este video. Expórtalo como MP4 (H.264) y vuelve a intentar.",

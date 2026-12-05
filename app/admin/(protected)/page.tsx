@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import DashboardCard from "@/components/dashboard-card";
+import AdminReelOptimizer from "@/components/admin-reel-optimizer";
 
 const TYPE_LABELS: Record<string, string> = {
   RESTAURANT: "Restaurantes",
@@ -90,6 +91,8 @@ export default async function AdminOverviewPage() {
         )}
       </div>
       </DashboardCard>
+
+      <AdminReelOptimizer />
     </div>
   );
 }

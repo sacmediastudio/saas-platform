@@ -1,5 +1,9 @@
 import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { createWriteStream } from "fs";
+import { readFile } from "fs/promises";
+import type { Readable } from "stream";
+import { pipeline } from "stream/promises";
 
 // Funciona igual para AWS S3 que para Cloudflare R2 (y cualquier otro
 // storage compatible con la API de S3) — R2 solo necesita que le pasemos
@@ -34,7 +38,7 @@ function getClient(): S3Client {
   return cachedClient;
 }
 
-function publicUrlFor(key: string): string {
+export function publicUrlFor(key: string): string {
   if (PUBLIC_URL_BASE) return `${PUBLIC_URL_BASE.replace(/\/$/, "")}/${key}`;
   // Fallback razonable solo para AWS S3 estándar (no funciona para R2).
   return `https://${BUCKET}.s3.${REGION}.amazonaws.com/${key}`;
@@ -107,6 +111,26 @@ export async function getObjectRange(key: string, range: string): Promise<Buffer
   } catch {
     return null;
   }
+}
+
+/** Descarga un objeto a un archivo local, sin cargarlo entero en memoria. */
+export async function downloadObjectToFile(key: string, filePath: string): Promise<void> {
+  const res = await getClient().send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
+  if (!res.Body) throw new Error("El objeto llegó vacío");
+  await pipeline(res.Body as Readable, createWriteStream(filePath));
+}
+
+/** Sube desde el servidor un archivo que no va a cambiar nunca (nombre único), con caché larga. */
+export async function uploadImmutableFile(key: string, filePath: string, contentType: string): Promise<void> {
+  await getClient().send(
+    new PutObjectCommand({
+      Bucket: BUCKET,
+      Key: key,
+      Body: await readFile(filePath),
+      ContentType: contentType,
+      CacheControl: "public, max-age=31536000, immutable",
+    })
+  );
 }
 
 export async function deleteObject(key: string): Promise<void> {
