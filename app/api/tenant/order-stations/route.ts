@@ -7,6 +7,7 @@ import { authRoute } from "@/lib/api-route";
 
 const createSchema = z.object({
   name: z.string().min(1).max(60),
+  ticketStyle: z.enum(["KITCHEN", "FULL"]).optional(),
 });
 
 // GET /api/tenant/order-stations
@@ -30,7 +31,7 @@ export const POST = authRoute(async function POST(req: NextRequest) {
   }
 
   const station = await db.preparationStation.create({
-    data: { tenantId: session.tenantId, name: parsed.data.name },
+    data: { tenantId: session.tenantId, name: parsed.data.name, ticketStyle: parsed.data.ticketStyle },
   });
 
   return NextResponse.json({ station }, { status: 201 });

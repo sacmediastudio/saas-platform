@@ -1171,6 +1171,9 @@ model PreparationStation {
   id       String @id @default(cuid())
   tenantId String
   name     String
+  // Tipo de ticket (ver lib/ticket-style.ts): "KITCHEN" o "FULL".
+  // null = se deduce del nombre de la estación.
+  ticketStyle String?
 
   tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   categories MenuCategory[]

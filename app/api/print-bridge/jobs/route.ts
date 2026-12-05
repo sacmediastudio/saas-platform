@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requirePrintBridgeAuth } from "@/lib/print-bridge-auth";
 import { withAuthErrors } from "@/lib/api-route";
-import { loadReceiptData, renderReceipt } from "@/lib/receipt-render";
+import { CURRENCY_SYMBOL, loadReceiptData, renderReceipt, renderStationTicket } from "@/lib/receipt-render";
+import { ticketStyleFor } from "@/lib/ticket-style";
+import { encodeTicketAck } from "@/lib/print-ticket-ack";
 
 // GET /api/print-bridge/jobs — el Print Bridge (proceso en la red del
 // restaurante, ver zertoo-print-bridge/README.md) hace polling acá
@@ -18,7 +20,11 @@ export async function GET(req: Request) {
         status: { in: ["ACCEPTED", "PREPARING"] },
         items: { some: { printedAt: null } },
       },
-      include: { items: { where: { printedAt: null } } },
+      include: {
+        items: { where: { printedAt: null }, orderBy: { id: "asc" } },
+        table: { select: { name: true } },
+        waiter: { select: { name: true } },
+      },
       orderBy: { createdAt: "asc" },
     });
 
@@ -33,7 +39,23 @@ export async function GET(req: Request) {
       : [];
     const stationById = new Map(stations.map((s) => [s.id, s]));
 
-    const jobs = orders.flatMap((order) => {
+    // La app de iPad (la identifica el motor de red de Apple) ya sabe
+    // imprimir imágenes: a ella los tickets le llegan dibujados, junto con
+    // los recibos. El programa de computadora (zertoo-print-bridge) solo
+    // imprime texto y sigue recibiéndolos en `jobs`.
+    const sendTicketsAsImage = /CFNetwork/i.test(req.headers.get("user-agent") ?? "");
+    const tenant = sendTicketsAsImage
+      ? await db.tenant.findUnique({ where: { id: tenantId }, select: { name: true, currency: true } })
+      : null;
+    const imageTickets: {
+      orderId: string;
+      printer: { ipAddress: string; port: number } | null;
+      bytesPerRow?: number;
+      height?: number;
+      dataBase64?: string;
+    }[] = [];
+
+    const allJobs = orders.flatMap((order) => {
       const byStation = new Map<string, typeof order.items>();
       for (const item of order.items) {
         const key = item.stationId ?? "__unassigned__";
@@ -51,9 +73,54 @@ export async function GET(req: Request) {
           stationName: station?.name ?? "Sin estación",
           printer: printer ? { ipAddress: printer.ipAddress, port: printer.port } : null,
           items: items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, addOns: i.addOns, notes: i.notes })),
+          source: { order, station, items },
         };
       });
     });
+
+    const jobs = [];
+    for (const { source, ...job } of allJobs) {
+      if (!tenant || !job.printer || !source.station) {
+        jobs.push(job);
+        continue;
+      }
+      try {
+        const { order, station, items } = source;
+        const raster = await renderStationTicket({
+          style: ticketStyleFor(station),
+          businessName: tenant.name,
+          stationName: station.name,
+          currencySymbol: CURRENCY_SYMBOL[tenant.currency] ?? `${tenant.currency} `,
+          orderCode: order.id.slice(-5).toUpperCase(),
+          fulfillment: order.fulfillment,
+          tableName: order.table?.name ?? null,
+          waiterName: order.waiter?.name ?? null,
+          customerName: order.customerName,
+          customerPhone: order.customerPhone,
+          deliveryAddress: order.deliveryAddress,
+          orderNotes: order.notes,
+          items: items.map((i) => ({
+            name: i.name,
+            quantity: i.quantity,
+            price: i.price,
+            addOns: Array.isArray(i.addOns) ? (i.addOns as { name: string }[]).map((a) => a.name) : [],
+            notes: i.notes,
+          })),
+          printedAt: new Date(),
+        });
+        imageTickets.push({
+          orderId: encodeTicketAck(order.id, items.map((i) => i.id)),
+          printer: job.printer,
+          bytesPerRow: raster.bytesPerRow,
+          height: raster.height,
+          dataBase64: raster.data.toString("base64"),
+        });
+      } catch (err) {
+        // Si falla el dibujo, el ticket sale igual como texto.
+        console.error("No se pudo dibujar un ticket de estación:", err);
+        jobs.push(job);
+      }
+    }
 
     // Recibos del cliente pendientes (pedido ya pagado, ver
     // lib/order-payments.ts). Se renderizan a imagen acá para que la app
@@ -74,11 +141,18 @@ export async function GET(req: Request) {
         take: 5,
       });
       if (pending.length > 0) {
-        // La impresora marcada "Imprime recibos"; si no hay, la primera por nombre.
-        const printer = await db.printer.findFirst({
+        // La impresora marcada "Imprime recibos". Si no hay ninguna marcada,
+        // la primera por nombre que no sea de cocina (el recibo lleva precios);
+        // y si solo hay de cocina, la primera por nombre.
+        const printers = await db.printer.findMany({
           where: { tenantId },
-          orderBy: [{ printsReceipts: "desc" }, { name: "asc" }],
+          include: { station: { select: { name: true, ticketStyle: true } } },
+          orderBy: { name: "asc" },
         });
+        const printer =
+          printers.find((p) => p.printsReceipts) ??
+          printers.find((p) => !p.station || ticketStyleFor(p.station) === "FULL") ??
+          printers[0];
         for (const { id } of pending) {
           if (!printer) {
             receipts.push({ orderId: id, printer: null });
@@ -100,6 +174,6 @@ export async function GET(req: Request) {
       console.error("No se pudieron preparar los recibos pendientes:", err);
     }
 
-    return NextResponse.json({ jobs, receipts });
+    return NextResponse.json({ jobs, receipts: [...imageTickets, ...receipts] });
   });
 }

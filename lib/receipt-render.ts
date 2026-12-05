@@ -3,6 +3,7 @@ import path from "path";
 import satori from "satori";
 import sharp from "sharp";
 import { db } from "./db";
+import type { TicketStyle } from "./ticket-style";
 
 // Recibo del cliente (plantilla "recibo printer.pdf"): se arma como imagen
 // en el servidor y el Print Bridge solo manda los bytes a la impresora —
@@ -15,7 +16,7 @@ export const RECEIPT_WIDTH = 576;
 const BYTES_PER_ROW = RECEIPT_WIDTH / 8;
 const RECEIPT_TIMEZONE = process.env.RECEIPT_TIMEZONE || "America/Aruba";
 
-const CURRENCY_SYMBOL: Record<string, string> = { USD: "$", AWG: "ƒ", EUR: "€", COP: "$", ARS: "$", MXN: "$" };
+export const CURRENCY_SYMBOL: Record<string, string> = { USD: "$", AWG: "ƒ", EUR: "€", COP: "$", ARS: "$", MXN: "$" };
 
 export interface ReceiptData {
   businessName: string;
@@ -178,10 +179,17 @@ const row = (left: unknown, right: unknown, style: Style = {}) =>
   el("div", { display: "flex", justifyContent: "space-between", alignItems: "flex-start", ...style }, [left, right]);
 const divider = () => el("div", { display: "flex", height: 2, backgroundColor: "#000", marginTop: 12, marginBottom: 12 });
 
+// Una mesa llamada solo con un número ("5") se imprime como "Mesa 5".
+function orderTypeLabel(d: Pick<ReceiptData, "fulfillment" | "tableName">): string {
+  if (d.fulfillment !== "DINE_IN") return d.fulfillment === "DELIVERY" ? "Delivery" : "Pickup";
+  if (!d.tableName) return "Mesa";
+  return /^\d+$/.test(d.tableName) ? `Mesa ${d.tableName}` : d.tableName;
+}
+
 function buildTree(d: ReceiptData, logo: { src: string; width: number; height: number } | null): Node {
   const sym = d.currencySymbol;
   const isDineIn = d.fulfillment === "DINE_IN";
-  const typeLabel = isDineIn ? d.tableName ?? "Mesa" : d.fulfillment === "DELIVERY" ? "Delivery" : "Pickup";
+  const typeLabel = orderTypeLabel(d);
 
   const who: Node[] = [];
   if (isDineIn) {
@@ -260,8 +268,13 @@ export interface ReceiptRaster {
 }
 
 export async function renderReceipt(d: ReceiptData): Promise<ReceiptRaster> {
-  const [fonts, logo] = await Promise.all([loadFonts(), d.logoUrl ? logoDataUri(d.logoUrl) : Promise.resolve(null)]);
-  const svg = await satori(buildTree(d, logo) as never, { width: RECEIPT_WIDTH, fonts });
+  const logo = d.logoUrl ? await logoDataUri(d.logoUrl) : null;
+  return rasterize(buildTree(d, logo));
+}
+
+async function rasterize(tree: Node): Promise<ReceiptRaster> {
+  const fonts = await loadFonts();
+  const svg = await satori(tree as never, { width: RECEIPT_WIDTH, fonts });
 
   const base = sharp(Buffer.from(svg)).flatten({ background: "#ffffff" }).grayscale().threshold(150);
   const { data: gray, info } = await base.clone().raw().toBuffer({ resolveWithObject: true });
@@ -275,4 +288,106 @@ export async function renderReceipt(d: ReceiptData): Promise<ReceiptRaster> {
     }
   }
   return { width, height, bytesPerRow: BYTES_PER_ROW, data: packed, png };
+}
+
+// --- Tickets de estación (comanda): se imprimen al aceptar el pedido ---
+
+export interface StationTicketData {
+  style: TicketStyle;
+  businessName: string;
+  stationName: string;
+  currencySymbol: string;
+  orderCode: string;
+  fulfillment: "PICKUP" | "DELIVERY" | "DINE_IN";
+  tableName: string | null;
+  waiterName: string | null;
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: string | null;
+  orderNotes: string | null;
+  items: ReceiptData["items"];
+  printedAt: Date;
+}
+
+const centered = (value: string, style: Style) => text(value, { justifyContent: "center", textAlign: "center", ...style });
+const column = (children: unknown[], style: Style = {}) => el("div", { display: "flex", flexDirection: "column", ...style }, children);
+const ticketPage = (children: unknown[]) =>
+  column(children, { width: RECEIPT_WIDTH, padding: "20px 24px 24px 24px", backgroundColor: "#fff", color: "#000", fontFamily: "Poppins" });
+const noteBox = (value: string, fontSize: number) =>
+  el("div", { display: "flex", border: "3px solid #000", padding: "8px 12px", marginTop: 8 }, [
+    text(value, { fontWeight: 700, fontSize, flex: 1, wordBreak: "break-word" }),
+  ]);
+
+// Cocina: sin precios ni datos de contacto, todo grande.
+function buildKitchenTree(d: StationTicketData): Node {
+  const who = d.fulfillment === "DINE_IN" ? (d.waiterName ? `Mesero: ${d.waiterName}` : null) : d.customerName;
+  return ticketPage([
+    centered(d.stationName.toUpperCase(), { fontWeight: 600, fontSize: 30 }),
+    centered(orderTypeLabel(d), { fontWeight: 700, fontSize: 54 }),
+    ...(who ? [centered(who, { fontWeight: 600, fontSize: 32 })] : []),
+    row(text(`#${d.orderCode}`, { fontWeight: 700, fontSize: 30 }), text(formatDate(d.printedAt), { fontSize: 24, marginTop: 4 }), { marginTop: 8 }),
+    divider(),
+    column(
+      d.items.map((i) =>
+        column(
+          [
+            el("div", { display: "flex", alignItems: "flex-start" }, [
+              text(`${i.quantity}×`, { fontWeight: 700, fontSize: 40, width: 80 }),
+              text(i.name, { fontWeight: 700, fontSize: 40, flex: 1, wordBreak: "break-word" }),
+            ]),
+            ...i.addOns.map((a) => text(`+ ${a}`, { fontWeight: 600, fontSize: 34, paddingLeft: 80 })),
+            ...(i.notes ? [noteBox(i.notes, 34)] : []),
+          ],
+          { marginBottom: 18 }
+        )
+      )
+    ),
+    ...(d.orderNotes ? [divider(), text("Nota del pedido", { fontSize: 28 }), noteBox(d.orderNotes, 34)] : []),
+  ]);
+}
+
+// Caja y bar: toda la información, en los mismos tamaños que el recibo.
+function buildFullTree(d: StationTicketData): Node {
+  const sym = d.currencySymbol;
+  const who: Node[] = [];
+  if (d.fulfillment === "DINE_IN") {
+    if (d.waiterName) who.push(text(`Mesero: ${d.waiterName}`, { fontWeight: 600, fontSize: 24 }));
+  } else {
+    who.push(text(`Cliente: ${d.customerName}`, { fontWeight: 600, fontSize: 24 }));
+    if (d.customerPhone) who.push(text(d.customerPhone, { fontSize: 21 }));
+    if (d.fulfillment === "DELIVERY" && d.deliveryAddress) who.push(text(d.deliveryAddress, { fontSize: 21 }));
+  }
+  const total = d.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+
+  return ticketPage([
+    centered(d.businessName, { fontWeight: 700, fontSize: 28 }),
+    centered(d.stationName.toUpperCase(), { fontWeight: 600, fontSize: 24 }),
+    centered(orderTypeLabel(d), { fontWeight: 700, fontSize: 32, marginTop: 10, marginBottom: 10 }),
+    ...(who.length ? [column(who)] : []),
+    divider(),
+    column(
+      d.items.map((i) =>
+        column(
+          [
+            row(
+              text(`${i.quantity}× ${i.name}`, { fontWeight: 600, fontSize: 26, flex: 1, paddingRight: 12 }),
+              text(money(sym, i.price * i.quantity), { fontWeight: 600, fontSize: 26 })
+            ),
+            ...i.addOns.map((a) => text(`+ ${a}`, { fontSize: 22, paddingLeft: 8 })),
+            ...(i.notes ? [text(`“${i.notes}”`, { fontSize: 21, paddingLeft: 8 })] : []),
+          ],
+          { marginTop: 10 }
+        )
+      )
+    ),
+    ...(d.orderNotes ? [text(`Nota del pedido: ${d.orderNotes}`, { fontSize: 22, marginTop: 12 })] : []),
+    divider(),
+    // Suma solo lo que va en este ticket: cada estación recibe sus productos.
+    row(text("Total de este ticket", { fontWeight: 700, fontSize: 26 }), text(money(sym, total), { fontWeight: 700, fontSize: 26 })),
+    row(text(formatDate(d.printedAt), { fontSize: 20 }), text(`#${d.orderCode}`, { fontSize: 20 }), { marginTop: 14 }),
+  ]);
+}
+
+export function renderStationTicket(d: StationTicketData): Promise<ReceiptRaster> {
+  return rasterize(d.style === "FULL" ? buildFullTree(d) : buildKitchenTree(d));
 }

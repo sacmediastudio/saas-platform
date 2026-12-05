@@ -5,9 +5,12 @@ import { requirePermission } from "@/lib/auth";
 import { requireModuleEnabled } from "@/lib/modules";
 import { authRoute } from "@/lib/api-route";
 
-const updateSchema = z.object({
-  name: z.string().min(1).max(60),
-});
+const updateSchema = z
+  .object({
+    name: z.string().min(1).max(60).optional(),
+    ticketStyle: z.enum(["KITCHEN", "FULL"]).optional(),
+  })
+  .refine((data) => data.name !== undefined || data.ticketStyle !== undefined, "Nada para cambiar");
 
 async function findOwnedStation(tenantId: string, id: string) {
   return db.preparationStation.findFirst({ where: { id, tenantId } });
@@ -26,7 +29,7 @@ export const PATCH = authRoute(async function PATCH(req: NextRequest, { params }
 
   const station = await db.preparationStation.update({
     where: { id: params.id },
-    data: { name: parsed.data.name },
+    data: { name: parsed.data.name, ticketStyle: parsed.data.ticketStyle },
   });
   return NextResponse.json({ station });
 });
