@@ -8,6 +8,10 @@ const CONTENT: Record<
   {
     title: string;
     intro: string;
+    appTitle: string;
+    appBody: string;
+    appSteps: string[];
+    appAfter: string;
     howToTitle: string;
     howToBody: string;
     fields: string[];
@@ -20,23 +24,32 @@ const CONTENT: Record<
   es: {
     title: "Eliminación de datos de usuario",
     intro:
-      "Si sos dueño de un negocio que usa Zertoo, o cliente de un negocio que usa Zertoo, y querés que eliminemos tu información personal de nuestros sistemas, podés solicitarlo en cualquier momento.",
-    howToTitle: "Cómo solicitarlo",
+      "Si tienes un negocio en Zertoo, eres cliente de un negocio que usa Zertoo o usas la app Zertoo Eats, puedes pedir en cualquier momento que eliminemos tu información personal.",
+    appTitle: "Cuenta de Zertoo Eats: elimínala desde la app",
+    appBody: "No necesitas escribirnos:",
+    appSteps: [
+      "Abre Zertoo Eats y toca el icono de perfil para entrar a «Mi cuenta».",
+      "Inicia sesión si hace falta.",
+      "Toca «Eliminar mi cuenta» y confirma.",
+    ],
+    appAfter:
+      "Al instante se borran tu cuenta (nombre, correo y contraseña) y tu preferencia de avisos, y tu correo se quita de los «me gusta». Las tarjetas de sellos permanecen como registro de cada negocio, y los «me gusta» siguen en el dispositivo, sin tu correo; para quitarlos, toca el corazón otra vez. Si ya no tienes la app o quieres borrar también lo demás, pídelo como se indica abajo.",
+    howToTitle: "Cómo pedir el borrado por correo",
     howToBody:
-      "Escribinos a privacidad@zertoo.app desde el correo o número asociado a tu cuenta o pedido, indicando:",
+      "Escríbenos a privacidad@zertoo.app desde el correo o número asociado a tu cuenta o pedido, indicando:",
     fields: [
       "Tu nombre completo.",
       "El correo o número de teléfono que usaste con el negocio.",
-      "Si sos cliente de un negocio específico, el nombre de ese negocio (si lo recordás).",
+      "Si eres cliente de un negocio específico, el nombre de ese negocio (si lo recuerdas).",
     ],
     afterTitle: "Qué pasa después",
     afterBody:
-      "Vamos a confirmar tu solicitud por el mismo medio, y eliminar tu información personal de nuestros sistemas dentro de los 30 días siguientes, salvo que debamos conservar parte de ella por una obligación legal (por ejemplo, registros de facturación).",
+      "Confirmaremos tu solicitud por el mismo medio y eliminaremos tu información personal de nuestros sistemas dentro de los 30 días siguientes, salvo que debamos conservar parte de ella por una obligación legal (por ejemplo, registros de facturación).",
     moreTitle: "Más información",
     moreBody: (
       <>
-        Para más detalle sobre qué información recopilamos y cómo la usamos, mirá nuestra{" "}
-        <a href="/privacidad" className="text-forest underline">
+        Para más detalle sobre qué información recopilamos y cómo la usamos, consulta nuestra{" "}
+        <a href="/privacidad?lang=es" className="text-forest underline">
           Política de Privacidad
         </a>
         .
@@ -46,8 +59,17 @@ const CONTENT: Record<
   en: {
     title: "User Data Deletion",
     intro:
-      "If you own a business that uses Zertoo, or you're a customer of a business that uses Zertoo, and you'd like us to delete your personal information from our systems, you can request this at any time.",
-    howToTitle: "How to request it",
+      "If you own a business on Zertoo, you're a customer of a business that uses Zertoo, or you use the Zertoo Eats app, you can ask us to delete your personal information at any time.",
+    appTitle: "Zertoo Eats account: delete it in the app",
+    appBody: "No need to email us:",
+    appSteps: [
+      "Open Zertoo Eats and tap the profile icon to open \"My account\".",
+      "Log in if needed.",
+      "Tap \"Delete my account\" and confirm.",
+    ],
+    appAfter:
+      "Your account (name, email, and password) and your alert preference are deleted right away, and your email is removed from your likes. Stamp cards remain as each business's records, and likes stay on the device without your email; to remove them, tap the heart again. If you no longer have the app or want the rest deleted too, ask as described below.",
+    howToTitle: "How to request deletion by email",
     howToBody:
       "Email us at privacidad@zertoo.app from the email or phone number associated with your account or order, including:",
     fields: [
@@ -62,7 +84,7 @@ const CONTENT: Record<
     moreBody: (
       <>
         For more detail on what information we collect and how we use it, see our{" "}
-        <a href="/privacidad" className="text-forest underline">
+        <a href="/privacidad?lang=en" className="text-forest underline">
           Privacy Policy
         </a>
         .
@@ -75,7 +97,9 @@ export default function DataDeletionPage() {
   const [lang, setLang] = useState<Lang>("en");
 
   useEffect(() => {
-    setLang(getStoredLang());
+    // La app de Zertoo Eats abre esta página con ?lang= según su idioma.
+    const asked = new URLSearchParams(window.location.search).get("lang");
+    setLang(asked === "es" || asked === "en" ? asked : getStoredLang());
   }, []);
 
   function changeLang(next: Lang) {
@@ -120,6 +144,17 @@ export default function DataDeletionPage() {
         <div className="space-y-4 text-graphite/90 leading-relaxed mb-10">
           <p>{t.intro}</p>
         </div>
+
+        <section id="zertoo-eats" className="mb-10">
+          <h2 className="text-xl font-bold text-forest mb-3">{t.appTitle}</h2>
+          <p className="text-graphite/90 leading-relaxed mb-3">{t.appBody}</p>
+          <ol className="list-decimal pl-6 space-y-1 text-graphite/90 mb-3">
+            {t.appSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <p className="text-graphite/90 leading-relaxed">{t.appAfter}</p>
+        </section>
 
         <section className="mb-10">
           <h2 className="text-xl font-bold text-forest mb-3">{t.howToTitle}</h2>

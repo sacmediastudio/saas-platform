@@ -22,12 +22,12 @@ const CONTENT: Record<
   es: {
     title: "Soporte",
     intro:
-      "¿Tenés un problema con la app Zertoo Eats o con el panel de tu negocio en Zertoo? Escribinos y te ayudamos.",
+      "¿Tienes un problema con la app Zertoo Eats o con el panel de tu negocio en Zertoo? Escríbenos y te ayudamos.",
     howToTitle: "Cómo contactarnos",
-    howToBody: `Escribinos a ${SUPPORT_EMAIL} contándonos:`,
+    howToBody: `Escríbenos a ${SUPPORT_EMAIL} y cuéntanos:`,
     fields: [
-      "Qué estabas tratando de hacer y qué pasó en cambio.",
-      "Si usás la app: el modelo de tu teléfono y sistema operativo (iOS o Android).",
+      "Qué intentabas hacer y qué ocurrió.",
+      "Si usas la app: el modelo de tu teléfono y el sistema operativo (iOS o Android).",
       "Una captura de pantalla, si es posible — ayuda mucho a entender el problema.",
     ],
     responseTitle: "Tiempo de respuesta",
@@ -35,12 +35,12 @@ const CONTENT: Record<
     moreTitle: "Más información",
     moreBody: (
       <>
-        Para preguntas sobre privacidad o para pedir la eliminación de tus datos, mirá nuestra{" "}
-        <a href="/privacidad" className="text-forest underline">
+        Para preguntas sobre privacidad o para pedir la eliminación de tus datos, consulta nuestra{" "}
+        <a href="/privacidad?lang=es" className="text-forest underline">
           Política de Privacidad
         </a>{" "}
         o la página de{" "}
-        <a href="/eliminar-datos" className="text-forest underline">
+        <a href="/eliminar-datos?lang=es" className="text-forest underline">
           Eliminación de datos
         </a>
         .
@@ -63,11 +63,11 @@ const CONTENT: Record<
     moreBody: (
       <>
         For privacy questions or to request deletion of your data, see our{" "}
-        <a href="/privacidad" className="text-forest underline">
+        <a href="/privacidad?lang=en" className="text-forest underline">
           Privacy Policy
         </a>{" "}
         or the{" "}
-        <a href="/eliminar-datos" className="text-forest underline">
+        <a href="/eliminar-datos?lang=en" className="text-forest underline">
           Data Deletion
         </a>{" "}
         page.
@@ -80,7 +80,9 @@ export default function SupportPage() {
   const [lang, setLang] = useState<Lang>("en");
 
   useEffect(() => {
-    setLang(getStoredLang());
+    // La app de Zertoo Eats abre esta página con ?lang= según su idioma.
+    const asked = new URLSearchParams(window.location.search).get("lang");
+    setLang(asked === "es" || asked === "en" ? asked : getStoredLang());
   }, []);
 
   function changeLang(next: Lang) {

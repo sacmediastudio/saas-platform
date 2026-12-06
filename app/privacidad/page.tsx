@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { getStoredLang, setStoredLang, type Lang } from "@/lib/i18n-auth";
 
 const LAST_UPDATED: Record<Lang, string> = {
-  es: "4 de diciembre de 2026",
-  en: "December 4, 2026",
+  es: "5 de diciembre de 2026",
+  en: "December 5, 2026",
 };
 
 const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: React.ReactNode }[] }> = {
@@ -116,30 +116,51 @@ const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: 
         body: (
           <>
             <p>
-              La app Zertoo Eats (el directorio de restaurantes de Aruba) recopila, además de lo
-              anterior:
+              Zertoo Eats es la app del directorio de restaurantes de Aruba. Puedes usarla sin crear
+              una cuenta. Según lo que hagas en ella, tratamos:
             </p>
             <ul className="list-disc pl-6 space-y-1">
               <li>
-                Ubicación del dispositivo, solo si activas "Cerca de mí" — se usa una sola vez por
-                consulta para ordenar los resultados por distancia real, y no se guarda ni se rastrea
-                en segundo plano.
+                Ubicación del dispositivo, solo si activas «Cerca de mí»: se envía para ordenar los
+                resultados por distancia. No la guardamos en tu perfil ni la seguimos en segundo plano.
               </li>
               <li>
-                Token de notificaciones push (Expo), solo si activas los avisos de promociones y
-                specials — se usa exclusivamente para enviarte esos avisos.
+                Cuenta (opcional): nombre, correo y contraseña, que guardamos cifrada de forma
+                irreversible. Te enviamos códigos por correo para verificarla o recuperar el acceso.
+              </li>
+              <li>Tarjetas de sellos asociadas a tu correo en los negocios donde participas.</li>
+              <li>
+                «Me gusta» a reels y a restaurantes: se guardan con un identificador aleatorio que
+                genera la app. Si das «me gusta» a un restaurante, para avisarte de sus promos y
+                specials guardamos también el idioma, el token de notificaciones (si diste el permiso)
+                y tu correo (si iniciaste sesión). El negocio solo ve cuántas personas lo siguen.
               </li>
               <li>
-                Los datos que dejes voluntariamente en la sección "Mis datos" de la app (nombre,
-                correo, teléfono) — son opcionales y solo se usan para identificarte al mandarte
-                avisos de promociones.
+                Preferencia de avisos del perfil: nombre, correo, idioma, si los tienes activados y el
+                token de notificaciones.
               </li>
             </ul>
             <p>
-              Puedes desactivar el permiso de ubicación o de notificaciones en cualquier momento desde
-              los ajustes de tu dispositivo, o pedirnos que borremos tus datos escribiendo a{" "}
+              Las notificaciones se envían mediante Expo y los servicios de Apple y Google, y los
+              correos mediante nuestro proveedor de correo. La app no muestra publicidad de terceros ni
+              te rastrea en otras apps o sitios; los anuncios que ves son de negocios de Zertoo.
+            </p>
+            <p>
+              Puedes quitar un «me gusta» tocando el corazón otra vez, apagar los avisos en «Mi cuenta»
+              o en los ajustes de tu dispositivo, y dejar de recibir correos desde el enlace que
+              incluyen.
+            </p>
+            <p>
+              Puedes eliminar tu cuenta desde la app, en «Mi cuenta» → «Eliminar mi cuenta». Se borran
+              la cuenta y la preferencia de avisos, y tu correo se quita de los «me gusta». Las
+              tarjetas de sellos permanecen como registro del negocio, y los «me gusta» siguen en el
+              dispositivo, sin tu correo. Para pedir el borrado de todo, escríbenos a{" "}
               <a href="mailto:privacidad@zertoo.app" className="text-forest underline">
                 privacidad@zertoo.app
+              </a>
+              . Más detalles en{" "}
+              <a href="/eliminar-datos?lang=es" className="text-forest underline">
+                Eliminación de datos
               </a>
               .
             </p>
@@ -265,26 +286,51 @@ const CONTENT: Record<Lang, { title: string; sections: { heading: string; body: 
         heading: "9. Zertoo Eats mobile app",
         body: (
           <>
-            <p>The Zertoo Eats app (Aruba's restaurant directory) collects, in addition to the above:</p>
+            <p>
+              Zertoo Eats is the app for Aruba's restaurant directory. You can use it without creating
+              an account. Depending on what you do in it, we process:
+            </p>
             <ul className="list-disc pl-6 space-y-1">
               <li>
-                Device location, only if you turn on "Near me" — used once per search to sort results
-                by real distance, never stored or tracked in the background.
+                Device location, only if you turn on "Near me": it is sent to sort results by distance.
+                We don't save it to your profile or track it in the background.
               </li>
               <li>
-                A push notification token (Expo), only if you opt in to promo and special alerts —
-                used exclusively to send you those alerts.
+                Account (optional): name, email, and password, which is stored irreversibly hashed. We
+                email you codes to verify it or recover access.
+              </li>
+              <li>Stamp cards linked to your email at the businesses where you take part.</li>
+              <li>
+                Likes on reels and restaurants: stored with a random ID generated by the app. When you
+                like a restaurant, to tell you about its promos and specials we also store your
+                language, the notification token (if you allowed notifications), and your email (if you
+                are logged in). The business only sees how many people follow it.
               </li>
               <li>
-                Whatever you voluntarily leave in the app's "My info" section (name, email, phone) —
-                all optional, used only to identify you when sending promo alerts.
+                Alert preference in your profile: name, email, language, whether alerts are on, and the
+                notification token.
               </li>
             </ul>
             <p>
-              You can turn off location or notification permissions at any time from your device
-              settings, or ask us to delete your data by writing to{" "}
+              Notifications are delivered through Expo and Apple's and Google's services, and emails
+              through our email provider. The app shows no third-party ads and does not track you across
+              other apps or websites; the ads you see are from Zertoo businesses.
+            </p>
+            <p>
+              You can remove a like by tapping the heart again, turn alerts off in "My account" or in
+              your device settings, and stop emails from the link they include.
+            </p>
+            <p>
+              You can delete your account in the app, under "My account" → "Delete my account". The
+              account and the alert preference are deleted, and your email is removed from your likes.
+              Stamp cards remain as the business's records, and likes stay on the device without your
+              email. To ask us to delete everything, write to{" "}
               <a href="mailto:privacidad@zertoo.app" className="text-forest underline">
                 privacidad@zertoo.app
+              </a>
+              . More details on{" "}
+              <a href="/eliminar-datos?lang=en" className="text-forest underline">
+                Data Deletion
               </a>
               .
             </p>
@@ -311,7 +357,9 @@ export default function PrivacyPolicyPage() {
   const [lang, setLang] = useState<Lang>("en");
 
   useEffect(() => {
-    setLang(getStoredLang());
+    // La app de Zertoo Eats abre esta página con ?lang= según su idioma.
+    const asked = new URLSearchParams(window.location.search).get("lang");
+    setLang(asked === "es" || asked === "en" ? asked : getStoredLang());
   }, []);
 
   function changeLang(next: Lang) {

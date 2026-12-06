@@ -6,12 +6,11 @@ import { rateLimit, getClientIp } from "@/lib/rate-limit";
 const schema = z.object({ email: z.string().email(), token: z.string().min(1) });
 
 // DELETE /api/public/eats/loyalty-account/delete — borra la cuenta de
-// fidelidad del cliente (Apple exige que toda app que permite crear una
-// cuenta también permita eliminarla desde adentro). Solo borra el
-// registro de verificación e invalida el accessToken; las tarjetas de
-// sellos (LoyaltyCard) quedan intactas, son el historial de visitas del
-// NEGOCIO, no datos de esta cuenta — el borrado completo de esos datos
-// sigue disponible a pedido vía /eliminar-datos.
+// Zertoo Eats (Apple y Google exigen poder eliminarla desde la app):
+// la cuenta, su sesión y el contacto guardado para avisos (Subscriber).
+// Las tarjetas de sellos (LoyaltyCard) quedan intactas, son el historial
+// de visitas del NEGOCIO, no datos de esta cuenta — el borrado completo
+// de esos datos sigue disponible a pedido vía /eliminar-datos.
 export async function DELETE(req: NextRequest) {
   const { allowed, retryAfterSeconds } = rateLimit(`loyalty-account-delete:${getClientIp(req)}`, 10, 15 * 60_000);
   if (!allowed) {
@@ -32,9 +31,12 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
-  await db.loyaltyAccountVerification.delete({ where: { email } });
-  // Los "me gusta" quedan, pero sin el correo de la cuenta borrada.
-  await db.restaurantFollow.updateMany({ where: { email }, data: { email: null } });
+  await db.$transaction([
+    db.loyaltyAccountVerification.delete({ where: { email } }),
+    db.subscriber.deleteMany({ where: { email: { equals: email, mode: "insensitive" } } }),
+    // Los "me gusta" quedan, pero sin el correo de la cuenta borrada.
+    db.restaurantFollow.updateMany({ where: { email }, data: { email: null } }),
+  ]);
 
   return NextResponse.json({ ok: true });
 }
