@@ -28,6 +28,7 @@ export default function LoyaltyView({
   initialWalletLogoUrl,
   slug,
   initialCards,
+  staffPinSet,
 }: {
   initialEnabled: boolean;
   initialVisitsNeeded: number;
@@ -35,6 +36,7 @@ export default function LoyaltyView({
   initialWalletLogoUrl: string | null;
   slug: string;
   initialCards: Card[];
+  staffPinSet: boolean;
 }) {
   const { t } = useDashboardLang();
   const ask = useConfirm();
@@ -177,10 +179,19 @@ export default function LoyaltyView({
                 )}
               </div>
 
+              {!staffPinSet && (
+                <p className="text-sm rounded-lg border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2.5">
+                  {t.loyalty.pinOffNotice}{" "}
+                  <a href="/dashboard/team" className="font-semibold underline">
+                    {t.loyalty.pinOffAction}
+                  </a>
+                </p>
+              )}
+
               <PublicLinkRow
                 title={t.loyalty.registerLinkLabel}
                 url={registerUrl}
-                hint={t.loyalty.registerLinkHint}
+                hint={staffPinSet ? t.loyalty.registerLinkHintPin : t.loyalty.registerLinkHint}
                 copyLabel={t.loyalty.copyRegisterLink}
                 copiedText={t.loyalty.linkCopied}
                 qr

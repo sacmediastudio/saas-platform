@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { upsertCustomer } from "@/lib/customers";
+import { checkStampPin, stampNeedsPin } from "@/lib/loyalty-pin";
+import { getClientIp } from "@/lib/rate-limit";
 import { notifyPassUpdated } from "@/lib/apple-push";
 import { upsertLoyaltyObject, isGoogleWalletConfigured } from "@/lib/google-wallet";
 
@@ -13,13 +15,18 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const slug = searchParams.get("slug");
   const cardId = searchParams.get("cardId");
-  if (!slug || !cardId) return NextResponse.json({ error: "Faltan datos" }, { status: 400 });
+  if (!slug) return NextResponse.json({ error: "Faltan datos" }, { status: 400 });
 
   const tenant = await db.tenant.findUnique({
     where: { slug },
     select: { id: true, name: true, logoUrl: true, walletLogoUrl: true, buttonColor: true, themeTextColor: true, loyaltyEnabled: true, loyaltyVisitsNeeded: true, loyaltyReward: true },
   });
   if (!tenant || !tenant.loyaltyEnabled) return NextResponse.json({ error: "No disponible" }, { status: 404 });
+
+  const pinRequired = await stampNeedsPin(tenant.id);
+  // Sin cardId (primera vez en este dispositivo) la pantalla solo necesita
+  // saber si tiene que pedir el PIN.
+  if (!cardId) return NextResponse.json({ pinRequired });
 
   const card = await db.loyaltyCard.findUnique({ where: { id: cardId } });
   // El id guardado en el dispositivo puede pertenecer a OTRO negocio —
@@ -35,6 +42,7 @@ export async function GET(req: NextRequest) {
     stamps: card.stamps,
     visitsNeeded: tenant.loyaltyVisitsNeeded,
     reward: tenant.loyaltyReward,
+    pinRequired,
   });
 }
 
@@ -51,6 +59,14 @@ export async function POST(req: NextRequest) {
     select: { id: true, name: true, logoUrl: true, walletLogoUrl: true, buttonColor: true, themeTextColor: true, loyaltyEnabled: true, loyaltyVisitsNeeded: true, loyaltyReward: true },
   });
   if (!tenant || !tenant.loyaltyEnabled) return NextResponse.json({ error: "No disponible" }, { status: 404 });
+
+  // Antes de crear o tocar cualquier tarjeta.
+  if (await stampNeedsPin(tenant.id)) {
+    const result = await checkStampPin(tenant.id, getClientIp(req), body.pin);
+    if (result !== "ok") {
+      return NextResponse.json({ error: result }, { status: result === "too_many_attempts" ? 429 : 403 });
+    }
+  }
 
   let card;
   let isNewRegistration = false;

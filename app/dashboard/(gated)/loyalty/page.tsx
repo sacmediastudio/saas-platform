@@ -1,5 +1,6 @@
 import { requirePagePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { stampNeedsPin } from "@/lib/loyalty-pin";
 import LoyaltyView from "./loyalty-view";
 
 export default async function LoyaltyPage() {
@@ -19,8 +20,11 @@ export default async function LoyaltyPage() {
     orderBy: { stamps: "desc" },
   });
 
+  const staffPinSet = await stampNeedsPin(session.tenantId);
+
   return (
     <LoyaltyView
+      staffPinSet={staffPinSet}
       initialEnabled={tenant?.loyaltyEnabled ?? false}
       initialVisitsNeeded={tenant?.loyaltyVisitsNeeded ?? 6}
       initialReward={tenant?.loyaltyReward ?? "Tu próxima visita es gratis"}
