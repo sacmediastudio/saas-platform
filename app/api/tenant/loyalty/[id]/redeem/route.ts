@@ -24,6 +24,7 @@ export const POST = authRoute(async function POST(_req: Request, { params }: { p
     data: {
       stamps: Math.max(0, card.stamps - visitsNeeded),
       rewardsRedeemed: { increment: 1 },
+      visits: { create: { tenantId: session.tenantId, type: "REDEEM", source: "dashboard" } },
     },
   });
 

@@ -214,6 +214,7 @@ model Tenant {
   loyaltyVisitsNeeded Int           @default(6)
   loyaltyReward       String        @default("Tu próxima visita es gratis")
   loyaltyCards        LoyaltyCard[]
+  loyaltyVisits       LoyaltyVisit[]
 
   // "Postre gratis" (o cualquier premio) en el menú — captura nombre,
   // correo y WhatsApp de un cliente nuevo a cambio de un código de
@@ -823,9 +824,35 @@ model LoyaltyCard {
 
   tenant        Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   walletDevices WalletDeviceRegistration[]
+  visits        LoyaltyVisit[]
 
   @@unique([tenantId, customerEmail])
   @@map("loyalty_cards")
+}
+
+enum LoyaltyVisitType {
+  STAMP
+  REDEEM
+}
+
+// Historial de la tarjeta: un registro por cada sello y por cada canje. La
+// tarjeta solo guarda el total y la última visita; esto permite medir cuándo
+// regresa cada cliente. Los sellos anteriores a esta tabla no tienen registro.
+model LoyaltyVisit {
+  id        String           @id @default(cuid())
+  tenantId  String
+  cardId    String
+  type      LoyaltyVisitType
+  // De dónde vino: "tap" (en el local), "booking" (cita) o "dashboard" (canje).
+  source    String
+  createdAt DateTime         @default(now())
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  card   LoyaltyCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([cardId, createdAt])
+  @@map("loyalty_visits")
 }
 
 // Verificación de que quien pregunta por las tarjetas de sellos de un

@@ -88,7 +88,12 @@ export async function POST(req: NextRequest) {
 
   const updated = await db.loyaltyCard.update({
     where: { id: card.id },
-    data: { stamps: { increment: 1 }, lastVisitAt: new Date() },
+    data: {
+      stamps: { increment: 1 },
+      lastVisitAt: new Date(),
+      // En la misma operación: o quedan el sello y el registro, o ninguno.
+      visits: { create: { tenantId: tenant.id, type: "STAMP", source: "tap" } },
+    },
   });
 
   // No bloquea la respuesta al cliente — si Apple tarda en responder

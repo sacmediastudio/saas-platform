@@ -22,15 +22,22 @@ export async function addLoyaltyStamp(params: {
   // mayúsculas distintas no encontraría su propia tarjeta.
   const email = params.customerEmail.toLowerCase().trim();
 
-  const card = await db.loyaltyCard.upsert({
-    where: { tenantId_customerEmail: { tenantId: params.tenantId, customerEmail: email } },
-    update: { stamps: { increment: 1 }, lastVisitAt: new Date(), customerName: params.customerName },
-    create: {
-      tenantId: params.tenantId,
-      customerEmail: email,
-      customerName: params.customerName,
-      stamps: 1,
-    },
+  // En una transacción: o quedan el sello y su registro, o ninguno.
+  const card = await db.$transaction(async (tx) => {
+    const card = await tx.loyaltyCard.upsert({
+      where: { tenantId_customerEmail: { tenantId: params.tenantId, customerEmail: email } },
+      update: { stamps: { increment: 1 }, lastVisitAt: new Date(), customerName: params.customerName },
+      create: {
+        tenantId: params.tenantId,
+        customerEmail: email,
+        customerName: params.customerName,
+        stamps: 1,
+      },
+    });
+    await tx.loyaltyVisit.create({
+      data: { tenantId: params.tenantId, cardId: card.id, type: "STAMP", source: "booking" },
+    });
+    return card;
   });
 
   const visitsNeeded = tenant.loyaltyVisitsNeeded;
