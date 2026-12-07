@@ -30,6 +30,8 @@ export default function LoyaltyView({
   initialCards,
   staffPinSet,
   initialReceiptQr,
+  initialMinAmount,
+  currency,
 }: {
   initialEnabled: boolean;
   initialVisitsNeeded: number;
@@ -39,6 +41,8 @@ export default function LoyaltyView({
   initialCards: Card[];
   staffPinSet: boolean;
   initialReceiptQr: boolean;
+  initialMinAmount: number;
+  currency: string;
 }) {
   const { t } = useDashboardLang();
   const ask = useConfirm();
@@ -48,6 +52,8 @@ export default function LoyaltyView({
   const [reward, setReward] = useState(initialReward);
   const [walletLogoUrl, setWalletLogoUrl] = useState(initialWalletLogoUrl);
   const [receiptQr, setReceiptQr] = useState(initialReceiptQr);
+  // Texto, para poder borrar el campo; vacío significa sin mínimo.
+  const [minAmount, setMinAmount] = useState(initialMinAmount ? String(initialMinAmount) : "");
   // Lo que está guardado: la lista de clientes y el canje usan esto, no lo
   // que se está editando.
   const [stored, setStored] = useState({ visitsNeeded: initialVisitsNeeded, reward: initialReward });
@@ -81,9 +87,11 @@ export default function LoyaltyView({
     setSaved(false);
     setSaveError(null);
     const visitsNeeded = Number(visits);
+    const min = Number(minAmount.trim().replace(",", ".") || 0);
+    const minValid = Number.isFinite(min) && min >= 0 && min <= 100000;
     const valid = Number.isInteger(visitsNeeded) && visitsNeeded >= 2 && visitsNeeded <= 50 && !!reward.trim();
-    if (enabled && !valid) {
-      setSaveError(t.loyalty.invalidSettings);
+    if (enabled && (!valid || !minValid)) {
+      setSaveError(minValid ? t.loyalty.invalidSettings : t.loyalty.invalidMinAmount);
       return;
     }
     // Al apagar el programa, un campo a medio escribir no debe impedir guardar.
@@ -93,7 +101,13 @@ export default function LoyaltyView({
     const res = await fetch("/api/tenant/loyalty", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ enabled, ...next, walletLogoUrl, receiptQr }),
+      body: JSON.stringify({
+        enabled,
+        ...next,
+        walletLogoUrl,
+        receiptQr,
+        ...(minValid ? { minAmount: Math.round(min * 100) / 100 } : {}),
+      }),
     }).catch(() => null);
     if (res?.ok) {
       setStored(next);
@@ -187,6 +201,19 @@ export default function LoyaltyView({
                   <span className="font-semibold">{t.loyalty.receiptQr}</span>
                 </Checkbox>
                 <p className="text-xs text-ink/70 mt-1.5">{t.loyalty.receiptQrHint}</p>
+              </div>
+
+              <div>
+                <Field label={`${t.loyalty.minAmount} (${currency})`}>
+                  <Input
+                    inputMode="decimal"
+                    value={minAmount}
+                    onChange={(e) => setMinAmount(e.target.value)}
+                    placeholder="0"
+                    className="!w-28"
+                  />
+                </Field>
+                <p className="text-xs text-ink/70 mt-1.5">{t.loyalty.minAmountHint}</p>
               </div>
 
               {!staffPinSet && (

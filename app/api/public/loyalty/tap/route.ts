@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { upsertCustomer } from "@/lib/customers";
 import { checkStampPin, stampNeedsPin } from "@/lib/loyalty-pin";
 import { getClientIp } from "@/lib/rate-limit";
+import { formatCurrency } from "@/lib/currency";
 import { notifyPassUpdated } from "@/lib/apple-push";
 import { upsertLoyaltyObject, isGoogleWalletConfigured } from "@/lib/google-wallet";
 
@@ -19,14 +20,15 @@ export async function GET(req: NextRequest) {
 
   const tenant = await db.tenant.findUnique({
     where: { slug },
-    select: { id: true, name: true, logoUrl: true, walletLogoUrl: true, buttonColor: true, themeTextColor: true, loyaltyEnabled: true, loyaltyVisitsNeeded: true, loyaltyReward: true },
+    select: { id: true, name: true, logoUrl: true, walletLogoUrl: true, buttonColor: true, themeTextColor: true, loyaltyEnabled: true, loyaltyVisitsNeeded: true, loyaltyReward: true, loyaltyMinAmount: true, currency: true },
   });
   if (!tenant || !tenant.loyaltyEnabled) return NextResponse.json({ error: "No disponible" }, { status: 404 });
 
   const pinRequired = await stampNeedsPin(tenant.id);
   // Sin cardId (primera vez en este dispositivo) la pantalla solo necesita
   // saber si tiene que pedir el PIN.
-  if (!cardId) return NextResponse.json({ pinRequired });
+  const minPurchase = tenant.loyaltyMinAmount > 0 ? formatCurrency(tenant.loyaltyMinAmount, tenant.currency) : null;
+  if (!cardId) return NextResponse.json({ pinRequired, minPurchase });
 
   const card = await db.loyaltyCard.findUnique({ where: { id: cardId } });
   // El id guardado en el dispositivo puede pertenecer a OTRO negocio —
@@ -43,6 +45,7 @@ export async function GET(req: NextRequest) {
     visitsNeeded: tenant.loyaltyVisitsNeeded,
     reward: tenant.loyaltyReward,
     pinRequired,
+    minPurchase,
   });
 }
 

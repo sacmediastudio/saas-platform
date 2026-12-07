@@ -28,6 +28,7 @@ export default function LoyaltyTap({ slug }: { slug: string }) {
   const [email, setEmail] = useState("");
   const [pin, setPin] = useState("");
   const [pinRequired, setPinRequired] = useState(false);
+  const [minPurchase, setMinPurchase] = useState<string | null>(null);
   const [pinError, setPinError] = useState<"wrongPin" | "tooManyAttempts" | null>(null);
   const [lang, setLang] = useState<Lang>("es");
   useEffect(() => {
@@ -46,7 +47,10 @@ export default function LoyaltyTap({ slug }: { slug: string }) {
     const showRegister = () =>
       fetch(`/api/public/loyalty/tap?slug=${slug}`)
         .then((res) => res.json())
-        .then((data) => setPinRequired(Boolean(data.pinRequired)))
+        .then((data) => {
+          setPinRequired(Boolean(data.pinRequired));
+          setMinPurchase(data.minPurchase ?? null);
+        })
         .catch(() => {})
         .finally(() => setStatus("register"));
     if (!storedId) {
@@ -58,8 +62,9 @@ export default function LoyaltyTap({ slug }: { slug: string }) {
         if (!res.ok) throw new Error("not_found");
         return res.json();
       })
-      .then((data: CardInfo & { pinRequired?: boolean }) => {
+      .then((data: CardInfo & { pinRequired?: boolean; minPurchase?: string | null }) => {
         setPinRequired(Boolean(data.pinRequired));
+        setMinPurchase(data.minPurchase ?? null);
         setCard(data);
         setStatus("confirm");
       })
@@ -120,6 +125,8 @@ export default function LoyaltyTap({ slug }: { slug: string }) {
     }
   }
 
+  const minNote = minPurchase && <p className="text-xs text-center font-semibold mb-2">{t.minPurchase(minPurchase)}</p>;
+
   // No es type="password" para que el teléfono del cliente no ofrezca guardar
   // el PIN del personal.
   const pinField = pinRequired && (
@@ -130,6 +137,7 @@ export default function LoyaltyTap({ slug }: { slug: string }) {
       <p id="staff-pin-hint" className="text-xs text-center opacity-60 mb-2">
         {t.pinHint}
       </p>
+      {minNote}
       <input
         id="staff-pin"
         type="text"

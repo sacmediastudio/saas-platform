@@ -214,6 +214,8 @@ model Tenant {
   loyaltyVisitsNeeded Int           @default(6)
   loyaltyReward       String        @default("Tu próxima visita es gratis")
   loyaltyReceiptQr    Boolean       @default(false)
+  // Compra mínima para que un pedido sume sello; 0 = sin mínimo.
+  loyaltyMinAmount    Float         @default(0)
   loyaltyCards        LoyaltyCard[]
   loyaltyVisits       LoyaltyVisit[]
   loyaltyClaims       LoyaltyClaim[]

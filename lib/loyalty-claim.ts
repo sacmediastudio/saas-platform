@@ -23,13 +23,17 @@ export async function receiptClaimFor(orderId: string, tenantId: string): Promis
     where: { id: orderId, tenantId },
     select: {
       paidAt: true,
+      subtotal: true,
       total: true,
       refunds: { select: { id: true }, take: 1 },
-      tenant: { select: { loyaltyEnabled: true, loyaltyReceiptQr: true } },
+      tenant: { select: { loyaltyEnabled: true, loyaltyReceiptQr: true, loyaltyMinAmount: true } },
     },
   });
   if (!order?.paidAt || order.total <= 0 || order.refunds.length) return null;
   if (!order.tenant.loyaltyEnabled || !order.tenant.loyaltyReceiptQr) return null;
+  // El mínimo se compara con los productos (el envío no cuenta). Si no llega,
+  // el recibo sale sin QR (con margen por los decimales).
+  if (order.subtotal < order.tenant.loyaltyMinAmount - 0.001) return null;
 
   // Reimprimir muestra el mismo código: no se pueden fabricar sellos así.
   const claim = await db.loyaltyClaim.upsert({
