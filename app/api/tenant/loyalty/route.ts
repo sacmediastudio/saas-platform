@@ -10,7 +10,7 @@ export const GET = authRoute(async function GET() {
   const [tenant, cards] = await Promise.all([
     db.tenant.findUnique({
       where: { id: session.tenantId },
-      select: { loyaltyEnabled: true, loyaltyVisitsNeeded: true, loyaltyReward: true, walletLogoUrl: true },
+      select: { loyaltyEnabled: true, loyaltyVisitsNeeded: true, loyaltyReward: true, walletLogoUrl: true, loyaltyReceiptQr: true },
     }),
     db.loyaltyCard.findMany({
       where: { tenantId: session.tenantId },
@@ -23,6 +23,7 @@ export const GET = authRoute(async function GET() {
     visitsNeeded: tenant?.loyaltyVisitsNeeded ?? 6,
     reward: tenant?.loyaltyReward ?? "Tu próxima visita es gratis",
     walletLogoUrl: tenant?.walletLogoUrl ?? null,
+    receiptQr: tenant?.loyaltyReceiptQr ?? false,
     cards,
   });
 });
@@ -32,6 +33,7 @@ const schema = z.object({
   visitsNeeded: z.number().int().min(2).max(50),
   reward: z.string().min(1).max(200),
   walletLogoUrl: z.string().nullable().optional(),
+  receiptQr: z.boolean().optional(),
 });
 
 export const PUT = authRoute(async function PUT(req: NextRequest) {
@@ -48,6 +50,7 @@ export const PUT = authRoute(async function PUT(req: NextRequest) {
       loyaltyVisitsNeeded: parsed.data.visitsNeeded,
       loyaltyReward: parsed.data.reward,
       walletLogoUrl: parsed.data.walletLogoUrl,
+      loyaltyReceiptQr: parsed.data.receiptQr,
     },
   });
 

@@ -213,8 +213,10 @@ model Tenant {
   loyaltyEnabled      Boolean       @default(false)
   loyaltyVisitsNeeded Int           @default(6)
   loyaltyReward       String        @default("Tu próxima visita es gratis")
+  loyaltyReceiptQr    Boolean       @default(false)
   loyaltyCards        LoyaltyCard[]
   loyaltyVisits       LoyaltyVisit[]
+  loyaltyClaims       LoyaltyClaim[]
 
   // "Postre gratis" (o cualquier premio) en el menú — captura nombre,
   // correo y WhatsApp de un cliente nuevo a cambio de un código de
@@ -821,10 +823,13 @@ model LoyaltyCard {
   // qué dispositivos avisarles que hay una actualización pendiente —
   // sin esto no hay forma de responder bien al protocolo de PassKit.
   updatedAt       DateTime @updatedAt
+  // Cuándo aceptó recibir promociones; vacío = no aceptó.
+  marketingConsentAt DateTime?
 
   tenant        Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   walletDevices WalletDeviceRegistration[]
   visits        LoyaltyVisit[]
+  claims        LoyaltyClaim[]
 
   @@unique([tenantId, customerEmail])
   @@map("loyalty_cards")
@@ -853,6 +858,28 @@ model LoyaltyVisit {
   @@index([tenantId, createdAt])
   @@index([cardId, createdAt])
   @@map("loyalty_visits")
+}
+
+// Código del QR de un recibo: uno por pedido y de un solo uso.
+model LoyaltyClaim {
+  id        String    @id @default(cuid())
+  tenantId  String
+  orderId   String    @unique
+  code      String    @unique
+  // Cuándo se pagó el pedido: es la fecha de la visita.
+  visitAt   DateTime
+  expiresAt DateTime
+  claimedAt DateTime?
+  cardId    String?
+  createdAt DateTime  @default(now())
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  order  MenuOrder    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  card   LoyaltyCard? @relation(fields: [cardId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt])
+  @@index([cardId])
+  @@map("loyalty_claims")
 }
 
 // Verificación de que quien pregunta por las tarjetas de sellos de un
@@ -1074,6 +1101,7 @@ model MenuOrder {
   payments OrderPayment[]
   voids    OrderItemVoid[]
   refunds  OrderRefund[]
+  loyaltyClaim LoyaltyClaim?
 
   @@index([tenantId])
   @@index([tenantId, status])

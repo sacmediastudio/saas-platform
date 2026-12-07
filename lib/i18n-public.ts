@@ -61,6 +61,19 @@ export const publicTranslations = {
       missingVisits: (n: number, reward: string) =>
         `Te faltan ${n} visita${n === 1 ? "" : "s"} para: ${reward}`,
     },
+    loyaltyClaim: {
+      title: (business: string) => `Suma tu sello en ${business}`,
+      reward: (visits: number, reward: string) => `Con ${visits} sellos: ${reward}`,
+      submit: "Sumar mi sello",
+      notMe: "No soy yo",
+      consent: (business: string) => `Quiero recibir promociones de ${business} por correo. Puedo darme de baja cuando quiera.`,
+      privacy: "Política de privacidad",
+      used: "Este recibo ya se usó para sumar un sello.",
+      expired: "Este código venció. Los recibos valen 48 horas.",
+      refunded: "Este recibo tuvo un reembolso y no suma sello.",
+      invalid: "No reconocemos este código.",
+      alreadyToday: "Ya tienes el sello de ese día. Se suma uno por visita.",
+    },
     loyaltyTap: {
       loading: "Un momento...",
       registerTitle: "¡Bienvenido! Es tu primera vez acá",
@@ -147,6 +160,19 @@ export const publicTranslations = {
       won: "You completed your stamps! Claim your reward:",
       missingVisits: (n: number, reward: string) =>
         `${n} more visit${n === 1 ? "" : "s"} to go for: ${reward}`,
+    },
+    loyaltyClaim: {
+      title: (business: string) => `Get your stamp at ${business}`,
+      reward: (visits: number, reward: string) => `With ${visits} stamps: ${reward}`,
+      submit: "Add my stamp",
+      notMe: "That's not me",
+      consent: (business: string) => `I want to receive offers from ${business} by email. I can unsubscribe at any time.`,
+      privacy: "Privacy policy",
+      used: "This receipt was already used for a stamp.",
+      expired: "This code expired. Receipts are valid for 48 hours.",
+      refunded: "This receipt was refunded, so it doesn't add a stamp.",
+      invalid: "We don't recognize this code.",
+      alreadyToday: "You already have the stamp for that day. It's one per visit.",
     },
     loyaltyTap: {
       loading: "One moment...",

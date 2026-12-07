@@ -53,17 +53,26 @@ docker run --rm --network none --user root \
 
 consulta() { docker exec -i "$nombre" psql -X -q -tA -F '|' -v ON_ERROR_STOP=1 -U postgres -d ensayo; }
 
-# Por cada tabla: cantidad de filas y huella de todo su contenido.
-datos() {
+# Escribe, para cada tabla, la consulta que cuenta sus filas y saca la huella de
+# las columnas que tiene AHORA. Se genera antes de migrar y se repite igual después.
+huellas() {
   consulta <<'SQL'
-SELECT format('SELECT %L, count(*), coalesce(md5(string_agg(md5(t::text), %L ORDER BY md5(t::text))), %L) FROM public.%I t',
-              tablename, '', '-', tablename)
-FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' ORDER BY tablename
-\gexec
+SELECT format('SELECT %L, count(*), coalesce(md5(string_agg(md5(ROW(%s)::text), %L ORDER BY md5(ROW(%s)::text))), %L) FROM public.%I t;',
+              table_name, cols, '', cols, '-', table_name)
+FROM (
+  SELECT c.table_name, string_agg(format('t.%I', c.column_name), ', ' ORDER BY c.ordinal_position) AS cols
+  FROM information_schema.columns c
+  JOIN pg_tables p ON p.schemaname = c.table_schema AND p.tablename = c.table_name
+  WHERE c.table_schema = 'public' AND c.table_name <> '_prisma_migrations'
+  GROUP BY c.table_name
+) x
+ORDER BY table_name
 SQL
 }
+datos() { consulta < "$trabajo/huellas.sql"; }
 
-# Columnas, índices y restricciones; el primer campo es la tabla.
+# Columnas, índices y restricciones; el primer campo es la tabla. Las
+# restricciones NOT NULL (contype n) ya se ven en la columna.
 estructura() {
   consulta <<'SQL'
 SELECT table_name, 'columna', column_name, udt_name, is_nullable, coalesce(column_default, '')
@@ -73,7 +82,7 @@ SELECT tablename, 'índice', indexname, indexdef, '', '' FROM pg_indexes WHERE s
 UNION ALL
 SELECT c.relname, 'restricción', k.conname, pg_get_constraintdef(k.oid), '', ''
   FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid
-  WHERE k.connamespace = 'public'::regnamespace
+  WHERE k.connamespace = 'public'::regnamespace AND k.contype <> 'n'
 SQL
 }
 
@@ -82,6 +91,7 @@ comparar_esquema() {
   node "$cli" migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel "$1" --exit-code
 }
 
+huellas > "$trabajo/huellas.sql"
 datos > "$trabajo/datos.antes"
 estructura > "$trabajo/estructura.antes"
 cut -d'|' -f1 "$trabajo/datos.antes" > "$trabajo/tablas"
@@ -102,26 +112,39 @@ node prisma/migrar.mjs > "$trabajo/segunda.log" 2>&1 || { cat "$trabajo/segunda.
 grep -q "No pending migrations" "$trabajo/segunda.log" || { cat "$trabajo/segunda.log"; fallar "el segundo arranque volvió a cambiar algo"; }
 
 echo "6/6 Comprobando que no cambió nada de lo que ya existía..."
-datos > "$trabajo/datos.despues"
+datos > "$trabajo/datos.despues" || fallar "falta una columna o tabla que existía antes"
 estructura > "$trabajo/estructura.despues"
 
-# Solo las tablas que ya existían.
+cmp -s "$trabajo/datos.antes" "$trabajo/datos.despues" || {
+  diff "$trabajo/datos.antes" "$trabajo/datos.despues" | head -20 || true
+  fallar "cambiaron los datos de tablas existentes"
+}
+
+# Solo las tablas que ya existían: no puede faltar ni cambiar nada, y lo único
+# que se puede agregar son columnas.
 anteriores() { awk -F'|' 'NR == FNR { t[$1] = 1; next } $1 in t' "$trabajo/tablas" "$1" | LC_ALL=C sort; }
-for que in datos estructura; do
-  anteriores "$trabajo/$que.antes" > "$trabajo/a"
-  anteriores "$trabajo/$que.despues" > "$trabajo/b"
-  cmp -s "$trabajo/a" "$trabajo/b" || {
-    diff "$trabajo/a" "$trabajo/b" | cut -d'|' -f1-3 | head -20 || true
-    fallar "cambiaron los $que de tablas existentes"
-  }
-done
+anteriores "$trabajo/estructura.antes" > "$trabajo/a"
+anteriores "$trabajo/estructura.despues" > "$trabajo/b"
+LC_ALL=C comm -23 "$trabajo/a" "$trabajo/b" > "$trabajo/perdido"
+LC_ALL=C comm -13 "$trabajo/a" "$trabajo/b" > "$trabajo/agregado"
+[ ! -s "$trabajo/perdido" ] || {
+  cut -d'|' -f1-3 "$trabajo/perdido" | head -20 || true
+  fallar "cambió o desapareció algo de la estructura existente"
+}
+awk -F'|' '$2 != "columna" { print $1 "|" $2 "|" $3; mal = 1 } END { exit mal }' "$trabajo/agregado" ||
+  fallar "se agregó algo más que columnas a tablas existentes"
 comparar_esquema prisma/schema.prisma >/dev/null || fallar "después de migrar, la base no coincide con el esquema nuevo"
 
 filas=$(awk -F'|' '{ s += $2 } END { print s }' "$trabajo/datos.antes")
 echo
 echo "ENSAYO CORRECTO"
 echo "  Tablas que ya existían: $(wc -l < "$trabajo/tablas" | tr -d ' '), con $filas filas"
-echo "  Contenido y estructura: idénticos antes y después"
+echo "  Su contenido: idéntico antes y después"
+if [ -s "$trabajo/agregado" ]; then
+  echo "  Columnas nuevas:"
+  awk -F'|' '{ print "    " $1 "." $3 }' "$trabajo/agregado"
+fi
 echo "  Tablas nuevas:"
-awk -F'|' 'NR == FNR { t[$1] = 1; next } !($1 in t) { print "    " $1 " (" $2 " filas)" }' "$trabajo/tablas" "$trabajo/datos.despues"
+huellas > "$trabajo/huellas.sql"
+datos | awk -F'|' 'NR == FNR { t[$1] = 1; next } !($1 in t) { print "    " $1 " (" $2 " filas)"; n++ } END { if (!n) print "    ninguna" }' "$trabajo/tablas" -
 echo "  Duración de las migraciones: ${duracion} s"

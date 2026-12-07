@@ -1,6 +1,7 @@
 import { readFile } from "fs/promises";
 import path from "path";
 import satori from "satori";
+import QRCode from "qrcode";
 import sharp from "sharp";
 import { db } from "./db";
 import type { TicketStyle } from "./ticket-style";
@@ -36,6 +37,8 @@ export interface ReceiptData {
   payments: { method: "CASH" | "CARD"; amount: number; tendered: number | null }[];
   refunds?: { method: "CASH" | "CARD"; amount: number }[];
   printedAt: Date;
+  // Solo en el recibo impreso: QR para sumar el sello (ver lib/loyalty-claim.ts).
+  loyaltyQr?: { url: string; expiresAt: Date } | null;
 }
 
 export async function loadReceiptData(orderId: string, tenantId: string): Promise<ReceiptData | null> {
@@ -190,7 +193,23 @@ function orderTypeLabel(d: Pick<ReceiptData, "fulfillment" | "tableName">): stri
   return /^\d+$/.test(d.tableName) ? `Mesa ${d.tableName}` : d.tableName;
 }
 
-function buildTree(d: ReceiptData, logo: { src: string; width: number; height: number } | null): Node {
+// 7 puntos por cuadro ≈ 25 mm de lado en papel de 80 mm.
+async function qrImage(url: string): Promise<{ src: string; side: number } | null> {
+  try {
+    const png = await QRCode.toBuffer(url, { errorCorrectionLevel: "M", margin: 4, scale: 7 });
+    const { width } = await sharp(png).metadata();
+    return width ? { src: `data:image/png;base64,${png.toString("base64")}`, side: width } : null;
+  } catch {
+    // Mejor un recibo sin QR que ninguno.
+    return null;
+  }
+}
+
+function buildTree(
+  d: ReceiptData,
+  logo: { src: string; width: number; height: number } | null,
+  qr: { src: string; side: number } | null = null
+): Node {
   const sym = d.currencySymbol;
   const isDineIn = d.fulfillment === "DINE_IN";
   const typeLabel = orderTypeLabel(d);
@@ -270,6 +289,14 @@ function buildTree(d: ReceiptData, logo: { src: string; width: number; height: n
         ? [text([d.address, d.phone].filter(Boolean).join(" · "), { fontSize: 19, justifyContent: "center", textAlign: "center" })]
         : []),
       row(text(formatDate(d.printedAt), { fontSize: 20 }), text(`#${d.orderCode}`, { fontSize: 20 }), { marginTop: 18 }),
+      ...(qr && d.loyaltyQr
+        ? [
+            divider(),
+            text("Escanea y suma tu sello", { fontWeight: 700, fontSize: 30, justifyContent: "center", textAlign: "center" }),
+            el("div", { display: "flex", justifyContent: "center" }, el("img", {}, undefined, { src: qr.src, width: qr.side, height: qr.side })),
+            text(`Un solo uso · hasta el ${formatDate(d.loyaltyQr.expiresAt)}`, { fontWeight: 600, fontSize: 21, justifyContent: "center", textAlign: "center" }),
+          ]
+        : []),
     ]
   );
 }
@@ -286,7 +313,8 @@ export interface ReceiptRaster {
 
 export async function renderReceipt(d: ReceiptData): Promise<ReceiptRaster> {
   const logo = d.logoUrl ? await logoDataUri(d.logoUrl) : null;
-  return rasterize(buildTree(d, logo));
+  const qr = d.loyaltyQr ? await qrImage(d.loyaltyQr.url) : null;
+  return rasterize(buildTree(d, logo, qr));
 }
 
 async function rasterize(tree: Node): Promise<ReceiptRaster> {

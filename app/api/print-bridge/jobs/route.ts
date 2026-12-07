@@ -5,6 +5,7 @@ import { withAuthErrors } from "@/lib/api-route";
 import { CURRENCY_SYMBOL, loadReceiptData, renderReceipt, renderStationTicket } from "@/lib/receipt-render";
 import { ticketStyleFor } from "@/lib/ticket-style";
 import { encodeTicketAck } from "@/lib/print-ticket-ack";
+import { receiptClaimFor } from "@/lib/loyalty-claim";
 
 // GET /api/print-bridge/jobs — el Print Bridge (proceso en la red del
 // restaurante, ver zertoo-print-bridge/README.md) hace polling acá
@@ -187,6 +188,11 @@ export async function GET(req: Request) {
           }
           const data = await loadReceiptData(id, tenantId);
           if (!data) continue;
+          // El QR de sellos nunca debe impedir que salga el recibo.
+          data.loyaltyQr = await receiptClaimFor(id, tenantId).catch((err) => {
+            console.error("No se pudo preparar el QR de sellos:", err);
+            return null;
+          });
           const raster = await renderReceipt(data);
           receipts.push({
             orderId: id,

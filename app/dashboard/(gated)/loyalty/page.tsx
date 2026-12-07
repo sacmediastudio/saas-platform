@@ -12,6 +12,7 @@ export default async function LoyaltyPage() {
       loyaltyVisitsNeeded: true,
       loyaltyReward: true,
       walletLogoUrl: true,
+      loyaltyReceiptQr: true,
       slug: true,
     },
   });
@@ -25,6 +26,7 @@ export default async function LoyaltyPage() {
   return (
     <LoyaltyView
       staffPinSet={staffPinSet}
+      initialReceiptQr={tenant?.loyaltyReceiptQr ?? false}
       initialEnabled={tenant?.loyaltyEnabled ?? false}
       initialVisitsNeeded={tenant?.loyaltyVisitsNeeded ?? 6}
       initialReward={tenant?.loyaltyReward ?? "Tu próxima visita es gratis"}

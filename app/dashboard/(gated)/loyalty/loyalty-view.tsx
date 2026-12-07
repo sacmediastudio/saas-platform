@@ -29,6 +29,7 @@ export default function LoyaltyView({
   slug,
   initialCards,
   staffPinSet,
+  initialReceiptQr,
 }: {
   initialEnabled: boolean;
   initialVisitsNeeded: number;
@@ -37,6 +38,7 @@ export default function LoyaltyView({
   slug: string;
   initialCards: Card[];
   staffPinSet: boolean;
+  initialReceiptQr: boolean;
 }) {
   const { t } = useDashboardLang();
   const ask = useConfirm();
@@ -45,6 +47,7 @@ export default function LoyaltyView({
   const [visits, setVisits] = useState(String(initialVisitsNeeded));
   const [reward, setReward] = useState(initialReward);
   const [walletLogoUrl, setWalletLogoUrl] = useState(initialWalletLogoUrl);
+  const [receiptQr, setReceiptQr] = useState(initialReceiptQr);
   // Lo que está guardado: la lista de clientes y el canje usan esto, no lo
   // que se está editando.
   const [stored, setStored] = useState({ visitsNeeded: initialVisitsNeeded, reward: initialReward });
@@ -90,7 +93,7 @@ export default function LoyaltyView({
     const res = await fetch("/api/tenant/loyalty", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ enabled, ...next, walletLogoUrl }),
+      body: JSON.stringify({ enabled, ...next, walletLogoUrl, receiptQr }),
     }).catch(() => null);
     if (res?.ok) {
       setStored(next);
@@ -177,6 +180,13 @@ export default function LoyaltyView({
                     {t.loyalty.logoFailed}
                   </p>
                 )}
+              </div>
+
+              <div>
+                <Checkbox checked={receiptQr} onChange={(e) => setReceiptQr(e.target.checked)}>
+                  <span className="font-semibold">{t.loyalty.receiptQr}</span>
+                </Checkbox>
+                <p className="text-xs text-ink/70 mt-1.5">{t.loyalty.receiptQrHint}</p>
               </div>
 
               {!staffPinSet && (
