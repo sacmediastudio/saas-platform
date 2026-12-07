@@ -12,6 +12,7 @@ import { loadReceiptData } from "./receipt-render";
 import { buildReceiptEmail } from "./receipt-email";
 import { sendReceiptEmail } from "./email";
 import { ORDER_PAYMENT_CORS, orderJson as json } from "./order-payments";
+import { cents, sumAmounts as sum, summarizeSales } from "./sales-summary";
 
 // Ventas del día en Zertoo Orders: listado de recibos, reembolsos y envío
 // del recibo por correo. Todo exige el permiso de Pedidos.
@@ -19,8 +20,6 @@ import { ORDER_PAYMENT_CORS, orderJson as json } from "./order-payments";
 // Los errores devuelven 400/409 (nunca 401, que en la app cierra la
 // sesión) con un `code` estable para mostrarlos en el idioma del equipo.
 
-const cents = (n: number) => Math.round(n * 100) / 100;
-const sum = (rows: { amount: number }[]) => cents(rows.reduce((total, r) => total + r.amount, 0));
 const fail = (code: string, error: string, status = 400, extra: Record<string, unknown> = {}) =>
   json({ error, code, ...extra }, status);
 
@@ -79,18 +78,10 @@ export function handleSalesToday() {
     });
     const sales = orders.map(toSale);
 
-    const payments = orders.flatMap((o) => o.payments);
-    const refunds = orders.flatMap((o) => o.refunds);
-    const byMethod = (method: "CASH" | "CARD") =>
-      cents(sum(payments.filter((p) => p.method === method)) - sum(refunds.filter((r) => r.method === method)));
-    const gross = sum(payments);
-    const refunded = sum(refunds);
-
     return json({
       date,
       timeZone: tenant.timezone,
-      // Efectivo y tarjeta ya vienen con los reembolsos descontados.
-      summary: { count: sales.length, gross, refunded, net: cents(gross - refunded), cash: byMethod("CASH"), card: byMethod("CARD") },
+      summary: summarizeSales(orders),
       sales,
     });
   }, ORDER_PAYMENT_CORS);
