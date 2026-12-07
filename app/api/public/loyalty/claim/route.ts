@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { findClaim, redeemClaim } from "@/lib/loyalty-claim";
+import { sendReward } from "@/lib/loyalty-reward";
 import { upsertCustomer } from "@/lib/customers";
 import { notifyPassUpdated } from "@/lib/apple-push";
 import { upsertLoyaltyObject, isGoogleWalletConfigured } from "@/lib/google-wallet";
@@ -38,12 +39,13 @@ export async function GET(req: NextRequest) {
 }
 
 const schema = z.union([
-  z.object({ code: z.string().max(40), cardId: z.string().max(60), consent: z.boolean().optional() }),
+  z.object({ code: z.string().max(40), cardId: z.string().max(60), consent: z.boolean().optional(), lang: z.string().max(5).optional() }),
   z.object({
     code: z.string().max(40),
     name: z.string().trim().min(1).max(80),
     email: z.string().trim().email().max(120),
     consent: z.boolean().optional(),
+    lang: z.string().max(5).optional(),
   }),
 ]);
 
@@ -63,12 +65,14 @@ export async function POST(req: NextRequest) {
     visitAt: claim.visitAt,
     who: "cardId" in body ? { cardId: body.cardId } : { name: body.name, email: body.email.toLowerCase() },
     consent: Boolean(body.consent),
+    language: body.lang ?? "es",
   });
   if (!result.ok) {
     return NextResponse.json({ error: result.reason }, { status: result.reason === "card_not_found" ? 404 : 409 });
   }
 
-  const { card } = result;
+  const { card, rewardId } = result;
+  if (rewardId) void sendReward(rewardId);
   await upsertCustomer({ tenantId: claim.tenantId, email: card.customerEmail, name: card.customerName, source: "order" }).catch(
     (err) => console.error("No se pudo registrar el cliente:", err)
   );
@@ -82,6 +86,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     cardId: card.id,
     stamps: card.stamps,
-    justEarned: card.stamps >= claim.tenant.loyaltyVisitsNeeded,
+    justEarned: Boolean(rewardId) || card.stamps >= claim.tenant.loyaltyVisitsNeeded,
+    rewardSent: Boolean(rewardId),
   });
 }

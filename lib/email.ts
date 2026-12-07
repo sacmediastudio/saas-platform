@@ -300,6 +300,73 @@ export async function sendLoyaltyRewardEmail(params: {
   );
 }
 
+/** El código del premio (o el recordatorio de que está por vencer). */
+export async function sendRewardCodeEmail(params: {
+  to: string;
+  customerName: string | null;
+  businessName: string;
+  reward: string;
+  description: string | null;
+  imageUrl: string | null;
+  code: string;
+  expiresAt: Date;
+  timezone: string;
+  language: string;
+  reminder: boolean;
+}) {
+  const en = params.language === "en";
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  const until = new Intl.DateTimeFormat(en ? "en-US" : "es-419", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: params.timezone,
+  }).format(params.expiresAt);
+  const business = esc(params.businessName);
+  const subject = params.reminder
+    ? en
+      ? `Your reward at ${params.businessName} expires soon`
+      : `Tu premio en ${params.businessName} está por vencer`
+    : en
+      ? `You earned a reward at ${params.businessName}!`
+      : `¡Ganaste un premio en ${params.businessName}!`;
+  const intro = params.reminder
+    ? en
+      ? `You still have a reward waiting at <strong>${business}</strong>.`
+      : `Todavía tienes un premio esperándote en <strong>${business}</strong>.`
+    : en
+      ? `You completed your stamp card at <strong>${business}</strong>.`
+      : `Completaste tu tarjeta de sellos en <strong>${business}</strong>.`;
+  const image = params.imageUrl
+    ? `<img src="${esc(params.imageUrl)}" alt="" width="372" style="width: 100%; border-radius: 12px; margin: 0 0 12px;" />`
+    : "";
+
+  await sendEmail(
+    params.to,
+    subject,
+    `
+      <div style="font-family: sans-serif; max-width: 420px; margin: 0 auto; padding: 24px;">
+        <p style="font-size: 14px; color: #343233;">${en ? "Hi" : "Hola"}${params.customerName ? ` ${esc(params.customerName)}` : ""},</p>
+        <p style="font-size: 14px; color: #343233;">${intro}</p>
+        ${image}
+        <p style="font-size: 18px; font-weight: 700; color: #002D09; margin: 0 0 4px;">${esc(params.reward)}</p>
+        ${params.description ? `<p style="font-size: 13px; color: #666; margin: 0;">${esc(params.description)}</p>` : ""}
+        <div style="background: #E7FF00; border-radius: 12px; padding: 16px; margin: 20px 0; text-align: center;">
+          <p style="font-size: 12px; color: #002D09; margin: 0 0 4px;">${en ? "Your code" : "Tu código"}</p>
+          <p style="font-size: 28px; font-weight: 700; letter-spacing: 3px; color: #002D09; margin: 0; font-family: monospace;">${params.code}</p>
+        </div>
+        <p style="font-size: 14px; color: #343233;">${
+          en ? "Show this code at the register." : "Muestra este código en la caja."
+        }</p>
+        <p style="font-size: 13px; color: #888;">${
+          en ? `Single use. Valid until ${until}.` : `Se usa una sola vez. Válido hasta el ${until}.`
+        }</p>
+      </div>
+    `,
+    `Premio en ${params.businessName} para ${params.to}: ${params.reward}. Código ${params.code}, válido hasta ${until}.\nConfigura RESEND_API_KEY para enviar correos reales.`
+  );
+}
+
 /**
  * Correo de campaña de marketing (admin de Zertoo) — a diferencia de
  * los demás correos de este archivo, el asunto y el cuerpo son texto

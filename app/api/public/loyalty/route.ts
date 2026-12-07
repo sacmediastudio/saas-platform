@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { pendingRewards } from "@/lib/loyalty-reward";
 
 // GET /api/public/loyalty?slug=X&email=Y — el cliente consulta sus
 // propios sellos, sin necesidad de cuenta ni contraseña. Solo devuelve
@@ -37,5 +38,7 @@ export async function GET(req: NextRequest) {
     stamps: card?.stamps ?? 0,
     visitsNeeded: tenant.loyaltyVisitsNeeded,
     reward: tenant.loyaltyReward,
+    // Premios ganados y sin usar. Sin el código: ese solo va por correo.
+    pendingRewards: card ? (await pendingRewards(card.id)).map(({ name, expiresAt }) => ({ name, expiresAt })) : [],
   });
 }

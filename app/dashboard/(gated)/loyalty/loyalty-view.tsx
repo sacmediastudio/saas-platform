@@ -12,6 +12,7 @@ import PageHeader from "@/components/page-header";
 import { Button, FileButton, IconButton } from "@/components/button";
 import Field, { Checkbox, Input } from "@/components/field";
 import SaveBar from "@/components/save-bar";
+import RewardCard, { type RewardSettings } from "./reward-card";
 
 interface Card {
   id: string;
@@ -32,6 +33,10 @@ export default function LoyaltyView({
   initialReceiptQr,
   initialMinAmount,
   currency,
+  pendingRewards,
+  timezone,
+  rewardSettings,
+  stations,
 }: {
   initialEnabled: boolean;
   initialVisitsNeeded: number;
@@ -43,8 +48,12 @@ export default function LoyaltyView({
   initialReceiptQr: boolean;
   initialMinAmount: number;
   currency: string;
+  pendingRewards: Record<string, string>;
+  timezone: string;
+  rewardSettings: RewardSettings | null;
+  stations: { id: string; name: string }[];
 }) {
-  const { t } = useDashboardLang();
+  const { t, lang } = useDashboardLang();
   const ask = useConfirm();
   const [enabled, setEnabled] = useState(initialEnabled);
   // Texto, para que el campo se pueda borrar mientras se escribe.
@@ -248,6 +257,8 @@ export default function LoyaltyView({
         </form>
       </DashboardCard>
 
+      {enabled && rewardSettings && <RewardCard initial={rewardSettings} stations={stations} />}
+
       {enabled && (
         <DashboardCard>
           <h2 className="text-base font-semibold text-brand mb-4">{t.loyalty.customersWithStamps}</h2>
@@ -262,6 +273,13 @@ export default function LoyaltyView({
                     <p className="text-sm font-semibold">{c.customerName ?? c.customerEmail}</p>
                     {/* Sin nombre, el correo ya es el título: no se repite. */}
                     {c.customerName && <p className="text-xs text-ink/70 break-all">{c.customerEmail}</p>}
+                    {pendingRewards[c.id] && (
+                      <p className="text-xs font-semibold text-brand mt-0.5">
+                        {t.loyalty.rewardPending(
+                          new Date(pendingRewards[c.id]).toLocaleDateString(lang === "en" ? "en-US" : "es-419", { day: "numeric", month: "short", timeZone: timezone })
+                        )}
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
                     <span className="text-sm font-semibold">

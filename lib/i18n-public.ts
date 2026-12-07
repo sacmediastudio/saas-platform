@@ -60,6 +60,11 @@ export const publicTranslations = {
       won: "¡Completaste tus sellos! Reclama tu premio:",
       missingVisits: (n: number, reward: string) =>
         `Te faltan ${n} visita${n === 1 ? "" : "s"} para: ${reward}`,
+      pendingReward: (reward: string) => `Tienes un premio: ${reward}`,
+      pendingRewardHint: (date: string) => `Te enviamos el código a tu correo. Vence el ${date}.`,
+      resend: "Reenviar código",
+      resent: "Listo. Revisa tu correo (también la carpeta de spam).",
+      resendFailed: "No se pudo enviar. Espera unos minutos.",
     },
     loyaltyClaim: {
       title: (business: string) => `Suma tu sello en ${business}`,
@@ -93,6 +98,7 @@ export const publicTranslations = {
       successTitle: "¡Sello sumado!",
       rewardEarnedTitle: "¡Completaste tus sellos!",
       rewardEarnedSubtitle: (reward: string) => `Muéstrale esta pantalla al negocio para reclamar: ${reward}`,
+      rewardSent: "Te enviamos a tu correo el código de tu premio. Tienes 30 días para usarlo en la caja.",
       alreadyToday: "Ya sumaste un sello hoy — vuelve a probar mañana.",
       genericError: "Algo no funcionó. Prueba de nuevo.",
       notFound: "No encontramos tu tarjeta. Puede que el link haya cambiado.",
@@ -161,6 +167,11 @@ export const publicTranslations = {
       won: "You completed your stamps! Claim your reward:",
       missingVisits: (n: number, reward: string) =>
         `${n} more visit${n === 1 ? "" : "s"} to go for: ${reward}`,
+      pendingReward: (reward: string) => `You have a reward: ${reward}`,
+      pendingRewardHint: (date: string) => `We emailed you the code. It expires ${date}.`,
+      resend: "Send the code again",
+      resent: "Done. Check your email (and the spam folder).",
+      resendFailed: "Could not send it. Wait a few minutes.",
     },
     loyaltyClaim: {
       title: (business: string) => `Get your stamp at ${business}`,
@@ -194,6 +205,7 @@ export const publicTranslations = {
       successTitle: "Stamp added!",
       rewardEarnedTitle: "You completed your stamps!",
       rewardEarnedSubtitle: (reward: string) => `Show this screen to the business to claim: ${reward}`,
+      rewardSent: "We emailed you your reward code. You have 30 days to use it at the register.",
       alreadyToday: "You already got a stamp today — try again tomorrow.",
       genericError: "Something didn't work. Try again.",
       notFound: "We couldn't find your card. The link may have changed.",

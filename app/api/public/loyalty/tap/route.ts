@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { upsertCustomer } from "@/lib/customers";
+import { issueRewardIfDue, sendReward } from "@/lib/loyalty-reward";
 import { checkStampPin, stampNeedsPin } from "@/lib/loyalty-pin";
 import { getClientIp } from "@/lib/rate-limit";
 import { formatCurrency } from "@/lib/currency";
@@ -105,15 +106,21 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const updated = await db.loyaltyCard.update({
-    where: { id: card.id },
-    data: {
-      stamps: { increment: 1 },
-      lastVisitAt: new Date(),
-      // En la misma operación: o quedan el sello y el registro, o ninguno.
-      visits: { create: { tenantId: tenant.id, type: "STAMP", source: "tap" } },
-    },
+  // En una transacción: el sello, su registro y, si completa la tarjeta, el premio.
+  const cardId = card.id;
+  const { updated, rewardId } = await db.$transaction(async (tx) => {
+    const stamped = await tx.loyaltyCard.update({
+      where: { id: cardId },
+      data: {
+        stamps: { increment: 1 },
+        lastVisitAt: new Date(),
+        visits: { create: { tenantId: tenant.id, type: "STAMP", source: "tap" } },
+      },
+    });
+    const issued = await issueRewardIfDue(tx, tenant.id, cardId, String(body.lang));
+    return { updated: issued?.card ?? stamped, rewardId: issued?.rewardId };
   });
+  if (rewardId) void sendReward(rewardId);
 
   // No bloquea la respuesta al cliente — si Apple tarda en responder
   // el push, no tiene sentido que el empleado se quede esperando en
@@ -133,6 +140,7 @@ export async function POST(req: NextRequest) {
     stamps: updated.stamps,
     visitsNeeded: tenant.loyaltyVisitsNeeded,
     reward: tenant.loyaltyReward,
-    justEarned: updated.stamps >= tenant.loyaltyVisitsNeeded,
+    justEarned: Boolean(rewardId) || updated.stamps >= tenant.loyaltyVisitsNeeded,
+    rewardSent: Boolean(rewardId),
   });
 }

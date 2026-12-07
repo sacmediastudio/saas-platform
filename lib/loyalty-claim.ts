@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
+import { issueRewardIfDue } from "./loyalty-reward";
 
 // QR del recibo: cada pedido pagado tiene un código propio que suma un solo
 // sello. El recibo es la prueba de la visita, así que no pide PIN.
@@ -86,6 +87,7 @@ interface Redemption {
   visitAt: Date;
   who: { cardId: string } | { name: string; email: string };
   consent: boolean;
+  language: string;
 }
 
 /** Usa el código y suma el sello. Todo o nada: si se rechaza, el código sigue sin usar. */
@@ -100,9 +102,9 @@ export async function redeemClaim(params: Redemption) {
 }
 
 async function attempt(params: Redemption) {
-  const { claimId, tenantId, visitAt, who, consent } = params;
+  const { claimId, tenantId, visitAt, who, consent, language } = params;
   try {
-    const card = await db.$transaction(async (tx) => {
+    const result = await db.$transaction(async (tx) => {
       // Se marca primero: dos toques a la vez no pueden usar el mismo código.
       const taken = await tx.loyaltyClaim.updateMany({ where: { id: claimId, claimedAt: null }, data: { claimedAt: new Date() } });
       if (taken.count !== 1) throw new Rejected("used");
@@ -133,7 +135,7 @@ async function attempt(params: Redemption) {
       if (near > 0) throw new Rejected("already_today");
 
       await tx.loyaltyClaim.update({ where: { id: claimId }, data: { cardId: current.id } });
-      return tx.loyaltyCard.update({
+      const stamped = await tx.loyaltyCard.update({
         where: { id: current.id },
         data: {
           stamps: { increment: 1 },
@@ -143,8 +145,10 @@ async function attempt(params: Redemption) {
           visits: { create: { tenantId, type: "STAMP", source: "receipt", createdAt: visitAt } },
         },
       });
+      const issued = await issueRewardIfDue(tx, tenantId, current.id, language);
+      return { card: issued?.card ?? stamped, rewardId: issued?.rewardId };
     });
-    return { ok: true as const, card };
+    return { ok: true as const, ...result };
   } catch (err) {
     if (err instanceof Rejected) return { ok: false as const, reason: err.reason };
     throw err;

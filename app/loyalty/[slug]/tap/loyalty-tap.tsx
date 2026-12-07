@@ -15,6 +15,7 @@ interface CardInfo {
   visitsNeeded: number;
   reward: string;
   justEarned?: boolean;
+  rewardSent?: boolean;
 }
 
 type Status = "loading" | "register" | "confirm" | "confirming" | "success" | "error";
@@ -95,7 +96,7 @@ export default function LoyaltyTap({ slug }: { slug: string }) {
       const res = await fetch("/api/public/loyalty/tap", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...body, lang }),
       });
       const data = await res.json();
       // Problemas con el PIN: se queda en la misma pantalla para reintentar.
@@ -253,7 +254,7 @@ export default function LoyaltyTap({ slug }: { slug: string }) {
             <div className="w-full mt-6 border border-neutral-200 rounded-xl p-5 text-center bg-[#E7FF00]/10">
               <Gift size={28} className="mx-auto mb-2" aria-hidden />
               <p className="text-base font-bold mb-1">{t.rewardEarnedTitle}</p>
-              <p className="text-sm opacity-70">{t.rewardEarnedSubtitle(card.reward)}</p>
+              <p className="text-sm opacity-70">{card.rewardSent ? t.rewardSent : t.rewardEarnedSubtitle(card.reward)}</p>
             </div>
           ) : (
             <p className="text-base font-semibold mt-6">{t.successTitle}</p>

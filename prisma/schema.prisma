@@ -216,6 +216,14 @@ model Tenant {
   loyaltyReceiptQr    Boolean       @default(false)
   // Compra mínima para que un pedido sume sello; 0 = sin mínimo.
   loyaltyMinAmount    Float         @default(0)
+  // Premio con código: al completar la tarjeta se envía un código de un solo
+  // uso que se canjea en la caja por este producto (no está en el menú).
+  loyaltyRewardCodes       Boolean @default(false)
+  loyaltyRewardItem        String?
+  loyaltyRewardDescription String?
+  loyaltyRewardImageUrl    String?
+  loyaltyRewardStationId   String?
+  loyaltyRewards           LoyaltyReward[]
   loyaltyCards        LoyaltyCard[]
   loyaltyVisits       LoyaltyVisit[]
   loyaltyClaims       LoyaltyClaim[]
@@ -832,6 +840,7 @@ model LoyaltyCard {
   walletDevices WalletDeviceRegistration[]
   visits        LoyaltyVisit[]
   claims        LoyaltyClaim[]
+  rewards       LoyaltyReward[]
 
   @@unique([tenantId, customerEmail])
   @@map("loyalty_cards")
@@ -850,7 +859,8 @@ model LoyaltyVisit {
   tenantId  String
   cardId    String
   type      LoyaltyVisitType
-  // De dónde vino: "tap" (en el local), "booking" (cita) o "dashboard" (canje).
+  // De dónde vino: "tap" (en el local), "booking" (cita), "receipt" (QR del recibo), "orders" (premio
+  // canjeado en la caja) o "dashboard" (canje).
   source    String
   createdAt DateTime         @default(now())
 
@@ -1200,6 +1210,7 @@ model MenuOrderItem {
 
   order   MenuOrder           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   station PreparationStation? @relation(fields: [stationId], references: [id], onDelete: SetNull)
+  loyaltyReward LoyaltyReward?
 
   @@index([stationId])
   @@map("menu_order_items")
@@ -1559,4 +1570,33 @@ model ServiceReview {
   @@index([waiterId, createdAt])
   @@index([waiterId, deviceHash, createdAt])
   @@map("service_reviews")
+}
+
+// Un premio ganado. Se considera usado mientras su línea exista en una cuenta
+// que no esté cancelada: si se quita o se anula, el código vuelve a servir.
+model LoyaltyReward {
+  id           String    @id @default(cuid())
+  tenantId     String
+  cardId       String
+  code         String    @unique
+  // Copia de lo prometido: cambiar el premio después no altera los ya emitidos.
+  name         String
+  description  String?
+  imageUrl     String?
+  language     String    @default("es")
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  remindedAt   DateTime?
+  orderItemId  String?   @unique
+  redeemedAt   DateTime?
+  redeemedById String?
+
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  card      LoyaltyCard    @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  orderItem MenuOrderItem? @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([cardId])
+  @@index([expiresAt])
+  @@map("loyalty_rewards")
 }

@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { issueRewardIfDue, sendReward } from "./loyalty-reward";
 
 /**
  * Suma un sello a la tarjeta del cliente (identificado por su correo)
@@ -10,6 +11,7 @@ export async function addLoyaltyStamp(params: {
   tenantId: string;
   customerEmail: string;
   customerName: string;
+  language?: string;
 }): Promise<{ stamps: number; visitsNeeded: number; justEarnedReward: boolean } | null> {
   const tenant = await db.tenant.findUnique({
     where: { id: params.tenantId },
@@ -23,7 +25,7 @@ export async function addLoyaltyStamp(params: {
   const email = params.customerEmail.toLowerCase().trim();
 
   // En una transacción: o quedan el sello y su registro, o ninguno.
-  const card = await db.$transaction(async (tx) => {
+  const { card, rewardId } = await db.$transaction(async (tx) => {
     const card = await tx.loyaltyCard.upsert({
       where: { tenantId_customerEmail: { tenantId: params.tenantId, customerEmail: email } },
       update: { stamps: { increment: 1 }, lastVisitAt: new Date(), customerName: params.customerName },
@@ -37,10 +39,16 @@ export async function addLoyaltyStamp(params: {
     await tx.loyaltyVisit.create({
       data: { tenantId: params.tenantId, cardId: card.id, type: "STAMP", source: "booking" },
     });
-    return card;
+    const issued = await issueRewardIfDue(tx, params.tenantId, card.id, params.language ?? "es");
+    return { card: issued?.card ?? card, rewardId: issued?.rewardId };
   });
 
   const visitsNeeded = tenant.loyaltyVisitsNeeded;
+  // Con código, el correo del premio ya sale desde aquí.
+  if (rewardId) {
+    void sendReward(rewardId);
+    return { stamps: card.stamps, visitsNeeded, justEarnedReward: false };
+  }
   const justEarnedReward = card.stamps > 0 && card.stamps % visitsNeeded === 0;
 
   return { stamps: card.stamps, visitsNeeded, justEarnedReward };

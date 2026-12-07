@@ -15,7 +15,9 @@ export default function LoyaltyLookup({ slug }: { slug: string }) {
     stamps: number;
     visitsNeeded: number;
     reward: string;
+    pendingRewards?: { name: string; expiresAt: string }[];
   } | null>(null);
+  const [resend, setResend] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [lang, setLang] = useState<Lang>("es");
   useEffect(() => {
@@ -40,6 +42,7 @@ export default function LoyaltyLookup({ slug }: { slug: string }) {
       }
       const data = await res.json();
       setResult(data);
+      setResend("idle");
       setStatus("idle");
     } catch {
       setStatus("error");
@@ -47,6 +50,17 @@ export default function LoyaltyLookup({ slug }: { slug: string }) {
   }
 
   const hasReward = result && result.stamps >= result.visitsNeeded;
+  const pending = result?.pendingRewards ?? [];
+
+  async function resendCode() {
+    setResend("sending");
+    const res = await fetch("/api/public/loyalty/reward-resend", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug, email }),
+    }).catch(() => null);
+    setResend(res?.ok ? "sent" : "failed");
+  }
 
   return (
     <div className="max-w-sm mx-auto min-h-screen px-6 pt-16 flex flex-col items-center">
@@ -111,6 +125,27 @@ export default function LoyaltyLookup({ slug }: { slug: string }) {
           <div className="mb-4">
             <LoyaltyStampProgress stamps={result.stamps} visitsNeeded={result.visitsNeeded} />
           </div>
+
+          {pending.length > 0 && (
+            <div className="flex flex-col items-center gap-1.5 text-sm bg-[#E7FF00] text-[#002D09] rounded-lg py-3 px-3 mb-3">
+              <Gift size={18} aria-hidden />
+              {pending.map((r, i) => (
+                <div key={i}>
+                  <p className="font-semibold">{t.pendingReward(r.name)}</p>
+                  <p className="text-xs">
+                    {t.pendingRewardHint(new Date(r.expiresAt).toLocaleDateString(lang === "en" ? "en-US" : "es-419", { day: "numeric", month: "long" }))}
+                  </p>
+                </div>
+              ))}
+              {resend === "sent" || resend === "failed" ? (
+                <p role="status" className="text-xs">{resend === "sent" ? t.resent : t.resendFailed}</p>
+              ) : (
+                <button type="button" onClick={resendCode} disabled={resend === "sending"} className="text-xs font-semibold underline disabled:opacity-50">
+                  {t.resend}
+                </button>
+              )}
+            </div>
+          )}
 
           {hasReward ? (
             <div className="flex flex-col items-center gap-1.5 text-sm font-semibold bg-[#E7FF00] text-[#002D09] rounded-lg py-3 px-3">

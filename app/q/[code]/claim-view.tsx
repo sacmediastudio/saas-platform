@@ -27,7 +27,7 @@ export default function ClaimView({ code, slug }: { code: string; slug: string }
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [sending, setSending] = useState(false);
-  const [done, setDone] = useState<{ cardId: string; stamps: number; justEarned: boolean } | null>(null);
+  const [done, setDone] = useState<{ cardId: string; stamps: number; justEarned: boolean; rewardSent?: boolean } | null>(null);
   const [lang, setLang] = useState<Lang>("es");
   useEffect(() => {
     setLang(getStoredLang());
@@ -56,7 +56,7 @@ export default function ClaimView({ code, slug }: { code: string; slug: string }
       const res = await fetch("/api/public/loyalty/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(known ? { code, cardId: known.cardId, consent } : { code, name, email, consent }),
+        body: JSON.stringify(known ? { code, cardId: known.cardId, consent, lang } : { code, name, email, consent, lang }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -170,7 +170,7 @@ export default function ClaimView({ code, slug }: { code: string; slug: string }
             <div className="w-full mt-6 border border-neutral-200 rounded-xl p-5 text-center bg-[#E7FF00]/10">
               <Gift size={28} className="mx-auto mb-2" aria-hidden />
               <p className="text-base font-bold mb-1">{t.rewardEarnedTitle}</p>
-              <p className="text-sm opacity-70">{t.rewardEarnedSubtitle(info.reward)}</p>
+              <p className="text-sm opacity-70">{done.rewardSent ? t.rewardSent : t.rewardEarnedSubtitle(info.reward)}</p>
             </div>
           ) : (
             <p className="text-base font-semibold mt-6">{t.successTitle}</p>

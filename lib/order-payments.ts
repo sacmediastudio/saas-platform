@@ -32,7 +32,7 @@ const paymentsSchema = z.object({
         tendered: z.number().positive().optional(),
       })
     )
-    .min(1)
+    // Vacío solo para cerrar una cuenta en 0 (un premio): no hay nada que cobrar.
     .max(20),
 });
 
@@ -100,6 +100,7 @@ export function handleOrderPayment(req: NextRequest, orderId: string) {
       if (order.status === "REJECTED" || order.status === "CANCELLED") return { error: "Este pedido ya no está activo." };
       const alreadyPaid = order.payments.reduce((sum, p) => sum + p.amount, 0);
       if (alreadyPaid + newAmount > order.total + EPSILON) return { error: "El monto supera el total del pedido." };
+      if (parsed.data.payments.length === 0 && order.total > EPSILON) return { error: "Falta el pago de este pedido." };
 
       const fullyPaid = alreadyPaid + newAmount >= order.total - EPSILON;
       // «Para llevar» se puede cobrar antes de prepararlo: queda pagado pero
@@ -107,7 +108,7 @@ export function handleOrderPayment(req: NextRequest, orderId: string) {
       const isTakeout = order.fulfillment === "TAKEOUT";
       const closed = { status: "COMPLETED" as const, completedAt: new Date() };
 
-      await tx.orderPayment.createMany({
+      if (parsed.data.payments.length > 0) await tx.orderPayment.createMany({
         data: parsed.data.payments.map((p) => ({
           orderId: order.id,
           method: p.method,

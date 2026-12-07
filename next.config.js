@@ -6,6 +6,8 @@ const nextConfig = {
   // con ENOENT. Como paquetes externos se resuelven desde node_modules.
   experimental: {
     serverComponentsExternalPackages: ["satori", "harfbuzzjs", "sharp"],
+    // instrumentation.ts: recordatorios de premios por vencer.
+    instrumentationHook: true,
   },
   images: {
     // El dominio real de esta instalación es el bucket público de R2 de
