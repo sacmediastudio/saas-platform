@@ -26,7 +26,7 @@ export default async function OrdersPage() {
       },
     }),
     db.menuOrder.findMany({
-      where: { tenantId: session.tenantId },
+      where: { tenantId: session.tenantId, mergedIntoId: null },
       include: { items: true, location: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
       take: 200,

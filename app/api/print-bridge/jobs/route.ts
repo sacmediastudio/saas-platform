@@ -6,6 +6,7 @@ import { CURRENCY_SYMBOL, loadReceiptData, renderReceipt, renderStationTicket } 
 import { ticketStyleFor } from "@/lib/ticket-style";
 import { encodeTicketAck } from "@/lib/print-ticket-ack";
 import { receiptClaimFor } from "@/lib/loyalty-claim";
+import { placeName } from "@/lib/order-place";
 
 // GET /api/print-bridge/jobs — el Print Bridge (proceso en la red del
 // restaurante, ver zertoo-print-bridge/README.md) hace polling acá
@@ -121,7 +122,7 @@ export async function GET(req: Request) {
           currencySymbol: CURRENCY_SYMBOL[tenant.currency] ?? `${tenant.currency} `,
           orderCode: order.id.slice(-5).toUpperCase(),
           fulfillment: order.fulfillment,
-          tableName: order.table?.name ?? null,
+          tableName: placeName(order),
           waiterName: order.waiter?.name ?? null,
           customerName: order.customerName,
           customerPhone: order.customerPhone,

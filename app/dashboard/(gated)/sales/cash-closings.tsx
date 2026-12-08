@@ -89,6 +89,11 @@ export default function CashClosings({ report, includeOpen, timeZone }: { report
                     <dt className="text-ink/70">{c.cardSales}</dt>
                     <dd>{money(s.totals.cardSales - s.totals.cardRefunds)}</dd>
                   </div>
+                  {/* Los cierres anteriores a las transferencias no traen este dato. */}
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-ink/70">{c.transferSales}</dt>
+                    <dd>{money((s.totals.transferSales ?? 0) - (s.totals.transferRefunds ?? 0))}</dd>
+                  </div>
                 </dl>
 
                 <div className="pl-7 pb-3 text-xs text-ink/70 flex flex-col gap-1">

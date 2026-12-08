@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/auth";
 import { requireModuleEnabled } from "@/lib/modules";
 import { buildOrderItems } from "@/lib/order-builder";
 import { withAuthErrors } from "@/lib/api-route";
+import { userName } from "@/lib/order-opener";
 
 // Zertoo Waiter (orders.zertoo.app) llama a esto cross-origin cuando un
 // mesero manda un pedido a cocina — misma cookie de sesión compartida
@@ -91,13 +92,17 @@ export async function POST(req: NextRequest) {
     });
 
     if (existingOrder) {
+      const previousName =
+        !existingOrder.openedByName && existingOrder.waiterId ? await userName(session.tenantId, existingOrder.waiterId) : null;
       const order = await db.$transaction(async (tx) => {
         // Se suma sobre el total actual y solo si la cuenta sigue abierta:
         // entretanto pueden haber eliminado un producto o haberla cobrado.
         const updated = await tx.menuOrder.updateMany({
-          where: { id: existingOrder.id, paidAt: null, status: { in: [...OPEN_STATUSES] } },
+          where: { id: existingOrder.id, tableId: table.id, paidAt: null, status: { in: [...OPEN_STATUSES] } },
           data: {
             waiterId: waiter.id,
+            // Cuentas abiertas antes de guardar este dato: se conserva a quien la tenía.
+            openedByName: existingOrder.openedByName ?? previousName ?? waiter.name,
             subtotal: { increment: built.subtotal },
             total: { increment: built.subtotal },
             notes: data.notes ? [existingOrder.notes, data.notes].filter(Boolean).join(" / ") : undefined,
@@ -130,6 +135,7 @@ export async function POST(req: NextRequest) {
         tenantId: session.tenantId,
         tableId: table.id,
         waiterId: waiter.id,
+        openedByName: waiter.name,
         fulfillment: "DINE_IN",
         customerName: table.name,
         customerEmail: "",

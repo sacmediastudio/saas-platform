@@ -13,6 +13,7 @@ import { buildReceiptEmail } from "./receipt-email";
 import { sendReceiptEmail } from "./email";
 import { ORDER_PAYMENT_CORS, orderJson as json } from "./order-payments";
 import { cents, sumAmounts as sum, summarizeSales } from "./sales-summary";
+import { placeName } from "./order-place";
 
 // Ventas del día en Zertoo Orders: listado de recibos, reembolsos y envío
 // del recibo por correo. Todo exige el permiso de Pedidos.
@@ -49,7 +50,7 @@ function toSale(o: SaleRow) {
     status: o.status,
     customerName: o.customerName,
     customerEmail: o.customerEmail,
-    tableName: o.table?.name ?? null,
+    tableName: placeName(o),
     waiterName: o.waiter?.name ?? null,
     subtotal: o.subtotal,
     deliveryFee: o.deliveryFee,
@@ -116,7 +117,7 @@ async function cancelUnservedOrder(tx: Prisma.TransactionClient, order: SaleRow,
 const refundSchema = z.object({
   pin: z.string(),
   amount: z.number().positive().max(1_000_000),
-  method: z.enum(["CASH", "CARD"]),
+  method: z.enum(["CASH", "CARD", "TRANSFER"]),
   reason: z.string().trim().max(200).optional(),
 });
 

@@ -1052,6 +1052,7 @@ enum OrderStatus {
 enum PaymentMethod {
   CASH
   CARD
+  TRANSFER
 }
 
 // Un pedido hecho desde el menú público — se paga al retirar/recibir,
@@ -1075,6 +1076,9 @@ model MenuOrder {
   // no se pisan con datos inventados).
   tableId             String?
   waiterId            String?
+  // Quién abrió la cuenta. Es una copia del nombre: no cambia cuando otro
+  // mesero agrega productos ni si se elimina al empleado.
+  openedByName        String?
   notes               String?
   status              OrderStatus      @default(NEW)
   // Timestamp de cada transición de estado — nullable porque un pedido
@@ -1100,6 +1104,12 @@ model MenuOrder {
   // así nunca puede desincronizarse). PICKUP/DELIVERY nunca la usan —
   // esos se pagan al retirar/recibir, sin este paso.
   paidAt              DateTime?
+  // Cuenta abierta (por cobrar): salió de «Listos» sin cerrarse, o se creó
+  // con nombre propio. Libera la mesa (tableId queda en null).
+  parkedAt            DateTime?
+  // Cuenta que se fusionó en otra: sus productos y cobros pasaron a esa y
+  // esta fila solo queda como registro. No cuenta en reportes.
+  mergedIntoId        String?
   // Cola del recibo del cliente: se prende al quedar pagada (o al pedir
   // reimpresión) y la apaga el ack del Print Bridge cuando salió impreso.
   receiptPrintPending Boolean          @default(false)

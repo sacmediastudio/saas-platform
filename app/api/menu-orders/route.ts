@@ -7,7 +7,8 @@ import { authRoute } from "@/lib/api-route";
 export const GET = authRoute(async function GET() {
   const session = await requirePermission("ORDERS");
   const orders = await db.menuOrder.findMany({
-    where: { tenantId: session.tenantId },
+    // Las cuentas fusionadas quedaron en cero dentro de otra: no se listan.
+    where: { tenantId: session.tenantId, mergedIntoId: null },
     include: { items: true },
     orderBy: { createdAt: "desc" },
     take: 200,

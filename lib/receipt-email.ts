@@ -14,9 +14,11 @@ const WORDS = {
     total: "Total",
     cash: "Efectivo",
     card: "Tarjeta",
+    transfer: "Transferencia",
     change: "Cambio",
     refundCash: "Reembolso (efectivo)",
     refundCard: "Reembolso (tarjeta)",
+    refundTransfer: "Reembolso (transferencia)",
     net: "Total neto",
     thanks: "¡Gracias por tu compra!",
   },
@@ -29,9 +31,11 @@ const WORDS = {
     total: "Total",
     cash: "Cash",
     card: "Card",
+    transfer: "Transfer",
     change: "Change",
     refundCash: "Refund (cash)",
     refundCard: "Refund (card)",
+    refundTransfer: "Refund (transfer)",
     net: "Net total",
     thanks: "Thank you for your purchase!",
   },
@@ -65,7 +69,7 @@ export function buildReceiptEmail(d: ReceiptData, language: Language, timeZone: 
 
   const payments = d.payments
     .map((p) => {
-      if (p.method === "CARD") return line(w.card, money(p.amount));
+      if (p.method !== "CASH") return line(p.method === "CARD" ? w.card : w.transfer, money(p.amount));
       const change = p.tendered && p.tendered > p.amount + 0.005 ? line(w.change, money(p.tendered - p.amount)) : "";
       return line(w.cash, money(p.tendered ?? p.amount)) + change;
     })
@@ -73,7 +77,7 @@ export function buildReceiptEmail(d: ReceiptData, language: Language, timeZone: 
 
   const refunds = d.refunds ?? [];
   const refundRows = refunds.length
-    ? refunds.map((r) => line(r.method === "CASH" ? w.refundCash : w.refundCard, `-${money(r.amount)}`, "color:#b91c1c;")).join("") +
+    ? refunds.map((r) => line(r.method === "CASH" ? w.refundCash : r.method === "CARD" ? w.refundCard : w.refundTransfer, `-${money(r.amount)}`, "color:#b91c1c;")).join("") +
       line(w.net, money(d.total - refunds.reduce((sum, r) => sum + r.amount, 0)), "font-weight:700;")
     : "";
 

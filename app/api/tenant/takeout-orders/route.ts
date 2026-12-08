@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/auth";
 import { requireModuleEnabled } from "@/lib/modules";
 import { buildOrderItems } from "@/lib/order-builder";
 import { withAuthErrors } from "@/lib/api-route";
+import { userName } from "@/lib/order-opener";
 import { ORDER_PAYMENT_CORS, orderJson as json } from "@/lib/order-payments";
 
 export async function OPTIONS() {
@@ -53,6 +54,7 @@ export async function POST(req: NextRequest) {
       data: {
         tenantId: session.tenantId,
         waiterId: waiter?.id ?? null,
+        openedByName: await userName(session.tenantId, waiter?.id ?? session.userId),
         fulfillment: "TAKEOUT",
         customerName: data.customerName,
         customerEmail: "",

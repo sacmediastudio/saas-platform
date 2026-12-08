@@ -26,7 +26,7 @@ const paymentsSchema = z.object({
   payments: z
     .array(
       z.object({
-        method: z.enum(["CASH", "CARD"]),
+        method: z.enum(["CASH", "CARD", "TRANSFER"]),
         amount: z.number().positive(),
         // Solo efectivo: lo que entregó el cliente (para calcular el cambio).
         tendered: z.number().positive().optional(),
@@ -51,7 +51,8 @@ export async function lockOrder(tx: Prisma.TransactionClient, orderId: string) {
 
 // Una mesa la cobra quien tiene WAITER; un pedido de pickup/delivery,
 // quien tiene ORDERS (no hay mesero de por medio).
-// `salesToo`: también vale ORDERS en una mesa (reimprimir desde Ventas).
+// `salesToo`: también vale ORDERS en una mesa (reimprimir desde Ventas o enviar
+// a «Cuentas abiertas»). Una cuenta abierta la atiende cualquiera de los dos.
 export async function requireOrderAccess(orderId: string, { salesToo = false } = {}) {
   const base = await requireTenant();
   const order = await db.menuOrder.findFirst({
@@ -60,7 +61,7 @@ export async function requireOrderAccess(orderId: string, { salesToo = false } =
   });
   if (!order) return { ok: false as const, response: orderJson({ error: "Pedido no encontrado" }, 404) };
   const permission = order.fulfillment === "DINE_IN" ? "WAITER" : "ORDERS";
-  const session = salesToo
+  const session = salesToo || order.parkedAt
     ? await requirePermission("ORDERS").catch(() => requirePermission(permission))
     : await requirePermission(permission);
   await requireModuleEnabled(session.tenantId, "ORDERS");

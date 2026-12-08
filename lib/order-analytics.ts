@@ -132,11 +132,11 @@ export async function getOrderStats(
 
   const [currentOrders, previousOrders] = await Promise.all([
     db.menuOrder.findMany({
-      where: { tenantId, createdAt: { gte: rangeStart, lt: rangeEnd } },
+      where: { tenantId, mergedIntoId: null, createdAt: { gte: rangeStart, lt: rangeEnd } },
       select: { createdAt: true, total: true, fulfillment: true, refunds: { select: { amount: true } } },
     }),
     db.menuOrder.findMany({
-      where: { tenantId, createdAt: { gte: previousRangeStart, lt: rangeStart } },
+      where: { tenantId, mergedIntoId: null, createdAt: { gte: previousRangeStart, lt: rangeStart } },
       select: { total: true, refunds: { select: { amount: true } } },
     }),
   ]);

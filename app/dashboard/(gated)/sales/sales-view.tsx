@@ -52,6 +52,7 @@ export default function SalesView({
     { label: s.count, value: String(summary.count) },
     { label: s.cash, value: money(summary.cash) },
     { label: s.card, value: money(summary.card) },
+    { label: s.transfer, value: money(summary.transfer) },
     { label: s.refunded, value: money(summary.refunded) },
   ];
 
@@ -97,7 +98,7 @@ export default function SalesView({
       <DashboardCard>
         <p className="text-sm text-ink/70">{s.net}</p>
         <p className="text-3xl font-bold tracking-tight">{money(summary.net)}</p>
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+        <dl className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4">
           {stats.map((stat) => (
             <div key={stat.label} className="rounded-lg bg-surface p-3">
               <dt className="text-xs text-ink/70">{stat.label}</dt>
@@ -124,7 +125,7 @@ export default function SalesView({
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold break-words">{where(sale)}</span>
                       <span className="block text-xs text-ink/70">
-                        {[time(sale.paidAt), `#${sale.id.slice(-5).toUpperCase()}`, sale.methods.map((m) => (m === "CASH" ? s.cash : s.card)).join(" + ")]
+                        {[time(sale.paidAt), `#${sale.id.slice(-5).toUpperCase()}`, sale.methods.map((m) => (m === "CASH" ? s.cash : m === "CARD" ? s.card : s.transfer)).join(" + ")]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>
@@ -159,6 +160,7 @@ export default function SalesView({
                   <th scope="col" className="py-2 pl-4 font-medium">{s.count}</th>
                   <th scope="col" className="py-2 pl-4 font-medium">{s.cash}</th>
                   <th scope="col" className="py-2 pl-4 font-medium">{s.card}</th>
+                  <th scope="col" className="py-2 pl-4 font-medium">{s.transfer}</th>
                   <th scope="col" className="py-2 pl-4 font-medium">{s.refunded}</th>
                   <th scope="col" className="py-2 pl-4 font-medium">{s.net}</th>
                 </tr>
@@ -174,6 +176,7 @@ export default function SalesView({
                     <td className="pl-4">{d.count}</td>
                     <td className="pl-4">{money(d.cash)}</td>
                     <td className="pl-4">{money(d.card)}</td>
+                    <td className="pl-4">{money(d.transfer)}</td>
                     <td className="pl-4">{money(d.refunded)}</td>
                     <td className="pl-4 font-bold">{money(d.net)}</td>
                   </tr>

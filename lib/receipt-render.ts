@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import sharp from "sharp";
 import { db } from "./db";
 import type { TicketStyle } from "./ticket-style";
+import { placeName } from "./order-place";
 
 // Recibo del cliente (plantilla "recibo printer.pdf"): se arma como imagen
 // en el servidor y el Print Bridge solo manda los bytes a la impresora —
@@ -34,8 +35,8 @@ export interface ReceiptData {
   deliveryAddress: string | null;
   items: { name: string; quantity: number; price: number; addOns: string[]; notes: string | null }[];
   total: number;
-  payments: { method: "CASH" | "CARD"; amount: number; tendered: number | null }[];
-  refunds?: { method: "CASH" | "CARD"; amount: number }[];
+  payments: { method: "CASH" | "CARD" | "TRANSFER"; amount: number; tendered: number | null }[];
+  refunds?: { method: "CASH" | "CARD" | "TRANSFER"; amount: number }[];
   printedAt: Date;
   // Solo en el recibo impreso: QR para sumar el sello (ver lib/loyalty-claim.ts).
   loyaltyQr?: { url: string; expiresAt: Date } | null;
@@ -63,7 +64,7 @@ export async function loadReceiptData(orderId: string, tenantId: string): Promis
     currencySymbol: CURRENCY_SYMBOL[order.tenant.currency] ?? `${order.tenant.currency} `,
     orderCode: order.id.slice(-5).toUpperCase(),
     fulfillment: order.fulfillment,
-    tableName: order.table?.name ?? null,
+    tableName: placeName(order),
     waiterName: order.waiter?.name ?? null,
     customerName: order.customerName,
     customerPhone: order.customerPhone,
@@ -236,8 +237,8 @@ function buildTree(
 
   const paymentRows: Node[] = [];
   for (const p of d.payments) {
-    if (p.method === "CARD") {
-      paymentRows.push(row(text("Tarjeta", { fontSize: 24 }), text(money(sym, p.amount), { fontSize: 24 })));
+    if (p.method !== "CASH") {
+      paymentRows.push(row(text(p.method === "CARD" ? "Tarjeta" : "Transferencia", { fontSize: 24 }), text(money(sym, p.amount), { fontSize: 24 })));
     } else {
       paymentRows.push(row(text("Efectivo", { fontSize: 24 }), text(money(sym, p.tendered ?? p.amount), { fontSize: 24 })));
       if (p.tendered && p.tendered > p.amount + 0.005) {
@@ -249,7 +250,7 @@ function buildTree(
   const refunds = d.refunds ?? [];
   const refundRows: Node[] = refunds.map((r) =>
     row(
-      text(`Reembolso (${r.method === "CASH" ? "efectivo" : "tarjeta"})`, { fontSize: 24 }),
+      text(`Reembolso (${r.method === "CASH" ? "efectivo" : r.method === "CARD" ? "tarjeta" : "transferencia"})`, { fontSize: 24 }),
       text(`-${money(sym, r.amount)}`, { fontSize: 24 })
     )
   );

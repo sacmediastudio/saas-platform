@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { getDateLabelInTz, getDayBoundsInTz } from "./timezone";
 import { cents, sumAmounts, summarizeSales } from "./sales-summary";
+import { placeName } from "./order-place";
 
 // Historial de ventas del panel: totales de un rango de fechas, por día y, cuando
 // se mira un solo día, cada venta con sus productos.
@@ -71,7 +72,7 @@ export async function loadSalesHistory(tenantId: string, from: string, to: strin
             paidAt: o.paidAt!.toISOString(),
             fulfillment: o.fulfillment,
             customerName: o.customerName,
-            tableName: o.table?.name ?? null,
+            tableName: placeName(o),
             waiterName: o.waiter?.name ?? null,
             total: cents(o.total),
             refunded: sumAmounts(o.refunds),
