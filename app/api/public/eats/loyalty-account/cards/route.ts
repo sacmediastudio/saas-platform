@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { REWARD_STATE_SELECT, rewardState } from "@/lib/loyalty-reward";
 
 // GET /api/public/eats/loyalty-account/cards?email=X&token=Y — la
 // vista agregada de "Mis sellos": todas las tarjetas de un cliente en
@@ -34,6 +35,11 @@ export async function GET(req: NextRequest) {
       tenant: {
         select: { name: true, slug: true, logoUrl: true, loyaltyEnabled: true, loyaltyVisitsNeeded: true, loyaltyReward: true },
       },
+      rewards: {
+        where: { expiresAt: { gt: new Date() } },
+        orderBy: { expiresAt: "asc" },
+        select: { name: true, ...REWARD_STATE_SELECT },
+      },
     },
   });
 
@@ -48,6 +54,11 @@ export async function GET(req: NextRequest) {
       visitsNeeded: c.tenant.loyaltyVisitsNeeded,
       reward: c.tenant.loyaltyReward,
       rewardsRedeemed: c.rewardsRedeemed,
+      // Premios ya enviados por correo y sin usar. El código no se incluye:
+      // solo viaja en el correo del cliente.
+      pendingRewards: c.rewards
+        .filter((r) => rewardState(r) === "available")
+        .map((r) => ({ name: r.name, expiresAt: r.expiresAt })),
     })),
   });
 }
