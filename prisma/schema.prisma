@@ -224,6 +224,7 @@ model Tenant {
   loyaltyRewardImageUrl    String?
   loyaltyRewardStationId   String?
   loyaltyRewards           LoyaltyReward[]
+  cashSessions             CashSession[]
   loyaltyCards        LoyaltyCard[]
   loyaltyVisits       LoyaltyVisit[]
   loyaltyClaims       LoyaltyClaim[]
@@ -1599,4 +1600,65 @@ model LoyaltyReward {
   @@index([cardId])
   @@index([expiresAt])
   @@map("loyalty_rewards")
+}
+
+// Cierre de caja de Zertoo Orders: una sola caja por negocio. El dinero va en
+// Decimal y una caja cerrada no se vuelve a editar.
+model CashSession {
+  id       String  @id @default(cuid())
+  tenantId String
+  // Guarda el tenantId mientras la caja está abierta y queda en null al
+  // cerrarla: el índice único impide dos cajas abiertas a la vez.
+  openKey  String? @unique
+
+  // Monedas y tasa al abrir: cambiarlas después no altera los cierres.
+  currency          String
+  secondaryCurrency String?
+  secondaryRate     Decimal? @db.Decimal(12, 6)
+
+  openedAt         DateTime @default(now())
+  openedById       String
+  openedByName     String
+  openingMain      Decimal  @db.Decimal(12, 2)
+  openingSecondary Decimal  @default(0) @db.Decimal(12, 2)
+
+  closedAt         DateTime?
+  closedById       String?
+  closedByName     String?
+  countedMain      Decimal?  @db.Decimal(12, 2)
+  countedSecondary Decimal?  @db.Decimal(12, 2)
+  countedTotal     Decimal?  @db.Decimal(12, 2)
+  expectedTotal    Decimal?  @db.Decimal(12, 2)
+  difference       Decimal?  @db.Decimal(12, 2)
+  note             String?
+  // Foto de los totales al cerrar (ventas, reembolsos, movimientos).
+  totals           Json?
+
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  movements CashMovement[]
+
+  @@index([tenantId, openedAt])
+  @@map("cash_sessions")
+}
+
+// Entradas y salidas de efectivo que no son ventas. Solo se agregan.
+model CashMovement {
+  id          String        @id @default(cuid())
+  sessionId   String
+  direction   CashDirection
+  amount      Decimal       @db.Decimal(12, 2)
+  currency    String
+  reason      String
+  createdById String
+  createdAt   DateTime      @default(now())
+
+  session CashSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("cash_movements")
+}
+
+enum CashDirection {
+  IN
+  OUT
 }
