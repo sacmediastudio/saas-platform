@@ -4,10 +4,22 @@ import { requirePrintBridgeAuth } from "@/lib/print-bridge-auth";
 import { withAuthErrors } from "@/lib/api-route";
 import { CURRENCY_SYMBOL, loadReceiptData, logoRaster, qrRaster, renderReceipt, renderStationTicket, type StationTicketData } from "@/lib/receipt-render";
 import { receiptDoc, stationTicketDoc, type PrintDoc } from "@/lib/print-doc";
+import { printFormatFor } from "@/lib/print-format";
 import { ticketStyleFor } from "@/lib/ticket-style";
 import { encodeTicketAck } from "@/lib/print-ticket-ack";
 import { receiptClaimFor } from "@/lib/loyalty-claim";
 import { placeName } from "@/lib/order-place";
+
+// Para saber qué clientes consultan (la app de iPad o el programa de computadora) y
+// cómo se identifican: una línea por negocio y formato cada hora, sin datos del cliente.
+const loggedClients = new Map<string, number>();
+function logClientOnce(tenantId: string, format: string, userAgent: string | null) {
+  const key = `${tenantId}:${format}`;
+  const now = Date.now();
+  if (now - (loggedClients.get(key) ?? 0) < 60 * 60_000) return;
+  loggedClients.set(key, now);
+  console.log(`print-bridge: negocio ${tenantId.slice(-6)} consulta como ${format}, User-Agent: ${JSON.stringify((userAgent ?? "").slice(0, 120))}`);
+}
 
 // GET /api/print-bridge/jobs — el Print Bridge (proceso en la red del
 // restaurante, ver zertoo-print-bridge/README.md) hace polling acá
@@ -53,18 +65,18 @@ export async function GET(req: Request) {
       : [];
     const stationById = new Map(stations.map((s) => [s.id, s]));
 
-    // Tres maneras de recibir los tickets, según quién consulta:
-    //  - Sin encabezado (instalaciones viejas del programa de computadora): texto
-    //    plano en `jobs`, como siempre.
-    //  - `X-Print-Format: escpos` (programa de computadora, versión 2.1 o más): en
-    //    `jobs[].doc` y `receiptDocs` llegan los documentos en bloques, que el
-    //    programa convierte a ESC/POS con la letra de la impresora. El servidor no
-    //    dibuja nada pesado: solo el logo, que se guarda en caché, y el QR.
-    //  - La app de iPad (la identifica el motor de red de Apple, o
-    //    `X-Print-Format: image`): tickets y recibos dibujados como imagen.
-    const format = req.headers.get("x-print-format");
+    // Tres maneras de recibir los tickets (ver lib/print-format.ts):
+    //  - `escpos` (programa de computadora, versión 2.1 o más): en `jobs[].doc` y
+    //    `receiptDocs` llegan los documentos en bloques, que el programa convierte
+    //    a ESC/POS con la letra de la impresora. El servidor no dibuja nada pesado:
+    //    solo el logo, que se guarda en caché, y el QR.
+    //  - `image` (la app de iPad, y quien no se identifique): tickets y recibos
+    //    dibujados como imagen.
+    //  - `text` (programa de computadora antiguo): texto plano en `jobs`, como siempre.
+    const format = printFormatFor(req.headers);
+    logClientOnce(tenantId, format, req.headers.get("user-agent"));
     const sendDocs = format === "escpos";
-    const sendTicketsAsImage = !sendDocs && (/CFNetwork/i.test(req.headers.get("user-agent") ?? "") || format === "image");
+    const sendTicketsAsImage = format === "image";
     const tenant =
       sendTicketsAsImage || sendDocs
         ? await db.tenant.findUnique({ where: { id: tenantId }, select: { name: true, currency: true } })
