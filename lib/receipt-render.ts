@@ -144,9 +144,25 @@ function loadFonts() {
 
 // --- logo: descarga + pasa a 1-bit con difuminado Floyd–Steinberg, que es
 // lo que mejor conserva un logo a color en una térmica ---
-async function logoDataUri(logoUrl: string): Promise<{ src: string; width: number; height: number } | null> {
+type LogoBitmap = { px: Uint8Array; width: number; height: number };
+const LOGO_TTL_MS = 60 * 60 * 1000;
+const LOGO_CACHE_MAX = 200;
+const logoCache = new Map<string, { at: number; value: LogoBitmap | null }>();
+
+// El logo casi nunca cambia: se descarga y se pasa a 1 bit una sola vez por hora.
+async function logoBitmap(logoUrl: string): Promise<LogoBitmap | null> {
+  const hit = logoCache.get(logoUrl);
+  if (hit && Date.now() - hit.at < LOGO_TTL_MS) return hit.value;
+  const value = await buildLogoBitmap(logoUrl);
+  if (logoCache.size >= LOGO_CACHE_MAX) logoCache.delete(logoCache.keys().next().value as string);
+  // Un fallo también se recuerda un rato, para no reintentar la descarga en cada consulta.
+  logoCache.set(logoUrl, { at: Date.now(), value });
+  return value;
+}
+
+async function buildLogoBitmap(logoUrl: string): Promise<LogoBitmap | null> {
   try {
-    const res = await fetch(logoUrl);
+    const res = await fetch(logoUrl, { signal: AbortSignal.timeout(5000) });
     if (!res.ok) return null;
     const input = Buffer.from(await res.arrayBuffer());
     const { data, info } = await sharp(input)
@@ -174,22 +190,63 @@ async function logoDataUri(logoUrl: string): Promise<{ src: string; width: numbe
         }
       }
     }
-    const png = await sharp(Buffer.from(Uint8Array.from(px, (v) => (v < 128 ? 0 : 255))), {
-      raw: { width, height, channels: 1 },
-    })
-      .png()
-      .toBuffer();
-    return { src: `data:image/png;base64,${png.toString("base64")}`, width, height };
+    return { px: Uint8Array.from(px, (v) => (v < 128 ? 0 : 255)), width, height };
   } catch {
     // Mejor un recibo sin logo que ninguno.
     return null;
   }
 }
 
-// --- formato ---
-const money = (symbol: string, n: number) => `${symbol}${n.toFixed(2)}`;
+async function logoDataUri(logoUrl: string): Promise<{ src: string; width: number; height: number } | null> {
+  const bmp = await logoBitmap(logoUrl);
+  if (!bmp) return null;
+  const png = await sharp(Buffer.from(bmp.px), { raw: { width: bmp.width, height: bmp.height, channels: 1 } }).png().toBuffer();
+  return { src: `data:image/png;base64,${png.toString("base64")}`, width: bmp.width, height: bmp.height };
+}
 
-function formatDate(date: Date): string {
+/** Imagen lista para `GS v 0` (1 = negro, MSB primero), de ancho múltiplo de 8. */
+export interface EscposRaster {
+  bytesPerRow: number;
+  height: number;
+  dataBase64: string;
+}
+
+function packRaster(width: number, height: number, isBlack: (x: number, y: number) => boolean): EscposRaster {
+  const bytesPerRow = Math.ceil(width / 8);
+  const packed = Buffer.alloc(bytesPerRow * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) if (isBlack(x, y)) packed[y * bytesPerRow + (x >> 3)] |= 0x80 >> (x & 7);
+  }
+  return { bytesPerRow, height, dataBase64: packed.toString("base64") };
+}
+
+/** Logo del negocio para imprimir como imagen en una térmica (null si no hay o falla). */
+export async function logoRaster(logoUrl: string): Promise<EscposRaster | null> {
+  const bmp = await logoBitmap(logoUrl);
+  if (!bmp) return null;
+  return packRaster(bmp.width, bmp.height, (x, y) => bmp.px[y * bmp.width + x] === 0);
+}
+
+/** QR como imagen, para impresoras que no traen el comando nativo de QR. */
+export function qrRaster(url: string, scale = 6, margin = 4): EscposRaster | null {
+  try {
+    const qr = QRCode.create(url, { errorCorrectionLevel: "M" });
+    const n = qr.modules.size;
+    const side = (n + margin * 2) * scale;
+    return packRaster(side, side, (x, y) => {
+      const mx = Math.floor(x / scale) - margin;
+      const my = Math.floor(y / scale) - margin;
+      return mx >= 0 && my >= 0 && mx < n && my < n && qr.modules.data[my * n + mx] === 1;
+    });
+  } catch {
+    return null;
+  }
+}
+
+// --- formato ---
+export const money = (symbol: string, n: number) => `${symbol}${n.toFixed(2)}`;
+
+export function formatDate(date: Date): string {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-GB", {
       timeZone: RECEIPT_TIMEZONE,
@@ -222,7 +279,7 @@ const row = (left: unknown, right: unknown, style: Style = {}) =>
 const divider = () => el("div", { display: "flex", height: 2, backgroundColor: "#000", marginTop: 12, marginBottom: 12 });
 
 // Una mesa llamada solo con un número ("5") se imprime como "Mesa 5".
-function orderTypeLabel(d: Pick<ReceiptData, "fulfillment" | "tableName">): string {
+export function orderTypeLabel(d: Pick<ReceiptData, "fulfillment" | "tableName">): string {
   if (d.fulfillment === "TAKEOUT") return "Para llevar";
   if (d.fulfillment !== "DINE_IN") return d.fulfillment === "DELIVERY" ? "Delivery" : "Pickup";
   if (!d.tableName) return "Mesa";

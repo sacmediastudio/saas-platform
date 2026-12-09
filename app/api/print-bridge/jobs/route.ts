@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requirePrintBridgeAuth } from "@/lib/print-bridge-auth";
 import { withAuthErrors } from "@/lib/api-route";
-import { CURRENCY_SYMBOL, loadReceiptData, renderReceipt, renderStationTicket } from "@/lib/receipt-render";
+import { CURRENCY_SYMBOL, loadReceiptData, logoRaster, qrRaster, renderReceipt, renderStationTicket, type StationTicketData } from "@/lib/receipt-render";
+import { receiptDoc, stationTicketDoc, type PrintDoc } from "@/lib/print-doc";
 import { ticketStyleFor } from "@/lib/ticket-style";
 import { encodeTicketAck } from "@/lib/print-ticket-ack";
 import { receiptClaimFor } from "@/lib/loyalty-claim";
@@ -52,18 +53,22 @@ export async function GET(req: Request) {
       : [];
     const stationById = new Map(stations.map((s) => [s.id, s]));
 
-    // La app de iPad (la identifica el motor de red de Apple) ya sabe
-    // imprimir imágenes: a ella los tickets le llegan dibujados, junto con
-    // los recibos. El programa de computadora (zertoo-print-bridge) también
-    // sabe desde la versión 2, y lo pide con el encabezado
-    // `X-Print-Format: image`. Las instalaciones viejas del programa no lo
-    // mandan: siguen recibiendo los tickets como texto en `jobs`, así que
-    // actualizar el servidor primero no rompe a nadie.
-    const sendTicketsAsImage =
-      /CFNetwork/i.test(req.headers.get("user-agent") ?? "") || req.headers.get("x-print-format") === "image";
-    const tenant = sendTicketsAsImage
-      ? await db.tenant.findUnique({ where: { id: tenantId }, select: { name: true, currency: true } })
-      : null;
+    // Tres maneras de recibir los tickets, según quién consulta:
+    //  - Sin encabezado (instalaciones viejas del programa de computadora): texto
+    //    plano en `jobs`, como siempre.
+    //  - `X-Print-Format: escpos` (programa de computadora, versión 2.1 o más): en
+    //    `jobs[].doc` y `receiptDocs` llegan los documentos en bloques, que el
+    //    programa convierte a ESC/POS con la letra de la impresora. El servidor no
+    //    dibuja nada pesado: solo el logo, que se guarda en caché, y el QR.
+    //  - La app de iPad (la identifica el motor de red de Apple, o
+    //    `X-Print-Format: image`): tickets y recibos dibujados como imagen.
+    const format = req.headers.get("x-print-format");
+    const sendDocs = format === "escpos";
+    const sendTicketsAsImage = !sendDocs && (/CFNetwork/i.test(req.headers.get("user-agent") ?? "") || format === "image");
+    const tenant =
+      sendTicketsAsImage || sendDocs
+        ? await db.tenant.findUnique({ where: { id: tenantId }, select: { name: true, currency: true } })
+        : null;
     const imageTickets: {
       orderId: string;
       printer: { ipAddress: string; port: number } | null;
@@ -110,39 +115,53 @@ export async function GET(req: Request) {
       ...orders.flatMap((order) => buildJobs(order, order.items, false)),
     ];
 
-    const jobs = [];
+    function ticketDataFor(source: (typeof allJobs)[number]["source"], station: { name: string; ticketStyle: string | null }): StationTicketData {
+      const { order, items, voided } = source;
+      return {
+        style: ticketStyleFor(station),
+        businessName: tenant!.name,
+        stationName: station.name,
+        voided,
+        currencySymbol: CURRENCY_SYMBOL[tenant!.currency] ?? `${tenant!.currency} `,
+        orderCode: order.id.slice(-5).toUpperCase(),
+        fulfillment: order.fulfillment,
+        tableName: placeName(order),
+        waiterName: order.waiter?.name ?? null,
+        customerName: order.customerName,
+        customerPhone: order.customerPhone,
+        deliveryAddress: order.deliveryAddress,
+        orderNotes: voided ? null : order.notes,
+        items: items.map((i) => ({
+          name: i.name,
+          quantity: i.quantity,
+          price: i.price,
+          addOns: Array.isArray(i.addOns) ? (i.addOns as { name: string }[]).map((a) => a.name) : [],
+          notes: i.notes,
+        })),
+        printedAt: new Date(),
+      };
+    }
+
+    const jobs: (Omit<(typeof allJobs)[number], "source"> & { doc?: PrintDoc })[] = [];
     for (const { source, ...job } of allJobs) {
-      if (!tenant || !job.printer || !source.station) {
+      if (!tenant || !job.printer) {
+        jobs.push(job);
+        continue;
+      }
+      if (sendDocs) {
+        // Sin estación asignada también sale, con el estilo que sale del nombre.
+        const station = source.station ?? { name: "Sin estación", ticketStyle: null };
+        jobs.push({ ...job, doc: stationTicketDoc(ticketDataFor(source, station)) });
+        continue;
+      }
+      if (!source.station) {
         jobs.push(job);
         continue;
       }
       try {
-        const { order, station, items, voided } = source;
-        const raster = await renderStationTicket({
-          style: ticketStyleFor(station),
-          businessName: tenant.name,
-          stationName: station.name,
-          voided,
-          currencySymbol: CURRENCY_SYMBOL[tenant.currency] ?? `${tenant.currency} `,
-          orderCode: order.id.slice(-5).toUpperCase(),
-          fulfillment: order.fulfillment,
-          tableName: placeName(order),
-          waiterName: order.waiter?.name ?? null,
-          customerName: order.customerName,
-          customerPhone: order.customerPhone,
-          deliveryAddress: order.deliveryAddress,
-          orderNotes: voided ? null : order.notes,
-          items: items.map((i) => ({
-            name: i.name,
-            quantity: i.quantity,
-            price: i.price,
-            addOns: Array.isArray(i.addOns) ? (i.addOns as { name: string }[]).map((a) => a.name) : [],
-            notes: i.notes,
-          })),
-          printedAt: new Date(),
-        });
+        const raster = await renderStationTicket(ticketDataFor(source, source.station));
         imageTickets.push({
-          orderId: encodeTicketAck(order.id, items.map((i) => i.id)),
+          orderId: encodeTicketAck(source.order.id, source.items.map((i) => i.id)),
           printer: job.printer,
           bytesPerRow: raster.bytesPerRow,
           height: raster.height,
@@ -166,6 +185,8 @@ export async function GET(req: Request) {
       height?: number;
       dataBase64?: string;
     }[] = [];
+    // Modo `escpos`: el mismo recibo como documento en bloques.
+    const receiptDocs: { orderId: string; printer: { ipAddress: string; port: number } | null; doc: PrintDoc }[] = [];
     try {
       const pending = await db.menuOrder.findMany({
         where: { tenantId, receiptPrintPending: true, paidAt: { not: null } },
@@ -188,7 +209,8 @@ export async function GET(req: Request) {
           printers[0];
         for (const { id } of pending) {
           if (!printer) {
-            receipts.push({ orderId: id, printer: null });
+            if (sendDocs) receiptDocs.push({ orderId: id, printer: null, doc: [] });
+            else receipts.push({ orderId: id, printer: null });
             continue;
           }
           const data = await loadReceiptData(id, tenantId);
@@ -198,6 +220,19 @@ export async function GET(req: Request) {
             console.error("No se pudo preparar el QR de sellos:", err);
             return null;
           });
+          if (sendDocs) {
+            // El logo sale de la caché; el QR es instantáneo. Sin ellos el recibo sale igual.
+            const [logo, qr] = await Promise.all([
+              data.logoUrl ? logoRaster(data.logoUrl) : null,
+              data.loyaltyQr ? qrRaster(data.loyaltyQr.url) : null,
+            ]);
+            receiptDocs.push({
+              orderId: id,
+              printer: { ipAddress: printer.ipAddress, port: printer.port },
+              doc: receiptDoc(data, { logo, qr }),
+            });
+            continue;
+          }
           const raster = await renderReceipt(data);
           receipts.push({
             orderId: id,
@@ -212,6 +247,6 @@ export async function GET(req: Request) {
       console.error("No se pudieron preparar los recibos pendientes:", err);
     }
 
-    return NextResponse.json({ jobs, receipts: [...imageTickets, ...receipts] });
+    return NextResponse.json({ jobs, receipts: [...imageTickets, ...receipts], ...(sendDocs ? { receiptDocs } : {}) });
   });
 }
