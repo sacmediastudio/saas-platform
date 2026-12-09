@@ -367,12 +367,12 @@ export default function PublicMenu({
     return (
       <div
         key={`${featured ? "f-" : ""}${item.id}`}
-        className={`relative flex gap-3 rounded-[13px] border p-1.5 pr-2.5 shadow-[0_4px_16px_-10px_rgba(0,0,0,0.2)] ${soldOut ? "opacity-50" : ""}`}
+        className={`relative flex gap-3 rounded-2xl border p-2 pr-3 shadow-[0_2px_14px_-8px_rgba(0,0,0,0.18)] ${soldOut ? "opacity-50" : ""}`}
         style={{ backgroundColor: tenant.menuCardColor, borderColor: "color-mix(in srgb, currentColor 6%, transparent)" }}
       >
         {hasPhoto && (
           <div
-            className="relative aspect-[3/4] w-[30%] max-w-[120px] shrink-0 cursor-pointer self-start overflow-hidden rounded-[9px] bg-black/10 active:opacity-80"
+            className="relative aspect-[3/4] w-[30%] max-w-[120px] shrink-0 cursor-pointer self-start overflow-hidden rounded-xl bg-black/10 active:opacity-80"
             onClick={() => setZoomedItem(item)}
             role="button"
             tabIndex={0}
@@ -412,7 +412,7 @@ export default function PublicMenu({
 
         <div className={`flex min-w-0 flex-1 flex-col pb-1 pt-1.5 ${hasPhoto ? "" : "pl-3"}`}>
           <div className="flex items-start justify-between gap-2">
-            <p className="text-[15px] font-bold leading-tight">{resolveItemName(item, lang)}</p>
+            <p className="text-base font-bold leading-tight">{resolveItemName(item, lang)}</p>
             {!hasPhoto && (
               <button onClick={() => toggleWishlist(item.id)} aria-label={favLabel(liked)} className="relative shrink-0 p-1 before:absolute before:-inset-2 before:content-['']">
                 <Heart
@@ -493,86 +493,96 @@ export default function PublicMenu({
       className="min-h-screen"
       style={{ backgroundColor: tenant.themeBgColor, color: tenant.themeTextColor }}
     >
-      {/* Cabecera compacta: foto del local con logo, nombre, favoritos e idioma */}
-      <header className="relative h-[220px] overflow-hidden">
-        {tenant.contactPhone && (
-          <a
-            href={`tel:${tenant.contactPhone.replace(/\s+/g, "")}`}
-            aria-label={lang === "en" ? "Call" : "Llamar"}
-            className="absolute right-4 top-4 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-black/25 text-white backdrop-blur-md"
-          >
-            <Phone size={18} aria-hidden />
-          </a>
-        )}
+      {/* Portada del local con los controles flotantes arriba (llamar, favoritos, idioma) */}
+      <header className="relative h-[250px] overflow-hidden">
         {tenant.heroImageUrl ? (
           <SmartImage src={tenant.heroImageUrl} alt="" fill priority className="object-cover" sizes="100vw" />
         ) : (
           <div className="absolute inset-0" style={{ backgroundColor: tenant.themeTextColor, opacity: 0.9 }} />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/25 to-black/60" />
-        <div className="relative z-10 mx-auto flex h-full max-w-xl items-end px-5 pb-12">
-          <div className="flex w-full items-center gap-3">
-            {tenant.logoUrl ? (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={tenant.logoUrl} alt={tenant.name} className="h-full w-full object-cover" />
-              </div>
-            ) : (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-xl font-extrabold text-black/70">
-                {tenant.name.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <h1 className="line-clamp-2 text-xl font-extrabold leading-tight text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.4)]">{tenant.name}</h1>
-              {tenant.heroTagline && <p className="truncate text-sm text-white/80">{tenant.heroTagline}</p>}
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                onClick={() => setShowWishlistOnly((v) => !v)}
-                aria-label={lang === "en" ? "See favorites" : "Ver favoritos"}
-                className="relative flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur-md transition-colors before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']"
-                style={{
-                  backgroundColor: showWishlistOnly ? tenant.buttonColor : "rgba(0,0,0,0.28)",
-                  color: showWishlistOnly ? tenant.buttonTextColor : "#fff",
-                  borderColor: "rgba(255,255,255,0.5)",
-                }}
-              >
-                <Heart size={14} className={wishlist.length > 0 ? "fill-current" : ""} aria-hidden />
-                {wishlist.length}
-              </button>
-              <div className="flex items-center rounded-full border border-white/50 bg-white/25 p-0.5 text-xs font-bold backdrop-blur-md">
-                {(["ES", "EN"] as const).map((l) => {
-                  const value = l.toLowerCase() as Lang;
-                  const active = lang === value;
-                  return (
-                    <button
-                      key={l}
-                      type="button"
-                      onClick={() => {
-                        setLang(value);
-                        setStoredLang(value);
-                      }}
-                      aria-pressed={active}
-                      className="relative rounded-full px-2 py-1 transition-colors before:absolute before:-inset-x-0.5 before:-inset-y-3 before:content-['']"
-                      style={{
-                        backgroundColor: active ? tenant.buttonColor : "transparent",
-                        color: active ? tenant.buttonTextColor : "#fff",
-                      }}
-                    >
-                      {l}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/5 to-black/25" />
+        <div className="relative z-10 mx-auto flex max-w-xl items-center justify-end gap-2 px-4 pt-[max(16px,env(safe-area-inset-top))]">
+          <div className="flex items-center rounded-full border border-white/50 bg-black/25 p-0.5 text-xs font-bold backdrop-blur-md">
+            {(["ES", "EN"] as const).map((l) => {
+              const value = l.toLowerCase() as Lang;
+              const active = lang === value;
+              return (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => {
+                    setLang(value);
+                    setStoredLang(value);
+                  }}
+                  aria-pressed={active}
+                  className="relative rounded-full px-2.5 py-1.5 transition-colors before:absolute before:-inset-x-0.5 before:-inset-y-2 before:content-['']"
+                  style={{
+                    backgroundColor: active ? tenant.buttonColor : "transparent",
+                    color: active ? tenant.buttonTextColor : "#fff",
+                  }}
+                >
+                  {l}
+                </button>
+              );
+            })}
           </div>
+          <button
+            onClick={() => setShowWishlistOnly((v) => !v)}
+            aria-label={lang === "en" ? "See favorites" : "Ver favoritos"}
+            className="relative flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-full border px-3 text-xs font-bold text-white backdrop-blur-md transition-colors"
+            style={{
+              backgroundColor: showWishlistOnly ? tenant.buttonColor : "rgba(0,0,0,0.25)",
+              color: showWishlistOnly ? tenant.buttonTextColor : "#fff",
+              borderColor: "rgba(255,255,255,0.5)",
+            }}
+          >
+            <Heart size={18} className={wishlist.length > 0 ? "fill-current" : ""} aria-hidden />
+            {wishlist.length}
+          </button>
+          {tenant.contactPhone && (
+            <a
+              href={`tel:${tenant.contactPhone.replace(/\s+/g, "")}`}
+              aria-label={lang === "en" ? "Call" : "Llamar"}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-black/25 text-white backdrop-blur-md"
+            >
+              <Phone size={18} aria-hidden />
+            </a>
+          )}
         </div>
       </header>
 
       {/* Hoja con esquinas redondeadas que sube sobre la foto */}
-      <main className="relative -mt-7 rounded-t-[30px]" style={{ backgroundColor: tenant.themeBgColor }}>
+      <main className="relative -mt-7 rounded-t-[28px]" style={{ backgroundColor: tenant.themeBgColor }}>
+        {/* Identidad del local: logo flotante sobre el borde de la hoja y nombre */}
+        <div className="relative mx-auto max-w-xl px-5 pb-1 pt-12">
+          {tenant.logoUrl ? (
+            <div
+              className="absolute -top-9 left-5 flex h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-2xl border-[3px] bg-white shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)]"
+              style={{ borderColor: tenant.themeBgColor }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={tenant.logoUrl} alt={tenant.name} className="h-full w-full object-cover" />
+            </div>
+          ) : (
+            <div
+              className="absolute -top-9 left-5 flex h-[76px] w-[76px] items-center justify-center rounded-2xl border-[3px] bg-white text-2xl font-extrabold text-black/70 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)]"
+              style={{ borderColor: tenant.themeBgColor }}
+            >
+              {tenant.name.charAt(0).toUpperCase()}
+            </div>
+          )}
+          <h1 className="line-clamp-2 text-[26px] font-extrabold leading-[1.1] tracking-tight" style={{ color: tenant.menuPageTextColor }}>
+            {tenant.name}
+          </h1>
+          {tenant.heroTagline && (
+            <p className="mt-1 line-clamp-2 text-[14px] leading-snug" style={{ color: mutedText }}>
+              {tenant.heroTagline}
+            </p>
+          )}
+        </div>
+
         {/* Categorías: chips con ícono, pegajosas al hacer scroll */}
-        <nav ref={navRef} aria-label={lang === "en" ? "Menu categories" : "Categorías del menú"} className="sticky top-0 z-20 rounded-t-[30px]" style={{ backgroundColor: tenant.themeBgColor }}>
+        <nav ref={navRef} aria-label={lang === "en" ? "Menu categories" : "Categorías del menú"} className="sticky top-0 z-20" style={{ backgroundColor: tenant.themeBgColor }}>
           <div className="relative mx-auto max-w-xl px-5 pb-3 pt-4">
             {showLeftArrow && (
               <span
@@ -652,8 +662,8 @@ export default function PublicMenu({
 
       <div className="max-w-xl mx-auto px-5">
         {featuredItems.length > 0 && (
-          <section className="pt-8">
-            <h2 className="text-2xl font-extrabold leading-[1.15] tracking-tight" style={{ color: tenant.menuPageTextColor }}>
+          <section className="pt-6">
+            <h2 className="text-[17px] font-bold leading-tight tracking-[-0.2px]" style={{ color: tenant.menuPageTextColor }}>
               {lang === "en" ? "Featured" : "Destacados"}
             </h2>
             <div className="mt-4 flex flex-col gap-3">{featuredItems.map((item) => renderItem(item, true))}</div>
@@ -669,10 +679,10 @@ export default function PublicMenu({
                 sectionRefs.current[cat.id] = el;
               }}
               data-category-id={cat.id}
-              className="pb-4 pt-8"
+              className="pb-3 pt-6"
             >
               <div className="flex items-start justify-between gap-3">
-                <h2 className="text-2xl font-extrabold leading-[1.15] tracking-tight" style={{ color: tenant.menuPageTextColor }}>
+                <h2 className="text-[17px] font-bold leading-tight tracking-[-0.2px]" style={{ color: tenant.menuPageTextColor }}>
                   {categoryLabel(cat)}
                 </h2>
                 {catIndex === 0 && waiterReviewsAvailable && (
@@ -888,8 +898,13 @@ export default function PublicMenu({
       {tenant.orderingEnabled && !checkoutOpen && (
         <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
           <div
-            className="mx-auto flex max-w-xl items-center gap-3 rounded-[32px] border p-2.5 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.35)]"
-            style={{ backgroundColor: tenant.menuCardColor, borderColor: "color-mix(in srgb, currentColor 8%, transparent)" }}
+            className="mx-auto flex max-w-xl items-center gap-3 rounded-[32px] border p-2.5 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150"
+            style={{
+              // Vidrio: el color de la tarjeta al 80 % deja ver (desenfocado) lo que pasa por detrás.
+              backgroundColor: `color-mix(in srgb, ${tenant.menuCardColor} 80%, transparent)`,
+              borderColor: "color-mix(in srgb, currentColor 10%, transparent)",
+              borderTopColor: "rgba(255,255,255,0.55)",
+            }}
           >
             <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-black/[0.05]">
               <ShoppingCart size={24} aria-hidden />
