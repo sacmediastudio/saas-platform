@@ -772,6 +772,28 @@ model AppHomeText {
   @@map("app_home_texts")
 }
 
+// Visitas anónimas a la versión web de Zertoo Eats (app.zertooeats.com) para
+// el panel de métricas del admin. NO guarda IP, navegador ni ningún dato
+// personal: solo un identificador aleatorio que el propio navegador genera
+// (visitorId) para poder contar personas distintas.
+//   kind VISIT    → entró a la web (una por sesión de 30 min)
+//   kind BUSINESS → abrió la ficha de un restaurante (tenantSlug)
+//   kind CATEGORY → eligió una categoría de comida (category)
+model WebEvent {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  kind       String
+  visitorId  String
+  tenantSlug String?
+  category   String?
+  lang       String?
+
+  @@index([createdAt])
+  @@index([kind, createdAt])
+  @@index([tenantSlug, createdAt])
+  @@map("web_events")
+}
+
 // Video corto ("reel") de un negocio para Zertoo Eats: máximo 3 por
 // negocio y 15 segundos cada uno (lo hace cumplir la API, ver
 // lib/reels.ts). El video y su imagen de portada viven en el mismo
