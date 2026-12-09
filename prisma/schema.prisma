@@ -757,6 +757,21 @@ model AppPopup {
   @@map("app_popups")
 }
 
+// Textos editables del inicio de la app de Zertoo Eats: el saludo grande que
+// ve quien no ha iniciado sesión ("¿Hambre?" + "Tenemos opciones."). Es una
+// sola fila (id "home"). Cada campo vacío (null) hace que la app use el
+// texto que trae de fábrica en ese idioma.
+model AppHomeText {
+  id         String   @id @default("home")
+  titleEs    String?
+  subtitleEs String?
+  titleEn    String?
+  subtitleEn String?
+  updatedAt  DateTime @updatedAt
+
+  @@map("app_home_texts")
+}
+
 // Video corto ("reel") de un negocio para Zertoo Eats: máximo 3 por
 // negocio y 15 segundos cada uno (lo hace cumplir la API, ver
 // lib/reels.ts). El video y su imagen de portada viven en el mismo
