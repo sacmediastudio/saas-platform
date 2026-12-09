@@ -47,6 +47,8 @@ export default function CashClosings({ report, includeOpen, timeZone }: { report
           const lines: [string, number][] = [
             [c.opening, s.totals.opening],
             [c.cashSales, s.totals.cashSales],
+            // Los cierres anteriores a las propinas no traen este dato.
+            ...((s.totals.cashTips ?? 0) > 0 ? ([[c.cashTips, s.totals.cashTips]] as [string, number][]) : []),
             [c.cashRefunds, 0 - s.totals.cashRefunds],
             [c.paidIn, s.totals.paidIn],
             [c.paidOut, 0 - s.totals.paidOut],
@@ -94,6 +96,18 @@ export default function CashClosings({ report, includeOpen, timeZone }: { report
                     <dt className="text-ink/70">{c.transferSales}</dt>
                     <dd>{money((s.totals.transferSales ?? 0) - (s.totals.transferRefunds ?? 0))}</dd>
                   </div>
+                  {(s.totals.cardTips ?? 0) > 0 && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-ink/70">{c.cardTips}</dt>
+                      <dd>{money(s.totals.cardTips)}</dd>
+                    </div>
+                  )}
+                  {(s.totals.transferTips ?? 0) > 0 && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-ink/70">{c.transferTips}</dt>
+                      <dd>{money(s.totals.transferTips)}</dd>
+                    </div>
+                  )}
                 </dl>
 
                 <div className="pl-7 pb-3 text-xs text-ink/70 flex flex-col gap-1">

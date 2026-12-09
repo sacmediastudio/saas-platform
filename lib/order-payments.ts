@@ -28,7 +28,11 @@ const paymentsSchema = z.object({
       z.object({
         method: z.enum(["CASH", "CARD", "TRANSFER"]),
         amount: z.number().positive(),
-        // Solo efectivo: lo que entregó el cliente (para calcular el cambio).
+        // Propina voluntaria que deja el cliente con esta parte, en el mismo
+        // método. Va aparte del monto: no cuenta para el total del pedido.
+        tipAmount: z.number().min(0).max(1_000_000).optional(),
+        // Solo efectivo: lo que entregó el cliente, ya con la propina (para
+        // calcular el cambio).
         tendered: z.number().positive().optional(),
       })
     )
@@ -85,7 +89,7 @@ export function handleOrderPayment(req: NextRequest, orderId: string) {
     if (!access.ok) return access.response;
 
     for (const p of parsed.data.payments) {
-      if (p.tendered !== undefined && (p.method !== "CASH" || p.tendered < p.amount - EPSILON)) {
+      if (p.tendered !== undefined && (p.method !== "CASH" || p.tendered < p.amount + (p.tipAmount ?? 0) - EPSILON)) {
         return orderJson({ error: "El efectivo recibido no puede ser menor al monto." }, 400);
       }
     }
@@ -114,6 +118,8 @@ export function handleOrderPayment(req: NextRequest, orderId: string) {
           orderId: order.id,
           method: p.method,
           amount: p.amount,
+          // En centavos: la propina se suma en el cierre de caja y en los reportes.
+          tipAmount: Math.round((p.tipAmount ?? 0) * 100) / 100,
           tendered: p.method === "CASH" ? p.tendered ?? null : null,
         })),
       });

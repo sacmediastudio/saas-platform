@@ -12,7 +12,7 @@ import { loadReceiptData } from "./receipt-render";
 import { buildReceiptEmail } from "./receipt-email";
 import { sendReceiptEmail } from "./email";
 import { ORDER_PAYMENT_CORS, orderJson as json } from "./order-payments";
-import { cents, sumAmounts as sum, summarizeSales } from "./sales-summary";
+import { cents, sumAmounts as sum, sumTips, summarizeSales } from "./sales-summary";
 import { placeName } from "./order-place";
 
 // Ventas del día en Zertoo Orders: listado de recibos, reembolsos y envío
@@ -59,7 +59,8 @@ function toSale(o: SaleRow) {
     refunded,
     refundable: cents(Math.max(0, paid - refunded)),
     items: o.items.map((i) => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity, addOns: i.addOns, notes: i.notes })),
-    payments: o.payments.map((p) => ({ id: p.id, method: p.method, amount: p.amount })),
+    tips: sumTips(o.payments),
+    payments: o.payments.map((p) => ({ id: p.id, method: p.method, amount: p.amount, tipAmount: p.tipAmount })),
     refunds: o.refunds.map((r) => ({ id: r.id, method: r.method, amount: r.amount, reason: r.reason, createdAt: r.createdAt })),
   };
 }

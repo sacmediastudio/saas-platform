@@ -109,6 +109,22 @@ export default function SalesView({
         <p className="text-xs text-ink/70 mt-3">{s.note}</p>
       </DashboardCard>
 
+      {summary.tips > 0 && (
+        <DashboardCard>
+          <p className="text-sm text-ink/70">{s.tips}</p>
+          <p className="text-2xl font-bold tracking-tight">{money(summary.tips)}</p>
+          <h2 className="text-sm font-semibold mt-4 mb-1">{s.tipsByWaiter}</h2>
+          <ul className="divide-y divide-black/[0.06] text-sm tabular-nums">
+            {history.tipsByWaiter.map((w) => (
+              <li key={w.name ?? ""} className="flex justify-between gap-3 py-2">
+                <span className="min-w-0 break-words">{w.name ?? s.noWaiter}</span>
+                <span className="shrink-0 font-medium">{money(w.tips)}</span>
+              </li>
+            ))}
+          </ul>
+        </DashboardCard>
+      )}
+
       {summary.count === 0 ? (
         <DashboardCard>
           <p className="text-sm text-ink/70">{s.empty}</p>
@@ -142,6 +158,7 @@ export default function SalesView({
                         <span className="shrink-0">{money(item.price * item.quantity)}</span>
                       </p>
                     ))}
+                    {sale.tips > 0 && <p className="flex justify-between gap-3 mt-1 text-ink/70"><span>{s.tips}</span><span>{money(sale.tips)}</span></p>}
                     {sale.waiterName && <p className="text-xs text-ink/70 mt-2">{s.waiter(sale.waiterName)}</p>}
                   </div>
                 </details>

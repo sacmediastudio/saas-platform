@@ -65,6 +65,12 @@ async function currencies(tenantId: string) {
   };
 }
 
+/** Propina sugerida al cobrar: activada o no y con qué porcentajes. */
+export async function tipsConfig(tenantId: string) {
+  const t = await db.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { tipsEnabled: true, tipPercents: true } });
+  return { enabled: t.tipsEnabled, percents: t.tipPercents };
+}
+
 // Lo que puede ver el cajero de la caja abierta.
 function toOpenView(s: CashSession & { movements: CashMovement[] }) {
   return {
@@ -97,8 +103,8 @@ async function openSession(tenantId: string) {
 export function handleCashStatus() {
   return withAuthErrors(async () => {
     const session = await requireCashAccess();
-    const [config, open] = await Promise.all([currencies(session.tenantId), openSession(session.tenantId)]);
-    return json({ ...config, open: open ? toOpenView(open) : null });
+    const [config, tips, open] = await Promise.all([currencies(session.tenantId), tipsConfig(session.tenantId), openSession(session.tenantId)]);
+    return json({ ...config, tips, open: open ? toOpenView(open) : null });
   }, ORDER_PAYMENT_CORS);
 }
 
@@ -111,11 +117,12 @@ export function handleCashState() {
   return withAuthErrors(async () => {
     const session = await requirePermission("ORDERS").catch(() => requirePermission("WAITER"));
     await requireModuleEnabled(session.tenantId, "ORDERS");
-    const [{ currency }, open] = await Promise.all([
+    const [{ currency }, tips, open] = await Promise.all([
       currencies(session.tenantId),
+      tipsConfig(session.tenantId),
       db.cashSession.findUnique({ where: { openKey: session.tenantId }, select: { id: true } }),
     ]);
-    return json({ open: !!open, currency });
+    return json({ open: !!open, currency, tips });
   }, ORDER_PAYMENT_CORS);
 }
 
@@ -204,7 +211,7 @@ export function handleCashMovement(req: NextRequest) {
 async function totalsFor(tx: Prisma.TransactionClient, cash: CashSession, until: Date): Promise<CashTotals> {
   const createdAt = { gte: cash.openedAt, lte: until };
   const [payments, refunds, movements] = await Promise.all([
-    tx.orderPayment.findMany({ where: { createdAt, order: { tenantId: cash.tenantId } }, select: { method: true, amount: true } }),
+    tx.orderPayment.findMany({ where: { createdAt, order: { tenantId: cash.tenantId } }, select: { method: true, amount: true, tipAmount: true } }),
     tx.orderRefund.findMany({ where: { createdAt, tenantId: cash.tenantId }, select: { method: true, amount: true } }),
     tx.cashMovement.findMany({ where: { sessionId: cash.id }, select: { direction: true, amount: true, currency: true } }),
   ]);
@@ -213,7 +220,7 @@ async function totalsFor(tx: Prisma.TransactionClient, cash: CashSession, until:
     openingSecondary: cash.openingSecondary.toNumber(),
     currency: cash.currency,
     rate: num(cash.secondaryRate),
-    payments,
+    payments: payments.map(({ tipAmount, ...p }) => ({ ...p, tip: tipAmount })),
     refunds,
     movements: movements.map((m) => ({ direction: m.direction, amount: m.amount.toNumber(), currency: m.currency })),
   });
@@ -229,10 +236,11 @@ async function cashOutsideSessions(tx: Prisma.TransactionClient, cash: CashSessi
   if (!previous?.closedAt) return 0;
   const createdAt = { gt: previous.closedAt, lt: cash.openedAt };
   const [paid, refunded] = await Promise.all([
-    tx.orderPayment.aggregate({ _sum: { amount: true }, where: { createdAt, method: "CASH", order: { tenantId: cash.tenantId } } }),
+    tx.orderPayment.aggregate({ _sum: { amount: true, tipAmount: true }, where: { createdAt, method: "CASH", order: { tenantId: cash.tenantId } } }),
     tx.orderRefund.aggregate({ _sum: { amount: true }, where: { createdAt, method: "CASH", tenantId: cash.tenantId } }),
   ]);
-  return Math.round(((paid._sum.amount ?? 0) - (refunded._sum.amount ?? 0)) * 100) / 100;
+  // La propina en efectivo también entró al cajón.
+  return Math.round(((paid._sum.amount ?? 0) + (paid._sum.tipAmount ?? 0) - (refunded._sum.amount ?? 0)) * 100) / 100;
 }
 
 /** POST /api/tenant/cash/close — conteo a ciegas: responde solo lo contado. */

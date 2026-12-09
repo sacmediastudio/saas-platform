@@ -34,6 +34,8 @@ export default async function SettingsPage() {
         currency: tenant.currency,
         secondaryCurrencyCode: tenant.secondaryCurrencyCode,
         secondaryCurrencyRate: tenant.secondaryCurrencyRate,
+        tipsEnabled: tenant.tipsEnabled,
+        tipPercents: tenant.tipPercents,
         timezone: tenant.timezone,
         themeBgColor: tenant.themeBgColor,
         themeTextColor: tenant.themeTextColor,

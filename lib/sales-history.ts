@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { getDateLabelInTz, getDayBoundsInTz } from "./timezone";
-import { cents, sumAmounts, summarizeSales } from "./sales-summary";
+import { cents, sumAmounts, sumTips, summarizeSales } from "./sales-summary";
 import { placeName } from "./order-place";
 
 // Historial de ventas del panel: totales de un rango de fechas, por día y, cuando
@@ -38,7 +38,7 @@ export async function loadSalesHistory(tenantId: string, from: string, to: strin
       total: true,
       table: { select: { name: true } },
       waiter: { select: { name: true } },
-      payments: { select: { method: true, amount: true } },
+      payments: { select: { method: true, amount: true, tipAmount: true } },
       refunds: { select: { method: true, amount: true } },
     },
     orderBy: { paidAt: "desc" },
@@ -62,8 +62,19 @@ export async function loadSalesHistory(tenantId: string, from: string, to: strin
         })
       : [];
 
+  // Propinas por mesero (la propina es del mesero que tomó el pedido). Sin mesero
+  // (pickup, delivery) quedan aparte, con waiter null.
+  const tipsByWaiter = new Map<string, number>();
+  for (const order of orders) {
+    const tip = sumTips(order.payments);
+    if (tip <= 0) continue;
+    const key = order.waiter?.name ?? "";
+    tipsByWaiter.set(key, cents((tipsByWaiter.get(key) ?? 0) + tip));
+  }
+
   return {
     summary: summarizeSales(orders),
+    tipsByWaiter: Array.from(tipsByWaiter, ([name, tips]) => ({ name: name || null, tips })).sort((a, b) => b.tips - a.tips),
     days: Array.from(byDay, ([date, list]) => ({ date, ...summarizeSales(list) })),
     sales:
       from === to
@@ -76,6 +87,7 @@ export async function loadSalesHistory(tenantId: string, from: string, to: strin
             waiterName: o.waiter?.name ?? null,
             total: cents(o.total),
             refunded: sumAmounts(o.refunds),
+            tips: sumTips(o.payments),
             methods: Array.from(new Set(o.payments.map((p) => p.method))),
             items: items.filter((i) => i.orderId === o.id).map(({ id, name, price, quantity }) => ({ id, name, price, quantity })),
           }))

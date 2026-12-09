@@ -114,6 +114,10 @@ model Tenant {
   // mayoría de estas monedas están ancladas y no fluctúan día a día.
   secondaryCurrencyCode String?
   secondaryCurrencyRate Float?
+  // Propina voluntaria en Zertoo Orders: el mesero que toma el pedido la
+  // sugiere al cobrar, con estos porcentajes. Apagada por defecto.
+  tipsEnabled           Boolean @default(false)
+  tipPercents           Int[]   @default([10, 15, 20])
   themeBgColor          String  @default("#ffffff")
   themeTextColor        String  @default("#002D09")
   buttonColor           String  @default("#E7FF00")
@@ -1239,6 +1243,10 @@ model OrderPayment {
   // Solo CASH: lo que entregó el cliente (el cambio = tendered - amount
   // se calcula, no se guarda). Null en tarjeta o si no se registró.
   tendered  Float?
+  // Propina voluntaria que se cobró junto con esta parte, con el mismo
+  // método. NO cuenta para el total del pedido: `amount` suma siempre el total
+  // y la propina va aparte (es del mesero que tomó el pedido).
+  tipAmount Float         @default(0)
   createdAt DateTime      @default(now())
 
   order MenuOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)

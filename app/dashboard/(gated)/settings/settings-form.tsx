@@ -30,6 +30,8 @@ interface TenantData {
   currency: string;
   secondaryCurrencyCode: string | null;
   secondaryCurrencyRate: number | null;
+  tipsEnabled: boolean;
+  tipPercents: number[];
   timezone: string;
   themeBgColor: string;
   themeTextColor: string;
@@ -64,6 +66,19 @@ export default function SettingsForm({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState<"logo" | "hero" | null>(null);
+  // Los porcentajes de propina se escriben separados por comas ("10, 15, 20").
+  const [tipText, setTipText] = useState(tenant.tipPercents.join(", "));
+
+  function changeTipPercents(value: string) {
+    setTipText(value);
+    const parsed = value
+      .split(/[\s,;]+/)
+      .filter(Boolean)
+      .map(Number);
+    // Mientras lo escribido no sea válido se manda vacío y el servidor lo rechaza con un aviso.
+    const valid = parsed.length > 0 && parsed.every((n) => Number.isInteger(n) && n >= 1 && n <= 100);
+    setForm((f) => ({ ...f, tipPercents: valid ? parsed : [] }));
+  }
 
   // El horario se carga después de abrir la página y empuja lo que tiene
   // debajo: si se llegó con un enlace a una sección, hay que volver a ella.
@@ -272,6 +287,24 @@ export default function SettingsForm({
         )}
         <p className="md:col-span-2 text-xs text-ink/70 max-w-md">{t.settingsForm.secondCurrencyHint}</p>
       </Section>
+
+      {enabledModules.includes("ORDERS") && (
+        <Section id="propinas" title={t.settingsForm.tipsSection}>
+          <div className="md:col-span-2">
+            <Checkbox checked={form.tipsEnabled} onChange={(e) => setForm({ ...form, tipsEnabled: e.target.checked })}>
+              <span className="font-medium">{t.settingsForm.tipsToggle}</span>
+            </Checkbox>
+          </div>
+          {form.tipsEnabled && (
+            <div className="md:col-span-2 max-w-xs">
+              <Field label={t.settingsForm.tipsPercentsLabel}>
+                <Input value={tipText} onChange={(e) => changeTipPercents(e.target.value)} placeholder="10, 15, 20" inputMode="numeric" />
+              </Field>
+            </div>
+          )}
+          <p className="md:col-span-2 text-xs text-ink/70 max-w-md">{t.settingsForm.tipsHint}</p>
+        </Section>
+      )}
 
       <Section title={t.settingsForm.timezoneSection}>
         <Field label={t.settingsForm.timezoneLabel}>

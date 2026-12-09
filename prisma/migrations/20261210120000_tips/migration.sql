@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE "tenants" ADD COLUMN "tipsEnabled" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "tipPercents" INTEGER[] DEFAULT ARRAY[10, 15, 20]::INTEGER[];
+
+-- AlterTable
+ALTER TABLE "order_payments" ADD COLUMN "tipAmount" DOUBLE PRECISION NOT NULL DEFAULT 0;

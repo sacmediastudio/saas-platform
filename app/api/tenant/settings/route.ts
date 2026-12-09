@@ -72,6 +72,8 @@ const updateSchema = z
     currency: z.enum(CURRENCIES).optional(),
     secondaryCurrencyCode: z.enum(CURRENCIES).nullable().optional(),
     secondaryCurrencyRate: z.number().positive().nullable().optional(),
+    tipsEnabled: z.boolean().optional(),
+    tipPercents: z.array(z.number().int().min(1).max(100)).min(1).max(4).optional(),
     timezone: z.enum(TIMEZONES).optional(),
     themeBgColor: z
       .string()
@@ -129,6 +131,7 @@ function settingsErrorCode(field: unknown): string {
     contactEmail: "invalidContactEmail",
     heroTagline: "taglineTooLong",
     secondaryCurrencyRate: "invalidRate",
+    tipPercents: "invalidTipPercents",
     googleMapsUrl: "invalidMapsUrl",
     nowReservationUrl: "invalidReservationUrl",
     nowCategory: "chooseEatsCategory",
@@ -177,6 +180,8 @@ export const PATCH = authRoute(async function PATCH(req: NextRequest) {
   if (data.contactEmail === "") data.contactEmail = null;
   if (data.googleMapsUrl === "") data.googleMapsUrl = null;
   if (data.nowReservationUrl === "") data.nowReservationUrl = null;
+  // Sin repetidos y de menor a mayor, como se ven en los botones.
+  if (data.tipPercents) data.tipPercents = Array.from(new Set(data.tipPercents)).sort((a, b) => a - b);
 
   // Geocodifica la dirección — solo cuando hace falta: al activar
   // Zertoo Eats por primera vez (sin coordenadas todavía), o si la

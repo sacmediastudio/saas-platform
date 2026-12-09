@@ -49,7 +49,7 @@ export interface ReceiptData {
   deliveryAddress: string | null;
   items: { name: string; quantity: number; price: number; addOns: string[]; notes: string | null }[];
   total: number;
-  payments: { method: "CASH" | "CARD" | "TRANSFER"; amount: number; tendered: number | null }[];
+  payments: { method: "CASH" | "CARD" | "TRANSFER"; amount: number; tendered: number | null; tipAmount?: number }[];
   refunds?: { method: "CASH" | "CARD" | "TRANSFER"; amount: number }[];
   printedAt: Date;
   // Solo en el recibo impreso: QR para sumar el sello (ver lib/loyalty-claim.ts).
@@ -112,7 +112,7 @@ export async function loadReceiptData(orderId: string, tenantId: string): Promis
       notes: i.notes,
     })),
     total: order.total,
-    payments: order.payments.map((p) => ({ method: p.method, amount: p.amount, tendered: p.tendered })),
+    payments: order.payments.map((p) => ({ method: p.method, amount: p.amount, tendered: p.tendered, tipAmount: p.tipAmount })),
     refunds: order.refunds.map((r) => ({ method: r.method, amount: r.amount })),
     printedAt: order.paidAt ?? new Date(),
   };
@@ -270,14 +270,18 @@ function buildTree(
     ])
   );
 
+  // La propina va aparte del total de la venta; cada pago la trae incluida en lo que
+  // entregó el cliente.
+  const tip = Math.round(d.payments.reduce((sum, p) => sum + (p.tipAmount ?? 0) * 100, 0)) / 100;
   const paymentRows: Node[] = [];
   for (const p of d.payments) {
+    const due = p.amount + (p.tipAmount ?? 0);
     if (p.method !== "CASH") {
-      paymentRows.push(row(text(p.method === "CARD" ? "Tarjeta" : "Transferencia", { fontSize: 24 }), text(money(sym, p.amount), { fontSize: 24 })));
+      paymentRows.push(row(text(p.method === "CARD" ? "Tarjeta" : "Transferencia", { fontSize: 24 }), text(money(sym, due), { fontSize: 24 })));
     } else {
-      paymentRows.push(row(text("Efectivo", { fontSize: 24 }), text(money(sym, p.tendered ?? p.amount), { fontSize: 24 })));
-      if (p.tendered && p.tendered > p.amount + 0.005) {
-        paymentRows.push(row(text("Cambio", { fontSize: 24 }), text(money(sym, p.tendered - p.amount), { fontSize: 24 })));
+      paymentRows.push(row(text("Efectivo", { fontSize: 24 }), text(money(sym, p.tendered ?? due), { fontSize: 24 })));
+      if (p.tendered && p.tendered > due + 0.005) {
+        paymentRows.push(row(text("Cambio", { fontSize: 24 }), text(money(sym, p.tendered - due), { fontSize: 24 })));
       }
     }
   }
@@ -317,9 +321,16 @@ function buildTree(
       el("div", { display: "flex", flexDirection: "column" }, items),
       divider(),
       row(text("Total", { fontWeight: 700, fontSize: 30 }), text(money(sym, d.total), { fontWeight: 700, fontSize: 30 })),
-      // El equivalente en la moneda secundaria, más chico y sin negrilla.
+      ...(tip > 0
+        ? [
+            row(text("Propina", { fontSize: 26 }), text(money(sym, tip), { fontSize: 26 }), { marginTop: 4 }),
+            row(text("Total cobrado", { fontWeight: 700, fontSize: 28 }), text(money(sym, d.total + tip), { fontWeight: 700, fontSize: 28 }), { marginTop: 2 }),
+          ]
+        : []),
+      // El equivalente en la moneda secundaria del último total (con propina, si hay),
+      // más chico y sin negrilla.
       ...(d.secondary
-        ? [text(money(d.secondary.symbol, d.total * d.secondary.rate), { fontSize: 24, justifyContent: "flex-end" })]
+        ? [text(money(d.secondary.symbol, (d.total + tip) * d.secondary.rate), { fontSize: 24, justifyContent: "flex-end" })]
         : []),
       el("div", { display: "flex", flexDirection: "column", marginTop: 6 }, paymentRows),
       ...(refundRows.length ? [divider(), el("div", { display: "flex", flexDirection: "column" }, refundRows)] : []),
