@@ -54,9 +54,13 @@ export async function GET(req: Request) {
 
     // La app de iPad (la identifica el motor de red de Apple) ya sabe
     // imprimir imágenes: a ella los tickets le llegan dibujados, junto con
-    // los recibos. El programa de computadora (zertoo-print-bridge) solo
-    // imprime texto y sigue recibiéndolos en `jobs`.
-    const sendTicketsAsImage = /CFNetwork/i.test(req.headers.get("user-agent") ?? "");
+    // los recibos. El programa de computadora (zertoo-print-bridge) también
+    // sabe desde la versión 2, y lo pide con el encabezado
+    // `X-Print-Format: image`. Las instalaciones viejas del programa no lo
+    // mandan: siguen recibiendo los tickets como texto en `jobs`, así que
+    // actualizar el servidor primero no rompe a nadie.
+    const sendTicketsAsImage =
+      /CFNetwork/i.test(req.headers.get("user-agent") ?? "") || req.headers.get("x-print-format") === "image";
     const tenant = sendTicketsAsImage
       ? await db.tenant.findUnique({ where: { id: tenantId }, select: { name: true, currency: true } })
       : null;
