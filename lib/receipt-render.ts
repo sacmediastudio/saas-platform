@@ -18,7 +18,18 @@ export const RECEIPT_WIDTH = 576;
 const BYTES_PER_ROW = RECEIPT_WIDTH / 8;
 const RECEIPT_TIMEZONE = process.env.RECEIPT_TIMEZONE || "America/Aruba";
 
-export const CURRENCY_SYMBOL: Record<string, string> = { USD: "$", AWG: "ƒ", EUR: "€", COP: "$", ARS: "$", MXN: "$" };
+// Los mismos símbolos que muestran el menú y la app de Orders.
+export const CURRENCY_SYMBOL: Record<string, string> = {
+  USD: "$",
+  AWG: "Afl. ",
+  EUR: "€",
+  MXN: "$",
+  COP: "$",
+  ARS: "$",
+  CLP: "$",
+  PEN: "S/ ",
+  BRL: "R$ ",
+};
 
 export interface ReceiptData {
   businessName: string;

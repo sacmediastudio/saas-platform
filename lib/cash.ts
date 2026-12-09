@@ -7,6 +7,7 @@ import { requirePermission } from "./auth";
 import { requireModuleEnabled } from "./modules";
 import { withAuthErrors } from "./api-route";
 import { checkAdminPin } from "./admin-pin";
+import { checkCashPin } from "./cash-pin";
 import { ORDER_PAYMENT_CORS, orderJson as json } from "./order-payments";
 import { cashTotals, inMainCurrency, type CashTotals } from "./cash-math";
 
@@ -28,7 +29,10 @@ async function requireCashAccess() {
 const money = z.number().finite().min(0).max(1_000_000);
 const name = z.string().trim().min(1).max(60);
 
-const openSchema = z.object({ cashier: name, main: money, secondary: money.default(0) });
+// La app manda el PIN; las versiones anteriores mandan el nombre escrito.
+const openSchema = z
+  .object({ cashier: name.optional(), pin: z.string().regex(/^\d{4}$/).optional(), main: money, secondary: money.default(0) })
+  .refine((d) => d.pin || d.cashier);
 const movementSchema = z.object({
   sessionId: z.string().min(1),
   direction: z.enum(["IN", "OUT"]),
@@ -98,6 +102,35 @@ export function handleCashStatus() {
   }, ORDER_PAYMENT_CORS);
 }
 
+/**
+ * GET /api/tenant/cash/state — si hay caja abierta y la moneda del negocio, sin
+ * montos. También lo consultan las cuentas de mesero, para no operar con la caja
+ * cerrada.
+ */
+export function handleCashState() {
+  return withAuthErrors(async () => {
+    const session = await requirePermission("ORDERS").catch(() => requirePermission("WAITER"));
+    await requireModuleEnabled(session.tenantId, "ORDERS");
+    const [{ currency }, open] = await Promise.all([
+      currencies(session.tenantId),
+      db.cashSession.findUnique({ where: { openKey: session.tenantId }, select: { id: true } }),
+    ]);
+    return json({ open: !!open, currency });
+  }, ORDER_PAYMENT_CORS);
+}
+
+/** POST /api/tenant/cash/pin — quién es el dueño del PIN. */
+export function handleCashPin(req: NextRequest) {
+  return withAuthErrors(async () => {
+    const session = await requireCashAccess();
+    const parsed = pinSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return fail("INVALID_PIN_FORMAT", "PIN inválido");
+    const check = await checkCashPin(session.tenantId, session.userId, parsed.data.pin);
+    if (!check.ok) return fail(check.code, check.error, check.status);
+    return json({ person: check.person });
+  }, ORDER_PAYMENT_CORS);
+}
+
 /** POST /api/tenant/cash/open */
 export function handleCashOpen(req: NextRequest) {
   return withAuthErrors(async () => {
@@ -108,14 +141,21 @@ export function handleCashOpen(req: NextRequest) {
     const config = await currencies(session.tenantId);
     if (parsed.data.secondary > 0 && !config.secondaryCurrency) return fail("NO_SECOND_CURRENCY", "El negocio no tiene segunda moneda");
 
+    let openedBy = { id: session.userId, name: parsed.data.cashier ?? "" };
+    if (parsed.data.pin) {
+      const check = await checkCashPin(session.tenantId, session.userId, parsed.data.pin);
+      if (!check.ok) return fail(check.code, check.error, check.status);
+      openedBy = check.person;
+    }
+
     try {
       const created = await db.cashSession.create({
         data: {
           tenantId: session.tenantId,
           openKey: session.tenantId,
           ...config,
-          openedById: session.userId,
-          openedByName: parsed.data.cashier,
+          openedById: openedBy.id,
+          openedByName: openedBy.name,
           openingMain: parsed.data.main,
           openingSecondary: parsed.data.secondary,
         },
