@@ -37,6 +37,9 @@ export interface ReceiptData {
   phone: string | null;
   logoUrl: string | null;
   currencySymbol: string;
+  // Moneda secundaria del negocio: el total también sale en ella, debajo.
+  // `rate` son unidades de la secundaria por 1 de la principal.
+  secondary?: { symbol: string; rate: number } | null;
   orderCode: string;
   fulfillment: "PICKUP" | "DELIVERY" | "DINE_IN" | "TAKEOUT";
   tableName: string | null;
@@ -62,10 +65,25 @@ export async function loadReceiptData(orderId: string, tenantId: string): Promis
       refunds: { orderBy: { createdAt: "asc" } },
       waiter: { select: { name: true } },
       table: { select: { name: true } },
-      tenant: { select: { name: true, address: true, contactPhone: true, logoUrl: true, currency: true } },
+      tenant: {
+        select: {
+          name: true,
+          address: true,
+          contactPhone: true,
+          logoUrl: true,
+          currency: true,
+          secondaryCurrencyCode: true,
+          secondaryCurrencyRate: true,
+        },
+      },
     },
   });
   if (!order) return null;
+
+  // Igual que en la caja: la segunda moneda solo cuenta si tiene tasa.
+  const t = order.tenant;
+  const hasSecond =
+    !!t.secondaryCurrencyCode && !!t.secondaryCurrencyRate && t.secondaryCurrencyRate > 0 && t.secondaryCurrencyCode !== t.currency;
 
   return {
     businessName: order.tenant.name,
@@ -73,6 +91,12 @@ export async function loadReceiptData(orderId: string, tenantId: string): Promis
     phone: order.tenant.contactPhone,
     logoUrl: order.tenant.logoUrl,
     currencySymbol: CURRENCY_SYMBOL[order.tenant.currency] ?? `${order.tenant.currency} `,
+    secondary: hasSecond
+      ? {
+          symbol: CURRENCY_SYMBOL[t.secondaryCurrencyCode!] ?? `${t.secondaryCurrencyCode} `,
+          rate: t.secondaryCurrencyRate!,
+        }
+      : null,
     orderCode: order.id.slice(-5).toUpperCase(),
     fulfillment: order.fulfillment,
     tableName: placeName(order),
@@ -293,6 +317,10 @@ function buildTree(
       el("div", { display: "flex", flexDirection: "column" }, items),
       divider(),
       row(text("Total", { fontWeight: 700, fontSize: 30 }), text(money(sym, d.total), { fontWeight: 700, fontSize: 30 })),
+      // El equivalente en la moneda secundaria, más chico y sin negrilla.
+      ...(d.secondary
+        ? [text(money(d.secondary.symbol, d.total * d.secondary.rate), { fontSize: 24, justifyContent: "flex-end" })]
+        : []),
       el("div", { display: "flex", flexDirection: "column", marginTop: 6 }, paymentRows),
       ...(refundRows.length ? [divider(), el("div", { display: "flex", flexDirection: "column" }, refundRows)] : []),
       divider(),
