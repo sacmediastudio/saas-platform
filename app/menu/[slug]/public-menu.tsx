@@ -372,7 +372,7 @@ export default function PublicMenu({
       >
         {hasPhoto && (
           <div
-            className="relative aspect-[3/4] w-[30%] max-w-[120px] shrink-0 cursor-pointer self-start overflow-hidden rounded-xl bg-black/10 active:opacity-80"
+            className="relative aspect-square w-[30%] max-w-[120px] shrink-0 cursor-pointer self-start overflow-hidden rounded-xl bg-black/10 active:opacity-80"
             onClick={() => setZoomedItem(item)}
             role="button"
             tabIndex={0}
