@@ -412,7 +412,7 @@ export default function PublicMenu({
 
         <div className={`flex min-w-0 flex-1 flex-col pb-1 pt-1.5 ${hasPhoto ? "" : "pl-3"}`}>
           <div className="flex items-start justify-between gap-2">
-            <p className="text-base font-bold leading-tight">{resolveItemName(item, lang)}</p>
+            <p className="text-[17px] font-bold leading-tight">{resolveItemName(item, lang)}</p>
             {!hasPhoto && (
               <button onClick={() => toggleWishlist(item.id)} aria-label={favLabel(liked)} className="relative shrink-0 p-1 before:absolute before:-inset-2 before:content-['']">
                 <Heart
